@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f5f7">
+<meta name="theme-color" content="#eef2ec">
 <meta name="description" content="Suivi des dépenses, revenus, charges fixes et budget 50/30/20. Les données restent sur l'appareil.">
 <title>Dépenses</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,13 +14,14 @@
 /* Dépenses — application de suivi de budget. Thème clair et neutre, style application bancaire.
    Navigation par icônes en haut : Tableau, Saisie, Budget, Données. */
 :root {
-  --bg: #f4f5f7; --surface: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e6e8ec; --line-2: #d5d9e0;
-  --accent: #0f172a; --accent-soft: #eef0f3; --accent-ink: #ffffff;
+  /* Thème « Forêt », le même que Ferro : fond gris-vert, texte vert très foncé, accent vert sapin. */
+  --bg: #eef2ec; --surface: #f9fbf8; --ink: #1e2a22; --muted: #5c665f; --line: #dde3dc; --line-2: #cdd5cc;
+  --accent: #3f7a55; --accent-soft: #dfeae1; --accent-ink: #ffffff;
   --pos: #15803d; --pos-soft: #e8f5ec; --warn: #dc2626; --warn-soft: #fdecec;
   --imp: #b45309; --imp-soft: #fdf3e2;
   /* Groupes : ordre et couleur fixes (palette validée sur fond clair, libellés toujours visibles). */
   --g1: #257de0; --g2: #f47230; --g3: #00b894; --g4: #f2a600; --g5: #ee7fac; --g6: #008a17; --g7: #6a4ce2; --g8: #94a3b8;
-  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05);
+  --shadow: 0 1px 2px rgba(30,42,34,.04);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
@@ -45,19 +46,19 @@ button { cursor: pointer; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .logo { flex: none; width: 42px; height: 42px; border-radius: 12px; display: block; }
-.eyebrow { font-size: 12px; font-weight: 600; color: var(--muted); }
-.brand h1 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
+.eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.brand h1 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
 .tabs button { border: 0; background: none; border-radius: 12px; padding: 7px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .tabs button svg { width: 21px; height: 21px; }
-.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .monthbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .monthbar .lbl { font-weight: 700; font-size: 1.05rem; }
 .monthbar .lbl::first-letter { text-transform: uppercase; }
 .nav { display: flex; align-items: center; gap: 6px; }
 .nav button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 1.15rem; box-shadow: var(--shadow); }
 .nav .today { width: auto; padding: 0 12px; font-size: 0.82rem; font-weight: 600; }
-.fab { position: fixed; right: max(18px, calc(50vw - 362px)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 56px; padding: 0 22px 0 18px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 28px rgba(15,23,42,.28); z-index: 6; }
+.fab { position: fixed; right: max(18px, calc(50vw - 362px)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 56px; padding: 0 22px 0 18px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 22px rgba(30,42,34,.25); z-index: 6; }
 .fab svg { width: 22px; height: 22px; }
 
 /* Résumé du mois */
@@ -222,7 +223,7 @@ button { cursor: pointer; }
 .seg3 input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
 
 /* Ajout rapide */
-.sheet-bg { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(30,42,34,.35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 560px; background: var(--surface); border-radius: 24px 24px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -10px 40px rgba(15,23,42,.18); max-height: 92vh; overflow-y: auto; }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } }
 @keyframes up { from { transform: translateY(60px); } to { transform: none; } }
@@ -747,7 +748,7 @@ var LocalDB = (function () {
     $("flowsec").hidden = false;
     var srcAgg = {};
     mrevs.forEach(function (r) { srcAgg[r.source] = (srcAgg[r.source] || 0) + r.montant; });
-    var left = Object.keys(srcAgg).map(function (k) { return { name: k, v: srcAgg[k], color: "#334155" }; }).sort(function (a, b) { return b.v - a.v; });
+    var left = Object.keys(srcAgg).map(function (k) { return { name: k, v: srcAgg[k], color: "#3f5a48" }; }).sort(function (a, b) { return b.v - a.v; });
     var deficit = Math.max(0, total - revTotal), rest = Math.max(0, revTotal - total);
     if (deficit > 0.005) left.push({ name: revTotal > 0 ? "Déficit" : "Sans revenu", full: revTotal > 0 ? "Non couvert par les revenus" : "Aucun revenu noté ce mois-ci", v: deficit, color: "var(--warn)" });
     var gAgg = {};
@@ -924,7 +925,7 @@ var LocalDB = (function () {
     if (total > 0) {
       var pr = { obl: 0, imp: 0, abo: 0, vie: 0, vac: 0, epa: 0 };
       all.forEach(function (r) { var k = posteOf(r.categorie); pr[k] = (pr[k] || 0) + r.montant; });
-      var parts = [{ n: "Besoins", v: pr.obl + pr.imp, c: "#334155" }, { n: "Envies", v: pr.abo + pr.vie + pr.vac, c: "#ee7fac" }, { n: "Épargne", v: pr.epa, c: "var(--pos)" }];
+      var parts = [{ n: "Besoins", v: pr.obl + pr.imp, c: "#3f5a48" }, { n: "Envies", v: pr.abo + pr.vie + pr.vac, c: "#ee7fac" }, { n: "Épargne", v: pr.epa, c: "var(--pos)" }];
       var base = revTotal > 0 ? revTotal : total, bar = el("div", "split3"), lg = el("div", "split3l");
       bar.setAttribute("role", "img");
       bar.setAttribute("aria-label", parts.map(function (p) { return p.n + " " + Math.round(p.v / base * 100) + " %"; }).join(", "));

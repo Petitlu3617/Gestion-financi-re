@@ -1166,7 +1166,7 @@ var LocalDB = (function () {
       var pr = { obl: 0, imp: 0, abo: 0, vie: 0, vac: 0, epa: 0 };
       all.forEach(function (r) { var k = posteOf(r.categorie); pr[k] = (pr[k] || 0) + r.montant; });
       var parts = [{ n: "Besoins", v: pr.obl + pr.imp, c: "#3f5a48" }, { n: "Envies", v: pr.abo + pr.vie + pr.vac, c: "#ee7fac" }, { n: "Épargne", v: pr.epa, c: "var(--pos)" }];
-      var base = revTotal > 0 ? revTotal : total, bar = el("div", "split3"), lg = el("div", "split3l");
+      var surRev = revTotal >= total && revTotal > 0, base = surRev ? revTotal : total, bar = el("div", "split3"), lg = el("div", "split3l");
       bar.setAttribute("role", "img");
       bar.setAttribute("aria-label", parts.map(function (p) { return p.n + " " + Math.round(p.v / base * 100) + " %"; }).join(", "));
       parts.forEach(function (p) {
@@ -1174,7 +1174,7 @@ var LocalDB = (function () {
         var sp = el("span"), dot = el("i"); dot.style.background = p.c; sp.append(dot, p.n + " ", el("b", null, Math.round(p.v / base * 100) + " %")); lg.append(sp);
       });
       sb.append(bar, lg);
-      if (revTotal > 0) sb.append(el("p", "note", "Part des revenus du mois · objectif " + objectifs.b + " / " + objectifs.e + " / " + objectifs.s));
+      sb.append(el("p", "note", (surRev ? "Part des revenus du mois" : (revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")) + " · objectif " + objectifs.b + " / " + objectifs.e + " / " + objectifs.s));
       sb.style.display = "flex"; sb.style.flexDirection = "column"; sb.style.gap = "6px";
     }
     var facts = $("facts"); facts.textContent = "";

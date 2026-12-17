@@ -218,6 +218,11 @@ button { cursor: pointer; }
 .objbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pos); }
 .objbar i.ko { background: #f59e0b; }
 .objbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); border-radius: 1px; }
+.rmode { display: flex; flex-direction: column; gap: 8px; }
+.rmode label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.rmode label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.rmode input { margin-top: 4px; accent-color: var(--accent); }
+.rmode small { color: var(--muted); }
 .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .seg3 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
 .seg3 input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
@@ -482,6 +487,14 @@ button { cursor: pointer; }
   <!-- ================= DONNÉES ================= -->
   <div data-panel="data" class="wrap" style="padding:0;gap:16px" hidden>
     <section class="card">
+      <h2>Salaires</h2>
+      <p class="note">Ton salaire arrive souvent le mois suivant les heures travaillées. Choisis dans quel mois le compter.</p>
+      <div class="rmode" role="radiogroup" aria-label="Mois où compter les revenus">
+        <label><input type="radio" name="rmode" value="recu"> <span><b>Au mois où il arrive sur le compte</b><br><small>Ce que tu as vraiment pour vivre ce mois-ci (conseillé)</small></span></label>
+        <label><input type="radio" name="rmode" value="travaille"> <span><b>Au mois travaillé</b><br><small>Ce que ton travail du mois a rapporté</small></span></label>
+      </div>
+    </section>
+    <section class="card">
       <h2>Sauvegarde</h2>
       <p class="note" id="d-stats"></p>
       <p class="note">Tes données sont enregistrées uniquement dans ce navigateur, sur cet appareil. Rien n'est envoyé sur internet. Fais une sauvegarde régulière : elle sert aussi à passer tes données d'un appareil à l'autre. Les photos de tickets restent sur l'appareil et ne sont pas dans la sauvegarde.</p>
@@ -663,7 +676,7 @@ var LocalDB = (function () {
   function num(s) { return Math.round(Number(String(s).replace(/\s/g, "").replace(/\u202f/g, "").replace(",", ".")) * 100) / 100; }
   function pct(x) { return Math.round(x * 100) + " %"; }
 
-  var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, state = "loading";
+  var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", state = "loading";
   var openG = {}, openSub = {}, hlGroup = null, tab = "dash";
   var fxEditing = null, fxConfirm = null, fxTimer = null, rvEditing = null, rvConfirm = null, rvTimer = null, blEditing = null, blPoste = "obl";
   var nowMonth = todayKey().slice(0, 7), month = nowMonth;
@@ -955,7 +968,8 @@ var LocalDB = (function () {
       return { id: "fx-" + f.id, date: k + "-01", montant: f.montant, categorie: f.categorie, sous: f.sous, libelle: f.libelle, imprevu: false, fixe: true };
     }));
   }
-  function monthRevs(k) { return revs.filter(function (r) { return r.mois === k; }); }
+  function revKey(r) { return revMode === "travaille" ? r.mois : r.date.slice(0, 7); }
+  function monthRevs(k) { return revs.filter(function (r) { return revKey(r) === k; }); }
   function monthTotal(k) { return sum(monthRows(k)); }
 
   var tipbox = $("tipbox");
@@ -1383,7 +1397,7 @@ var LocalDB = (function () {
     var prev = rvEditing && revs.find(function (x) { return x.id === rvEditing; });
     var body = { date: date, mois: prev ? prev.mois : month, montant: montant, source: source, libelle: prev ? prev.libelle : "" };
     busy = true; $("rv-save").disabled = true;
-    try { if (rvEditing) await db.collection("revenus").doc(rvEditing).set(body); else await db.collection("revenus").add(body); closeRv(); render(); }
+    try { if (rvEditing) await db.collection("revenus").doc(rvEditing).set(body); else await db.collection("revenus").add(body); if (revMode === "recu") month = date.slice(0, 7); closeRv(); render(); }
     catch (e) { $("rv-msg").textContent = writeError(e); }
     busy = false; $("rv-save").disabled = false;
   });
@@ -1612,7 +1626,7 @@ var LocalDB = (function () {
   function frNum(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
   $("d-csv").addEventListener("click", function () {
     var lines = ["Date;Montant;Catégorie;Sous-catégorie;Libellé;Imprévu;Fixe;Poste"];
-    var months = {}; rows.forEach(function (r) { months[r.date.slice(0, 7)] = 1; }); revs.forEach(function (r) { months[r.mois] = 1; });
+    var months = {}; rows.forEach(function (r) { months[r.date.slice(0, 7)] = 1; }); revs.forEach(function (r) { months[revKey(r)] = 1; });
     fixes.forEach(function (f) { var k = f.debut, end = f.fin || nowMonth; while (k <= end && k <= nowMonth) { months[k] = 1; k = shift(k, 1); } });
     Object.keys(months).sort().forEach(function (k) {
       monthRows(k).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (r) {
@@ -1680,7 +1694,16 @@ var LocalDB = (function () {
     });
     if (state === "ready") render();
   });
+  document.querySelectorAll('input[name="rmode"]').forEach(function (i) {
+    i.addEventListener("change", async function () {
+      revMode = i.value; render();
+      try { await db.collection("reglages").doc("options").set({ revenus: revMode }); } catch (e) {}
+      toast(revMode === "recu" ? "Salaires comptés au mois où ils arrivent." : "Salaires comptés au mois travaillé.");
+    });
+  });
   db.collection("reglages").onSnapshot(function (snap) {
+    snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}; revMode = x.revenus === "travaille" ? "travaille" : "recu"; } });
+    document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });
     snap.docs.forEach(function (d) { if (d.id === "objectifs") { var x = d.data() || {}; var nb = function (v, d) { v = Number(v); return isFinite(v) && v >= 0 ? v : d; }; objectifs = { b: nb(x.b, 50), e: nb(x.e, 30), s: nb(x.s, 20) }; } });
     if (state === "ready") render();
   });

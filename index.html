@@ -439,16 +439,20 @@ button { cursor: pointer; }
     </section>
 
     <section class="card">
-      <h2>Objectif 50/30/20</h2>
-      <p class="note">Besoins au plus 50 %, envies au plus 30 %, épargne au moins 20 % des revenus. Le reste non affecté compte dans les envies.</p>
+      <h2 id="obj-title">Objectif 50/30/20</h2>
+      <p class="note" id="obj-desc">Besoins au plus 50 %, envies au plus 30 %, épargne au moins 20 % des revenus. Le reste non affecté compte dans les envies.</p>
       <div id="objs"></div>
       <details>
         <summary class="note" style="cursor:pointer">Changer les objectifs</summary>
-        <div class="seg3" style="margin-top:10px">
-          <label>Besoins (%)<input type="number" id="o-b" min="0" max="100" inputmode="numeric"></label>
-          <label>Envies (%)<input type="number" id="o-e" min="0" max="100" inputmode="numeric"></label>
-          <label>Épargne (%)<input type="number" id="o-s" min="0" max="100" inputmode="numeric"></label>
-        </div>
+        <form id="obj-form" novalidate style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <div class="seg3">
+            <label>Besoins (%)<input type="number" id="o-b" min="0" max="100" inputmode="numeric"></label>
+            <label>Envies (%)<input type="number" id="o-e" min="0" max="100" inputmode="numeric"></label>
+            <label>Épargne (%)<input type="number" id="o-s" min="0" max="100" inputmode="numeric"></label>
+          </div>
+          <p class="note" id="obj-sum" role="status"></p>
+          <button type="submit" class="primary" id="obj-save">Valider les objectifs</button>
+        </form>
       </details>
     </section>
 
@@ -1457,7 +1461,10 @@ var LocalDB = (function () {
     real.rev = revTotal;
 
     // 50/30/20
-    $("o-b").value = objectifs.b; $("o-e").value = objectifs.e; $("o-s").value = objectifs.s;
+    var objEdit = ["o-b", "o-e", "o-s"].indexOf(document.activeElement && document.activeElement.id) >= 0;
+    if (!objEdit) { $("o-b").value = objectifs.b; $("o-e").value = objectifs.e; $("o-s").value = objectifs.s; objSum(); }
+    $("obj-title").textContent = "Objectif " + objectifs.b + "/" + objectifs.e + "/" + objectifs.s;
+    $("obj-desc").textContent = "Besoins au plus " + objectifs.b + " %, envies au plus " + objectifs.e + " %, épargne au moins " + objectifs.s + " % des revenus. Le reste non affecté compte dans les envies.";
     var objs = $("objs"); objs.textContent = "";
     if (revP <= 0 && revTotal <= 0) { objs.append(el("p", "note", "Ajoute tes revenus prévus dans le poste Revenus (ci-dessous) pour calculer ta répartition.")); }
     else {
@@ -1551,11 +1558,24 @@ var LocalDB = (function () {
     try { if (blEditing) await db.collection("budget").doc(blEditing).set(body); else await db.collection("budget").add(body); closeBl(); render(); }
     catch (e) { $("bl-msg").textContent = writeError(e); }
   });
-  ["o-b", "o-e", "o-s"].forEach(function (id) {
-    $(id).addEventListener("change", async function () {
-      var o = { b: Number($("o-b").value) || 0, e: Number($("o-e").value) || 0, s: Number($("o-s").value) || 0 };
-      try { await db.collection("reglages").doc("objectifs").set(o); } catch (e) {}
-    });
+  function objVals() { return { b: Math.round(Number($("o-b").value) || 0), e: Math.round(Number($("o-e").value) || 0), s: Math.round(Number($("o-s").value) || 0) }; }
+  function objSum() {
+    var o = objVals(), t = o.b + o.e + o.s, ok = t === 100;
+    $("obj-sum").textContent = ok ? "Total : 100 %. Touche Valider pour appliquer." : "Total : " + t + " %. Il faut arriver à 100 % (" + (t > 100 ? "enlève " + (t - 100) : "ajoute " + (100 - t)) + " %).";
+    $("obj-sum").style.color = ok ? "" : "var(--warn)";
+    $("obj-save").disabled = !ok;
+    return ok;
+  }
+  ["o-b", "o-e", "o-s"].forEach(function (id) { $(id).addEventListener("input", objSum); });
+  $("obj-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    if (!objSum()) return;
+    var o = objVals();
+    try {
+      await db.collection("reglages").doc("objectifs").set(o);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      objectifs = o; render(); toast("Objectifs appliqués : " + o.b + "/" + o.e + "/" + o.s);
+    } catch (e) { $("obj-sum").textContent = writeError(e); }
   });
 
   // ---------- Données ----------
@@ -1661,7 +1681,7 @@ var LocalDB = (function () {
     if (state === "ready") render();
   });
   db.collection("reglages").onSnapshot(function (snap) {
-    snap.docs.forEach(function (d) { if (d.id === "objectifs") { var x = d.data() || {}; objectifs = { b: Number(x.b) || 50, e: Number(x.e) || 30, s: Number(x.s) || 20 }; } });
+    snap.docs.forEach(function (d) { if (d.id === "objectifs") { var x = d.data() || {}; var nb = function (v, d) { v = Number(v); return isFinite(v) && v >= 0 ? v : d; }; objectifs = { b: nb(x.b, 50), e: nb(x.e, 30), s: nb(x.s, 20) }; } });
     if (state === "ready") render();
   });
   state = "ready";

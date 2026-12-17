@@ -183,6 +183,19 @@ button { cursor: pointer; }
 .empty strong { color: var(--ink); display: block; margin-bottom: 4px; }
 .big { font-size: clamp(1.8rem, 8vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
 .minis { display: flex; flex-direction: column; gap: 8px; }
+.cpt-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.cpt-in label, .vf label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+.cpt-in input, .vf input, .vf select { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); width: 100%; }
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 0.95rem; }
+.calc .tot { font-weight: 800; border-top: 1px solid var(--line); padding-top: 8px; }
+.calc span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.ecart { border-radius: 12px; padding: 10px 12px; font-size: 0.92rem; }
+.ecart.ok { background: color-mix(in srgb, var(--pos) 12%, var(--surface)); color: var(--pos); }
+.ecart.ko { background: color-mix(in srgb, var(--imp) 12%, var(--surface)); color: var(--imp); }
+.ecart b { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.vf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vf .wide { grid-column: 1 / -1; }
+.vlist .row { grid-template-columns: minmax(0, 1fr) auto; }
 .mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 0.92rem; }
 .mini .name { color: var(--muted); }
 .mini .amt { font-weight: 600; }
@@ -310,6 +323,29 @@ button { cursor: pointer; }
       </div>
       <div id="split3box"></div>
       <p class="facts" id="facts"></p>
+    </section>
+
+    <section class="card" id="compte">
+      <div class="head"><div><h2>Mon compte</h2><p class="note">Compare ton budget avec ce que montre ta banque. S'il y a un écart, une opération n'a pas été notée.</p></div></div>
+      <form id="c-form" class="cpt-in" novalidate>
+        <label>Solde au 1er <span id="c-m1"></span><input id="c-start" inputmode="decimal" placeholder="ex. 1 257,54" autocomplete="off"></label>
+        <label>Solde affiché par ta banque<input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"></label>
+        <button type="submit" class="primary" style="grid-column:1/-1">Comparer</button>
+      </form>
+      <div id="c-calc"></div>
+      <details id="c-vdet">
+        <summary class="note" style="cursor:pointer">Virements entre tes comptes ce mois-ci (<span id="c-vn">0</span>)</summary>
+        <p class="note" style="margin-top:8px">Les virements vers ton livret ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.</p>
+        <div class="vlist" id="c-vlist"></div>
+        <form id="v-form" class="vf" novalidate>
+          <label>Sens<select id="v-sens"><option value="-1">Sortie vers un autre compte</option><option value="1">Entrée depuis un autre compte</option></select></label>
+          <label>Montant (€)<input id="v-montant" inputmode="decimal" placeholder="ex. 2 000" autocomplete="off"></label>
+          <label>Date<input type="date" id="v-date"></label>
+          <label>Libellé<input id="v-lib" placeholder="ex. Vers Livret Bourso+" maxlength="80" autocomplete="off"></label>
+          <span class="msg wide" id="v-msg" role="status"></span>
+          <button type="submit" class="ghost wide">Ajouter le virement</button>
+        </form>
+      </details>
     </section>
 
     <section class="card" id="welcome" hidden>
@@ -562,7 +598,7 @@ button { cursor: pointer; }
 <script>
 /* ---------- Stockage local (même interface qu'une petite base de collections) ---------- */
 var LocalDB = (function () {
-  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages"];
+  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements"];
   var data = {};
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   COLS.forEach(function (c) { if (!data[c] || typeof data[c] !== "object") data[c] = {}; });
@@ -676,7 +712,7 @@ var LocalDB = (function () {
   function num(s) { return Math.round(Number(String(s).replace(/\s/g, "").replace(/\u202f/g, "").replace(",", ".")) * 100) / 100; }
   function pct(x) { return Math.round(x * 100) + " %"; }
 
-  var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", state = "loading";
+  var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", virs = [], comptes = {}, state = "loading";
   var openG = {}, openSub = {}, hlGroup = null, tab = "dash";
   var fxEditing = null, fxConfirm = null, fxTimer = null, rvEditing = null, rvConfirm = null, rvTimer = null, blEditing = null, blPoste = "obl";
   var nowMonth = todayKey().slice(0, 7), month = nowMonth;
@@ -899,6 +935,72 @@ var LocalDB = (function () {
   $("viewer-close").addEventListener("click", closeViewer);
   $("viewer").addEventListener("click", function (ev) { if (ev.target === $("viewer")) closeViewer(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("viewer").hidden) closeViewer(); });
+
+  // ---------- Mon compte : solde attendu et écart avec la banque ----------
+  function fmtIn(v) { return v == null || !isFinite(v) ? "" : String(v.toFixed(2)).replace(".", ","); }
+  function renderCompte(fxMonth) {
+    var c = comptes[month] || {}, editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
+    $("c-m1").textContent = monthName(month, { month: "long" });
+    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(c.banque); }
+    var mv = virs.filter(function (v) { return v.date.slice(0, 7) === month; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    $("c-vn").textContent = mv.length;
+    var vl = $("c-vlist"); vl.textContent = "";
+    mv.forEach(function (v) {
+      var row = el("div", "row noico"), tools = el("span", "tools");
+      var del = el("button", "link", "Supprimer"); del.type = "button";
+      del.addEventListener("click", async function () { try { await db.collection("virements").doc(v.id).delete(); } catch (e) {} });
+      tools.append(del);
+      row.append(el("span", "what", v.libelle || (v.montant < 0 ? "Vers un autre compte" : "Depuis un autre compte")), el("span", "amt", (v.montant > 0 ? "+" : "−") + eur.format(Math.abs(v.montant))), el("span", "meta", dayName(v.date, { day: "numeric", month: "long" })), tools);
+      vl.append(row);
+    });
+    if (!$("v-date").value || $("v-date").value.slice(0, 7) !== month) $("v-date").value = month === nowMonth ? todayKey() : month + "-01";
+    var box = $("c-calc"); box.textContent = "";
+    if (c.debut == null || !isFinite(c.debut)) { box.append(el("p", "note", "Entre le solde de ton compte au 1er " + monthName(month, { month: "long" }) + " (sur ton relevé ou dans l'appli de ta banque), puis touche Comparer.")); return; }
+    var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === month; }));
+    var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === month; }));
+    var fx = sum(fxMonth), vir = Math.round(mv.reduce(function (s, v) { return s + v.montant; }, 0) * 100) / 100;
+    var att = Math.round((c.debut + rec - dep - fx + vir) * 100) / 100;
+    var g = el("div", "calc");
+    function line(a, b, cls) { var x = el("span", cls, a), y = el("span", cls, b); g.append(x, y); }
+    line("Solde au 1er", eur.format(c.debut));
+    line("+ Revenus arrivés ce mois", eur.format(rec));
+    line("− Dépenses notées", eur.format(dep));
+    line("− Charges fixes du mois", eur.format(fx));
+    if (vir) line((vir > 0 ? "+" : "−") + " Virements entre comptes", eur.format(Math.abs(vir)));
+    line("= Solde attendu", eur.format(att), "tot");
+    box.append(g);
+    if (c.banque != null && isFinite(c.banque)) {
+      var ec = Math.round((c.banque - att) * 100) / 100, msg = el("div", "ecart " + (Math.abs(ec) < 1 ? "ok" : "ko"));
+      if (Math.abs(ec) < 1) { msg.append(el("b", null, "Tout correspond"), "Ton budget colle à ton compte en banque."); }
+      else if (ec > 0) {
+        msg.append(el("b", null, "Ta banque affiche " + eur.format(ec) + " de plus"),
+          ec <= fx + 1 && month === nowMonth ? "Probablement des charges fixes pas encore prélevées ce mois-ci. Sinon : un revenu non noté, ou une dépense notée en double." : "Il manque peut-être un revenu ou un virement reçu, ou une dépense est notée en double.");
+      } else {
+        msg.append(el("b", null, "Ta banque affiche " + eur.format(-ec) + " de moins"), "Il manque sans doute une dépense ou un virement vers un autre compte. Compare avec les dernières opérations de ta banque.");
+      }
+      if (c.banque_le) msg.append(el("div", "note", "Solde bancaire noté le " + dayName(c.banque_le, { day: "numeric", month: "long" }) + "."));
+      box.append(msg);
+    }
+  }
+  $("c-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var d = $("c-start").value.trim(), b = $("c-bank").value.trim(), c = Object.assign({}, comptes[month] || {});
+    if (d) { var dv = num(d); if (!isFinite(dv)) { toast("Le solde du 1er n'est pas un nombre."); return; } c.debut = dv; } else delete c.debut;
+    if (b) { var bv = num(b); if (!isFinite(bv)) { toast("Le solde de la banque n'est pas un nombre."); return; } c.banque = bv; c.banque_le = todayKey(); } else { delete c.banque; delete c.banque_le; }
+    var all = Object.assign({}, comptes); all[month] = c;
+    try { await db.collection("reglages").doc("comptes").set(all); comptes = all; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); }
+    catch (e) { toast(writeError(e)); }
+  });
+  $("v-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var m = num($("v-montant").value), d = $("v-date").value;
+    if (!(m > 0)) { $("v-msg").textContent = "Saisis un montant, par exemple 2 000."; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $("v-msg").textContent = "Choisis une date."; return; }
+    try {
+      await db.collection("virements").add({ date: d, montant: m * Number($("v-sens").value), libelle: $("v-lib").value.trim() });
+      $("v-montant").value = ""; $("v-lib").value = ""; $("v-msg").textContent = "";
+    } catch (e) { $("v-msg").textContent = writeError(e); }
+  });
 
   // ---------- Ajout rapide ----------
   var qaCat = "";
@@ -1168,6 +1270,7 @@ var LocalDB = (function () {
   }
 
   function renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth) {
+    renderCompte(fxMonth);
     var empty = !rows.length && !fixes.length && !revs.length;
     $("welcome").hidden = !empty;
     $("v-dep").textContent = eur.format(total);
@@ -1594,7 +1697,7 @@ var LocalDB = (function () {
 
   // ---------- Données ----------
   function renderData() {
-    $("d-stats").textContent = LocalDB.count("depenses") + " dépenses · " + LocalDB.count("revenus") + " revenus · " + LocalDB.count("fixes") + " charges fixes · " + LocalDB.count("budget") + " lignes de budget.";
+    $("d-stats").textContent = LocalDB.count("depenses") + " dépenses · " + LocalDB.count("revenus") + " revenus · " + LocalDB.count("fixes") + " charges fixes · " + LocalDB.count("budget") + " lignes de budget · " + LocalDB.count("virements") + " virements entre comptes.";
   }
   function download(name, text, type) {
     var blob = new Blob([text], { type: type }), a = document.createElement("a");
@@ -1701,7 +1804,13 @@ var LocalDB = (function () {
       toast(revMode === "recu" ? "Salaires comptés au mois où ils arrivent." : "Salaires comptés au mois travaillé.");
     });
   });
+  db.collection("virements").onSnapshot(function (snap) {
+    virs = [];
+    snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.date) && isFinite(m) && m !== 0) virs.push({ id: d.id, date: x.date.slice(0, 10), montant: m, libelle: String(x.libelle || "") }); });
+    if (state === "ready") render();
+  });
   db.collection("reglages").onSnapshot(function (snap) {
+    snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}; revMode = x.revenus === "travaille" ? "travaille" : "recu"; } });
     document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });
     snap.docs.forEach(function (d) { if (d.id === "objectifs") { var x = d.data() || {}; var nb = function (v, d) { v = Number(v); return isFinite(v) && v >= 0 ? v : d; }; objectifs = { b: nb(x.b, 50), e: nb(x.e, 30), s: nb(x.s, 20) }; } });

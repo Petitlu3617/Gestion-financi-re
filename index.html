@@ -544,6 +544,10 @@ button { cursor: pointer; }
       <div class="lecprog"><i id="lec-bar"></i></div>
       <p class="note" id="lec-prog" style="margin:0"></p>
     </section>
+    <section class="card" id="poids">
+      <h2>Ton poids des crédits</h2>
+      <div id="poids-box"></div>
+    </section>
     <div id="lecons" style="display:flex;flex-direction:column;gap:10px"></div>
     <p class="note" style="text-align:center">Informations générales, pas des conseils financiers personnalisés.</p>
   </div>
@@ -1010,6 +1014,36 @@ var LocalDB = (function () {
       p: ["Le découvert et le crédit à la consommation sont les argents les plus chers : leurs taux sont bien supérieurs à ce que rapporte un livret.",
           "Si tu as plusieurs crédits, rembourse d'abord le plus cher (le taux le plus haut) en payant le minimum sur les autres. Et avant tout nouvel achat à crédit, demande-toi si tu peux plutôt épargner quelques mois."],
       a: "Regarde la catégorie Crédits de tes charges fixes et note le taux de chacun." },
+    { id: "endettement", t: "Le taux d'endettement", d: "3 min",
+      p: ["C'est la part de tes revenus qui part chaque mois dans tes remboursements de crédits : total des mensualités ÷ revenus du mois × 100.",
+          "Les banques s'en servent pour décider si elles te prêtent : en France, elles refusent en général au-delà de 35 % (assurance de prêt comprise). Mais pour vivre sereinement, mieux vaut rester bien en dessous : sous 20 %, tu gardes de la marge pour les imprévus.",
+          "Attention quand tes revenus baissent (chômage, temps partiel) : la mensualité, elle, ne bouge pas. Ton taux d'endettement monte d'un coup."],
+      a: "Regarde la carte « Ton poids des crédits » en haut de cet onglet : elle calcule ton taux avec tes vrais chiffres." },
+    { id: "coutcredit", t: "Le vrai prix d'un crédit", d: "3 min",
+      p: ["Un crédit ne coûte pas seulement sa mensualité : tu rembourses le capital plus les intérêts, l'assurance et les frais. Le chiffre à comparer entre deux offres, c'est le TAEG (taux annuel effectif global), qui inclut tout.",
+          "Exemple : 10 000 € empruntés sur 5 ans. À 6 %, la mensualité est d'environ 193 € et le crédit te coûte environ 1 600 € d'intérêts. À 12 %, la mensualité monte à environ 222 € et le coût à environ 3 350 €.",
+          "Plus la durée est longue, plus la mensualité est petite… et plus le coût total est élevé. Une petite mensualité n'est pas forcément une bonne affaire."],
+      a: "Pour chacun de tes crédits, retrouve sur ton contrat le TAEG, le montant restant dû et la date de fin, et note-les dans le libellé de la charge fixe." },
+    { id: "revolving", t: "Découvert et crédit renouvelable", d: "2 min",
+      p: ["Le découvert et le crédit renouvelable (les cartes de magasin, les « réserves d'argent ») sont parmi les crédits les plus chers : leurs taux sont souvent deux à trois fois plus élevés qu'un prêt personnel classique.",
+          "Leur piège : la mensualité minimum est faible, donc on rembourse surtout des intérêts et la dette baisse très lentement. Et l'argent remboursé redevient disponible, ce qui donne envie de le redépenser.",
+          "Si tu en as un, c'est le premier à solder. Ensuite, demande sa fermeture pour ne plus être tenté."],
+      a: "Vérifie dans l'appli de ta banque si tu as une autorisation de découvert et combien de jours tu y as passé cette année." },
+    { id: "ordre", t: "Quel crédit rembourser en premier ?", d: "2 min",
+      p: ["Deux méthodes. L'avalanche : tu paies le minimum partout et tu mets tout ton surplus sur le crédit au taux le plus élevé. C'est celle qui coûte le moins cher.",
+          "La boule de neige : tu commences par le plus petit crédit pour le solder vite. Elle coûte un peu plus, mais chaque crédit soldé libère une mensualité et donne de la motivation.",
+          "Dans les deux cas, quand un crédit est terminé, garde la même somme de côté et redirige-la vers le suivant ou vers ton épargne : tu ne la sentais déjà plus."],
+      a: "Classe tes crédits par taux, puis choisis ta méthode. Quand un crédit se termine, modifie sa charge fixe pour la transformer en épargne." },
+    { id: "anticipe", t: "Rembourser plus tôt ou épargner ?", d: "2 min",
+      p: ["Règle simple : si le taux de ton crédit est plus élevé que ce que rapporte ton épargne, rembourser plus tôt te fait gagner de l'argent. S'il est plus bas, garde plutôt ton épargne.",
+          "Mais ne vide jamais ton fonds d'urgence pour rembourser un crédit : si un imprévu arrive ensuite, tu devras réemprunter, souvent plus cher.",
+          "Avant de rembourser par anticipation, regarde ton contrat : des indemnités peuvent s'appliquer, mais la loi les plafonne."],
+      a: "Compare le TAEG de chaque crédit avec le taux de ton livret. Pour un crédit plus cher que ton livret, demande à ta banque le montant restant dû et les frais d'un remboursement anticipé." },
+    { id: "levier", t: "Emprunter pour investir", d: "3 min",
+      p: ["Emprunter pour placer en bourse ou en crypto, c'est l'effet de levier : si le placement monte plus vite que le coût du crédit, tu gagnes plus. S'il baisse, tu perds de l'argent… et tu dois quand même rembourser chaque mois.",
+          "Le crédit, lui, est certain : la mensualité tombe quoi qu'il arrive. Le placement, lui, ne l'est pas. Sur un actif très volatil comme la crypto, une baisse de 50 % en quelques mois arrive régulièrement.",
+          "Avant d'emprunter pour investir, pose-toi trois questions : est-ce que je peux payer la mensualité même si le placement tombe à zéro ? Est-ce que mon fonds d'urgence est plein ? Est-ce que mon taux d'endettement reste bas ?"],
+      a: "Si tu as un crédit qui finance un placement, compare chaque mois ce qu'il te reste à rembourser avec la valeur actuelle du placement." },
     { id: "investir", t: "Investir : les bases", d: "4 min",
       p: ["On investit seulement l'argent dont on n'aura pas besoin avant au moins 5 ans, et une fois le fonds d'urgence rempli.",
           "Trois principes : diversifier (ne pas tout mettre sur une seule action ou une seule crypto), regarder les frais (ils mangent le rendement), et investir régulièrement plutôt que de chercher le bon moment.",
@@ -1021,7 +1055,28 @@ var LocalDB = (function () {
       a: "Le 1er de chaque mois : note ton solde dans Mon compte, regarde la Répartition, puis fais une sauvegarde dans Données." }
   ];
   var lus = {}, lecOpen = null;
+  function renderPoids() {
+    var pb = $("poids-box"); pb.textContent = "";
+    var cr = fixesFor(nowMonth).filter(function (f) { return f.categorie === "Crédits"; }), m = sum(cr);
+    var vals = [1, 2, 3].map(function (i) { var k = shift(nowMonth, -i); return sum(revs.filter(function (r) { return r.date.slice(0, 7) === k; })); }).filter(function (v) { return v > 0; });
+    var moy = vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 0;
+    if (!cr.length) { pb.append(el("p", "note", "Aucun crédit dans tes charges fixes. Si tu en as un, ajoute-le dans Saisie › Charges fixes avec la catégorie « Crédits » pour voir son poids ici.")); return; }
+    if (!moy) { pb.append(el("p", "note", "Ajoute tes revenus des derniers mois pour calculer ton taux d'endettement.")); return; }
+    var pct = Math.round(m / moy * 1000) / 10, lvl = pct < 20 ? "ok" : pct <= 35 ? "mid" : "ko";
+    var big = el("p", "bigval", pct.toLocaleString("fr-FR") + " %"); big.style.margin = "0"; big.style.color = lvl === "ok" ? "var(--pos)" : lvl === "mid" ? "var(--imp)" : "var(--warn)";
+    var g = el("div", "calc");
+    cr.forEach(function (f) { g.append(el("span", null, f.libelle), el("span", null, eur.format(f.montant) + " / mois")); });
+    g.append(el("span", "tot", "Revenus moyens (" + vals.length + " dernier" + (vals.length > 1 ? "s" : "") + " mois)"), el("span", "tot", eur.format(Math.round(moy))));
+    var t = el("div", "ecart " + (lvl === "ok" ? "ok" : "ko"));
+    t.append(el("b", null, lvl === "ok" ? "Endettement léger" : lvl === "mid" ? "Endettement à surveiller" : "Endettement trop lourd"),
+      lvl === "ok" ? "Tes crédits laissent de la marge. Si tes revenus baissent, ce chiffre montera : garde-le à l'œil." :
+      lvl === "mid" ? "Tu restes sous la limite des banques (35 %), mais un imprévu peut vite te mettre en difficulté. Évite tout nouveau crédit." :
+      "Plus d'un tiers de tes revenus part en crédits. Évite tout nouveau crédit, et parles-en à ta banque si les fins de mois deviennent difficiles.");
+    var cpt = el("p", "note", "Soit " + eur.format(m * 12) + " par an. Taux d'endettement = mensualités ÷ revenus.");
+    pb.append(big, cpt, g, t);
+  }
   function renderLecons() {
+    renderPoids();
     var box = $("lecons"); box.textContent = "";
     var n = LECONS.filter(function (l) { return lus[l.id]; }).length;
     $("lec-prog").textContent = n + " / " + LECONS.length + " leçons lues";

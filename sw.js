@@ -1,5 +1,5 @@
 /* Dépenses : fonctionne hors connexion après la première ouverture */
-const CACHE = 'depenses-cache-v11';
+const CACHE = 'depenses-cache-v12';
 const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

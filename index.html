@@ -48,7 +48,7 @@ button { cursor: pointer; }
 .logo { flex: none; width: 42px; height: 42px; border-radius: 12px; display: block; }
 .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .brand h1 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
 .tabs button { border: 0; background: none; border-radius: 12px; padding: 7px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .tabs button svg { width: 21px; height: 21px; }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -196,6 +196,20 @@ button { cursor: pointer; }
 .vf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .vf .wide { grid-column: 1 / -1; }
 .vlist .row { grid-template-columns: minmax(0, 1fr) auto; }
+.lecprog { height: 8px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.lecprog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 9px; transition: width .3s; }
+.lecon { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.lecon summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.lecon summary::-webkit-details-marker { display: none; }
+.lecon summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-left: auto; flex: none; transition: transform .2s; }
+.lecon[open] summary::after { transform: rotate(-135deg); }
+.lnum { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 800; display: grid; place-items: center; }
+.lecon.lu .lnum { background: var(--accent); color: var(--accent-ink); }
+.ltit { display: flex; flex-direction: column; min-width: 0; }
+.ltit b { font-size: 1rem; }
+.ltit small { color: var(--muted); font-size: 0.8rem; }
+.lbody { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }
+.lbody button { align-self: flex-start; }
 .mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 0.92rem; }
 .mini .name { color: var(--muted); }
 .mini .amt { font-weight: 600; }
@@ -301,6 +315,8 @@ button { cursor: pointer; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budget</button>
     <button type="button" role="tab" data-tab="data" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Données</button>
+    <button type="button" role="tab" data-tab="lecons" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 8v6"/></svg>Leçons</button>
   </nav>
 
   <div class="monthbar" id="monthbar">
@@ -521,6 +537,17 @@ button { cursor: pointer; }
   </div>
 
   <!-- ================= DONNÉES ================= -->
+  <div data-panel="lecons" class="wrap" style="padding:0;gap:12px" hidden>
+    <section class="card">
+      <h2>Leçons de gestion</h2>
+      <p class="note">Des fiches courtes pour reprendre la main sur ton argent. Chacune se lit en quelques minutes et finit par un geste à essayer dans l'appli.</p>
+      <div class="lecprog"><i id="lec-bar"></i></div>
+      <p class="note" id="lec-prog" style="margin:0"></p>
+    </section>
+    <div id="lecons" style="display:flex;flex-direction:column;gap:10px"></div>
+    <p class="note" style="text-align:center">Informations générales, pas des conseils financiers personnalisés.</p>
+  </div>
+
   <div data-panel="data" class="wrap" style="padding:0;gap:16px" hidden>
     <section class="card">
       <h2>Salaires</h2>
@@ -730,7 +757,7 @@ var LocalDB = (function () {
     try { sessionStorage.setItem("depenses-tab", t); } catch (e) {}
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
-    $("monthbar").hidden = t === "data";
+    $("monthbar").hidden = t === "data" || t === "lecons";
     window.scrollTo(0, 0);
     render();
   }
@@ -935,6 +962,88 @@ var LocalDB = (function () {
   $("viewer-close").addEventListener("click", closeViewer);
   $("viewer").addEventListener("click", function (ev) { if (ev.target === $("viewer")) closeViewer(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("viewer").hidden) closeViewer(); });
+
+  // ---------- Leçons de gestion financière ----------
+  var LECONS = [
+    { id: "suivre", t: "Savoir où part ton argent", d: "3 min",
+      p: ["On ne peut pas améliorer ce qu'on ne mesure pas. La plupart des gens sous-estiment leurs petites dépenses de 20 à 30 %.",
+          "Noter chaque dépense le jour même prend dix secondes et change tout : au bout d'un mois, tu vois enfin tes vraies habitudes."],
+      a: "Note toutes tes dépenses pendant un mois complet, même un café. Le bouton Ajouter et la photo du ticket sont faits pour ça." },
+    { id: "regle", t: "La règle 50/30/20", d: "3 min",
+      p: ["Une règle simple pour répartir ce qui rentre : 50 % pour les besoins (logement, courses, assurances, carburant pour travailler), 30 % pour les envies (sorties, loisirs, vacances), 20 % pour l'épargne.",
+          "Ce n'est pas une loi : si tes besoins dépassent 50 %, tu ajustes les envies avant de toucher à l'épargne. L'important est de choisir ta répartition et de la vérifier chaque mois."],
+      a: "Onglet Budget : règle tes objectifs, puis regarde la barre Besoins / Envies / Épargne sur le Tableau à la fin du mois." },
+    { id: "payer", t: "Se payer en premier", d: "2 min",
+      p: ["L'erreur classique : épargner ce qui reste à la fin du mois. Il ne reste jamais rien.",
+          "La bonne méthode : un virement automatique vers ton épargne le jour où ton salaire arrive. Tu vis ensuite avec le reste, et l'épargne se fait sans effort ni volonté."],
+      a: "Programme dans ta banque un virement permanent au jour de ton salaire, puis ajoute-le dans Charges fixes, catégorie Épargne." },
+    { id: "urgence", t: "Le fonds d'urgence", d: "3 min",
+      p: ["Un imprévu (panne, dentiste, amende) ne devrait jamais te faire puiser dans tes projets ou te mettre à découvert. C'est le rôle du fonds d'urgence.",
+          "Objectif : 3 à 6 mois de dépenses obligatoires, sur un livret disponible à tout moment (Livret A, LDDS). On le remplit petit à petit, et on le reconstitue après chaque coup dur.",
+          "Tant qu'il n'est pas plein, c'est ta priorité numéro un, avant d'investir."],
+      a: "Regarde ton total « Dépenses obligatoires » dans l'onglet Budget et multiplie-le par 3 : c'est ton premier objectif." },
+    { id: "enveloppes", t: "Une enveloppe par projet", d: "2 min",
+      p: ["Mélanger toute ton épargne au même endroit, c'est risquer de la dépenser pour n'importe quoi.",
+          "Sépare-la par rôle : un livret pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque euro a une mission."],
+      a: "Donne un nom clair à chaque virement d'épargne dans tes charges fixes : « Caisse imprévus », « Voyages »…" },
+    { id: "annuel", t: "Lisser les grosses dépenses de l'année", d: "2 min",
+      p: ["Assurance auto à l'année, contrôle technique, cadeaux de Noël, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.",
+          "Additionne-les, divise par 12, et mets ce montant de côté chaque mois. Le jour venu, l'argent est déjà là et ton mois n'est pas plombé."],
+      a: "Liste tes dépenses annuelles, fais le total ÷ 12 et ajoute ce montant en charge fixe d'épargne." },
+    { id: "petites", t: "Les petites dépenses qui coûtent cher", d: "2 min",
+      p: ["3 € par jour de café ou de sucreries, c'est environ 90 € par mois et plus de 1 000 € par an.",
+          "Le but n'est pas de tout supprimer, mais de choisir : garde les plaisirs qui comptent vraiment pour toi et coupe ceux que tu fais par habitude."],
+      a: "Sur le Tableau, regarde la carte des petits plaisirs du mois et choisis une seule habitude à réduire de moitié." },
+    { id: "attendre", t: "La règle des 48 heures", d: "1 min",
+      p: ["Pour tout achat plaisir non prévu au-dessus de 50 €, attends 48 heures avant de payer.",
+          "Si l'envie est toujours là après deux jours, achète sans culpabiliser. Le plus souvent, elle sera passée : c'est autant d'économisé."],
+      a: "La prochaine fois que tu hésites sur leboncoin ou en magasin, mets l'article de côté et reviens-y dans deux jours." },
+    { id: "fixes", t: "Faire baisser ses charges fixes", d: "3 min",
+      p: ["Baisser une charge fixe, c'est une économie que tu fais une fois et qui se répète tous les mois sans effort.",
+          "Une fois par an, compare tes assurances (auto, habitation) : après un an de contrat, tu peux en changer à tout moment. Fais aussi le tri dans tes abonnements : ceux que tu n'utilises pas tous les mois sont à couper."],
+      a: "Onglet Saisie, carte Charges fixes : passe chaque ligne en revue et demande-toi « est-ce que je le reprendrais aujourd'hui ? »." },
+    { id: "decale", t: "Salaire en décalé : garder une avance", d: "2 min",
+      p: ["Quand le salaire tombe le mois suivant les heures travaillées, ou change d'un mois à l'autre, le budget est plus fragile.",
+          "La solution : te constituer un mois d'avance sur ton compte courant. Tu vis alors ce mois-ci avec l'argent du mois dernier, et les retards ou les mois creux ne te mettent plus en difficulté."],
+      a: "Utilise la carte Mon compte pour voir ton solde attendu, et vise un solde du 1er égal à un mois de dépenses." },
+    { id: "credit", t: "Crédits et découvert", d: "3 min",
+      p: ["Le découvert et le crédit à la consommation sont les argents les plus chers : leurs taux sont bien supérieurs à ce que rapporte un livret.",
+          "Si tu as plusieurs crédits, rembourse d'abord le plus cher (le taux le plus haut) en payant le minimum sur les autres. Et avant tout nouvel achat à crédit, demande-toi si tu peux plutôt épargner quelques mois."],
+      a: "Regarde la catégorie Crédits de tes charges fixes et note le taux de chacun." },
+    { id: "investir", t: "Investir : les bases", d: "4 min",
+      p: ["On investit seulement l'argent dont on n'aura pas besoin avant au moins 5 ans, et une fois le fonds d'urgence rempli.",
+          "Trois principes : diversifier (ne pas tout mettre sur une seule action ou une seule crypto), regarder les frais (ils mangent le rendement), et investir régulièrement plutôt que de chercher le bon moment.",
+          "En France, le PEA et l'assurance-vie ont des avantages fiscaux après quelques années de détention. Ce ne sont pas des conseils personnalisés : renseigne-toi ou demande à un conseiller avant de te lancer."],
+      a: "Si tu investis déjà, range ces versements dans la catégorie Placements pour voir ce qu'ils représentent chaque mois." },
+    { id: "revue", t: "Le point du mois en 15 minutes", d: "2 min",
+      p: ["Une fois par mois, bloque 15 minutes : compare le prévu et le réel, regarde l'écart avec ta banque, repère la catégorie qui a dérapé.",
+          "Choisis un seul ajustement pour le mois suivant. Un petit changement tenu vaut mieux qu'un grand plan abandonné."],
+      a: "Le 1er de chaque mois : note ton solde dans Mon compte, regarde la Répartition, puis fais une sauvegarde dans Données." }
+  ];
+  var lus = {}, lecOpen = null;
+  function renderLecons() {
+    var box = $("lecons"); box.textContent = "";
+    var n = LECONS.filter(function (l) { return lus[l.id]; }).length;
+    $("lec-prog").textContent = n + " / " + LECONS.length + " leçons lues";
+    $("lec-bar").style.width = Math.round(n / LECONS.length * 100) + "%";
+    LECONS.forEach(function (l, i) {
+      var det = el("details", "lecon" + (lus[l.id] ? " lu" : "")), sm = el("summary");
+      det.open = lecOpen === l.id;
+      det.addEventListener("toggle", function () { if (det.open) lecOpen = l.id; else if (lecOpen === l.id) lecOpen = null; });
+      var num = el("span", "lnum", lus[l.id] ? "✓" : String(i + 1));
+      var tt = el("span", "ltit"); tt.append(el("b", null, l.t), el("small", null, l.d + " de lecture"));
+      sm.append(num, tt); det.append(sm);
+      var body = el("div", "lbody");
+      l.p.forEach(function (p) { body.append(el("p", null, p)); });
+      var a = el("div", "tip ok"); a.append(el("i"), el("span", null, "À essayer : " + l.a)); body.append(a);
+      var b = el("button", lus[l.id] ? "ghost" : "primary", lus[l.id] ? "Marquer comme non lue" : "J'ai lu"); b.type = "button";
+      b.addEventListener("click", async function () {
+        var next = Object.assign({}, lus); if (next[l.id]) delete next[l.id]; else next[l.id] = 1;
+        try { await db.collection("reglages").doc("lecons").set(next); lus = next; render(); if (lus[l.id]) toast("Leçon " + (i + 1) + " lue"); } catch (e) { toast(writeError(e)); }
+      });
+      body.append(b); det.append(body); box.append(det);
+    });
+  }
 
   // ---------- Mon compte : solde attendu et écart avec la banque ----------
   function fmtIn(v) { return v == null || !isFinite(v) ? "" : String(v.toFixed(2)).replace(".", ","); }
@@ -1267,6 +1376,7 @@ var LocalDB = (function () {
     if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); }
     if (tab === "budget") renderBudget(all, revTotal);
     if (tab === "data") renderData();
+    if (tab === "lecons") renderLecons();
   }
 
   function renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth) {
@@ -1810,6 +1920,7 @@ var LocalDB = (function () {
     if (state === "ready") render();
   });
   db.collection("reglages").onSnapshot(function (snap) {
+    snap.docs.forEach(function (d) { if (d.id === "lecons") { var y = d.data(); lus = y && typeof y === "object" ? y : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}; revMode = x.revenus === "travaille" ? "travaille" : "recu"; } });
     document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });

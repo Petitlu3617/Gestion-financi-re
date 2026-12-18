@@ -1,5 +1,5 @@
 /* Dépenses : fonctionne hors connexion après la première ouverture */
-const CACHE = 'depenses-cache-v13';
+const CACHE = 'depenses-cache-v14';
 const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -23,6 +23,19 @@ self.addEventListener('fetch', e => {
    le service worker prévient 2 jours avant, à l'ouverture de l'appli ou en arrière-plan quand Chrome le permet. */
 function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayDiff(a, b) { const p = a.split('-').map(Number), q = b.split('-').map(Number); return Math.round((new Date(q[0], q[1] - 1, q[2]) - new Date(p[0], p[1] - 1, p[2])) / 86400000); }
+const TXT = {
+  fr: ["Prélèvement aujourd'hui", 'Prélèvement demain', 'Prélèvement dans 2 jours'],
+  en: ['Payment due today', 'Payment due tomorrow', 'Payment due in 2 days'],
+  es: ['Cargo hoy', 'Cargo mañana', 'Cargo en 2 días'],
+  it: ['Addebito oggi', 'Addebito domani', 'Addebito tra 2 giorni'],
+  pt: ['Débito hoje', 'Débito amanhã', 'Débito em 2 dias'],
+  id: ['Tagihan hari ini', 'Tagihan besok', 'Tagihan 2 hari lagi'],
+  ru: ['Списание сегодня', 'Списание завтра', 'Списание через 2 дня'],
+  zh: ['今天扣款', '明天扣款', '2 天后扣款'],
+  hi: ['आज भुगतान कटेगा', 'कल भुगतान कटेगा', '2 दिन में भुगतान कटेगा'],
+  bn: ['আজ টাকা কাটা হবে', 'কাল টাকা কাটা হবে', '২ দিন পরে টাকা কাটা হবে'],
+  ar: ['خصم اليوم', 'خصم غدًا', 'خصم بعد يومين']
+};
 async function rappels() {
   if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') return;
   const c = await caches.open('depenses-rappels');
@@ -33,9 +46,9 @@ async function rappels() {
   for (const it of Array.isArray(items) ? items : []) {
     const k = it.id + '|' + it.date, n = dayDiff(today, it.date);
     if (vus[k] || n < 0 || n > 2) continue;
-    const quand = n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : 'dans 2 jours';
+    const L = TXT[it.lang] || TXT.fr;
     try {
-      await self.registration.showNotification('Prélèvement ' + quand, {
+      await self.registration.showNotification(L[n], {
         body: it.libelle + ' · ' + it.montant, tag: k, icon: 'icons/icon-192.png', badge: 'icons/favicon-48.png', data: { url: './' }
       });
       vus[k] = today;

@@ -292,6 +292,7 @@ button { cursor: pointer; }
 .sheet .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sheet .fields label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
 .sheet .fields .wide { grid-column: 1 / -1; }
+.sheet .fields select, .cpt-in select { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; color: var(--ink); }
 .sheet .fields input { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; }
 .sheet .primary { min-height: 52px; font-size: 1rem; }
 
@@ -791,6 +792,16 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="seg" id="langs" data-notr></div>
     </section>
     <section class="card">
+      <h2>Pays et monnaie</h2>
+      <p class="note">Le pays adapte les conseils, les leçons et les outils : les produits d'épargne et le barème kilométrique français ne s'affichent que pour la France. La monnaie sert à tous les montants.</p>
+      <form id="rg-form" class="cpt-in" novalidate>
+        <label>Pays<select id="rg-pays"></select></label>
+        <label>Monnaie<select id="rg-cur"></select></label>
+        <p class="msg" id="rg-warn" style="grid-column:1/-1" hidden>Changer de monnaie ne convertit pas les montants déjà saisis : seul le symbole change.</p>
+        <button type="submit" class="primary" style="grid-column:1/-1">Enregistrer</button>
+      </form>
+    </section>
+    <section class="card">
       <h2>Apparence</h2>
       <p class="note">Choisis un thème tout prêt ou tes propres couleurs</p>
       <div class="seg" id="themes"></div>
@@ -893,7 +904,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
     </div>
     <div class="amtin"><input id="qa-montant" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Montant"><select id="qa-dev" class="devsel" aria-label="Devise"></select></div>
-    <div class="fxline" id="qa-fx" hidden><span id="qa-fx-eur"></span><label>1 € =<input id="qa-taux" inputmode="decimal" autocomplete="off" aria-label="Taux de change"><span id="qa-fx-code"></span></label></div>
+    <div class="fxline" id="qa-fx" hidden><span id="qa-fx-eur"></span><label><span id="qa-fx-one">1 € =</span><input id="qa-taux" inputmode="decimal" autocomplete="off" aria-label="Taux de change"><span id="qa-fx-code"></span></label></div>
     <div class="chips" id="qa-chips" role="group" aria-label="Catégorie"></div>
     <div class="fields">
       <label class="wide">Catégorie<input id="qa-cat" list="catlist" placeholder="Choisis un bouton ou tape une catégorie" autocomplete="off"></label>
@@ -921,6 +932,18 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <button type="button" class="primary" id="imp-go">Importer</button>
     <button type="button" class="ghost" id="imp-cancel">Annuler</button>
   </div>
+</div>
+<div class="sheet-bg" id="rgsheet" hidden>
+  <form class="sheet" id="rg-first" novalidate aria-labelledby="rg-title">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="rg-title">Bienvenue</h2>
+    <p class="note">Choisis ton pays et ta monnaie. Tu pourras les changer plus tard dans l'onglet Données.</p>
+    <div class="fields">
+      <label class="wide">Pays<select id="rg1-pays"></select></label>
+      <label class="wide">Monnaie<select id="rg1-cur"></select></label>
+    </div>
+    <button type="submit" class="primary">Commencer</button>
+  </form>
 </div>
 <div class="lock" id="lock" hidden role="dialog" aria-label="Appli verrouillée">
   <img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true">
@@ -973,7 +996,8 @@ var LocalDB = (function () {
       save(); COLS.forEach(emit); return n;
     },
     reset: function () { COLS.forEach(function (c) { data[c] = {}; }); save(); COLS.forEach(emit); },
-    count: function (c) { return Object.keys(data[c] || {}).length; }
+    count: function (c) { return Object.keys(data[c] || {}).length; },
+    get: function (c, id) { return data[c] && data[c][id] ? data[c][id] : null; }
   };
 })();
 
@@ -1048,28 +1072,28 @@ var LocalDB = (function () {
   var LOC = LOCS[LANG], DICT = {}, REV = {};
   // Traduit un modèle français ; {0}, {1}… sont remplacés par les arguments.
   function T(s) {
-    var r = (LANG !== "fr" && DICT[s]) || s, a = arguments;
-    return a.length > 1 ? r.replace(/\{(\d)\}/g, function (m, i) { var v = a[Number(i) + 1]; return v == null ? "" : v; }) : r;
+    var k = (INTL_ON && INTL[s]) || s, r = (LANG !== "fr" && DICT[k]) || k, a = arguments;
+    return curLabel(a.length > 1 ? r.replace(/\{(\d)\}/g, function (m, i) { var v = a[Number(i) + 1]; return v == null ? "" : v; }) : r);
   }
   // Catégories : stockées en français, affichées dans la langue choisie.
   function tc(c) { return c ? T(c) : c; }
   function canon(s) { s = String(s || "").trim(); if (LANG === "fr" || !s) return s; var k = REV[s.toLowerCase()]; return k || s; }
-  function trSeg(t) { var d = DICT[t]; return d || null; }
+  function trSeg(t) { var k = (INTL_ON && INTL[t]) || t, d = LANG !== "fr" && DICT[k]; return d || (k !== t ? k : null); }
   function tr(s) {
     var t = s.trim(); if (!t || !/[A-Za-zÀ-ÿ]/.test(t)) return s;
     var r = trSeg(t);
     if (r == null && t.indexOf(" · ") >= 0) { var parts = t.split(" · "), out = parts.map(function (p) { return trSeg(p) || p; }); if (out.some(function (x, i) { return x !== parts[i]; })) r = out.join(" · "); }
-    return r == null ? s : s.replace(t, r);
+    return curLabel(r == null ? s : s.replace(t, r));
   }
   var TO = new WeakMap(), TS = new WeakMap(), AO = new WeakMap();
   function trNode(n) {
     var v = n.nodeValue, o; if (TS.has(n) && TS.get(n) === v) o = TO.get(n); else { o = v; TO.set(n, v); }
-    var r = LANG === "fr" ? o : tr(o); TS.set(n, r); if (r !== v) n.nodeValue = r;
+    var r = NOTR ? o : tr(o); TS.set(n, r); if (r !== v) n.nodeValue = r;
   }
   function trAttrs(e) {
     if (!e.getAttribute) return; var m = AO.get(e); if (!m) { m = {}; AO.set(e, m); }
     ["placeholder", "aria-label", "title"].forEach(function (a) {
-      if (!e.hasAttribute(a)) return; var v = e.getAttribute(a), c = m[a], o = c && c[1] === v ? c[0] : v, r = LANG === "fr" ? o : tr(o);
+      if (!e.hasAttribute(a)) return; var v = e.getAttribute(a), c = m[a], o = c && c[1] === v ? c[0] : v, r = NOTR ? o : tr(o);
       m[a] = [o, r]; if (r !== v) e.setAttribute(a, r);
     });
   }
@@ -1097,8 +1121,35 @@ var LocalDB = (function () {
     });
   }
 
-  var eur = new Intl.NumberFormat(LOC, { style: "currency", currency: "EUR" });
-  var eur0 = new Intl.NumberFormat(LOC, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  // ---------- Pays et monnaie ----------
+  // La France et ses territoires gardent les contenus français (Livret A, PEA, barème kilométrique…) ; ailleurs, des versions neutres.
+  var FR_LIKE = ["FR", "RE", "GP", "MQ", "GF", "YT", "PM", "BL", "MF"];
+  var REGION = LocalDB.get("reglages", "region");
+  var PAYS = REGION && typeof REGION.pays === "string" ? REGION.pays : "FR";
+  var CUR = REGION && /^[A-Z]{3}$/.test(REGION.devise || "") ? REGION.devise : "EUR";
+  try { new Intl.NumberFormat("fr-FR", { style: "currency", currency: CUR }); } catch (e) { CUR = "EUR"; }
+  var INTL_ON = FR_LIKE.indexOf(PAYS) < 0;
+  var NOTR = LANG === "fr" && !INTL_ON && CUR === "EUR";
+  var INTL = {
+    "Les virements vers ton livret ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.": "Les virements vers ton compte épargne ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.",
+    "ex. Vers Livret Bourso+": "ex. Vers mon compte épargne",
+    "Objectif : 3 à 6 mois de dépenses obligatoires, sur un livret disponible à tout moment (Livret A, LDDS). On le remplit petit à petit, et on le reconstitue après chaque coup dur.": "Objectif : 3 à 6 mois de dépenses obligatoires, sur un compte d'épargne disponible à tout moment. On le remplit petit à petit, et on le reconstitue après chaque coup dur.",
+    "Sépare-la par rôle : un livret pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque euro a une mission.": "Sépare-la par rôle : un compte pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque somme a une mission.",
+    "Assurance auto à l'année, contrôle technique, cadeaux de Noël, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.": "Assurance auto à l'année, contrôle du véhicule, cadeaux de fin d'année, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.",
+    "La prochaine fois que tu hésites sur leboncoin ou en magasin, mets l'article de côté et reviens-y dans deux jours.": "La prochaine fois que tu hésites sur un site de petites annonces ou en magasin, mets l'article de côté et reviens-y dans deux jours.",
+    "Une fois par an, compare tes assurances (auto, habitation) : après un an de contrat, tu peux en changer à tout moment. Fais aussi le tri dans tes abonnements : ceux que tu n'utilises pas tous les mois sont à couper.": "Une fois par an, compare tes assurances (auto, habitation) et regarde si ton contrat te permet d'en changer facilement. Fais aussi le tri dans tes abonnements : ceux que tu n'utilises pas tous les mois sont à couper.",
+    "Le découvert et le crédit à la consommation sont les argents les plus chers : leurs taux sont bien supérieurs à ce que rapporte un livret.": "Le découvert et le crédit à la consommation sont les argents les plus chers : leurs taux sont bien supérieurs à ce que rapporte un compte d'épargne.",
+    "Les banques s'en servent pour décider si elles te prêtent : en France, elles refusent en général au-delà de 35 % (assurance de prêt comprise). Mais pour vivre sereinement, mieux vaut rester bien en dessous : sous 20 %, tu gardes de la marge pour les imprévus.": "Les banques s'en servent pour décider si elles te prêtent : beaucoup refusent au-delà d'environ un tiers des revenus, assurance de prêt comprise. Mais pour vivre sereinement, mieux vaut rester bien en dessous : sous 20 %, tu gardes de la marge pour les imprévus.",
+    "Avant de rembourser par anticipation, regarde ton contrat : des indemnités peuvent s'appliquer, mais la loi les plafonne.": "Avant de rembourser par anticipation, regarde ton contrat : des frais peuvent s'appliquer.",
+    "Compare le TAEG de chaque crédit avec le taux de ton livret. Pour un crédit plus cher que ton livret, demande à ta banque le montant restant dû et les frais d'un remboursement anticipé.": "Compare le TAEG de chaque crédit avec le taux de ton épargne. Pour un crédit plus cher que ton épargne, demande à ta banque le montant restant dû et les frais d'un remboursement anticipé.",
+    "En France, le PEA et l'assurance-vie ont des avantages fiscaux après quelques années de détention. Ce ne sont pas des conseils personnalisés : renseigne-toi ou demande à un conseiller avant de te lancer.": "Dans beaucoup de pays, certains comptes d'investissement ou de retraite ont des avantages fiscaux. Renseigne-toi sur ceux de ton pays ou demande à un conseiller avant de te lancer : ce ne sont pas des conseils personnalisés.",
+    "Tu restes sous la limite des banques (35 %), mais un imprévu peut vite te mettre en difficulté. Évite tout nouveau crédit.": "Tu restes sous la limite que fixent souvent les banques, mais un imprévu peut vite te mettre en difficulté. Évite tout nouveau crédit."
+  };
+  function curFmt(o) { try { return new Intl.NumberFormat(LOC, Object.assign({ style: "currency", currency: CUR, currencyDisplay: "narrowSymbol" }, o)); } catch (e) { return new Intl.NumberFormat(LOC, Object.assign({ style: "currency", currency: CUR }, o)); } }
+  var eur = curFmt({}), eur0 = curFmt({ maximumFractionDigits: 0 });
+  var SYM = (function () { try { var x = new Intl.NumberFormat(LOC, { style: "currency", currency: CUR, currencyDisplay: "narrowSymbol" }).formatToParts(1).filter(function (q) { return q.type === "currency"; })[0]; return x ? x.value : CUR; } catch (e) { return CUR; } })();
+  function nf0(v) { return Math.round(v).toLocaleString(LOC); }
+  function curLabel(t) { return CUR === "EUR" ? t : t.replace(/\(€\)/g, "(" + SYM + ")"); }
   var $ = function (id) { return document.getElementById(id); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
   var SVGNS = "http://www.w3.org/2000/svg";
@@ -1366,11 +1417,11 @@ var LocalDB = (function () {
           "Additionne-les, divise par 12, et mets ce montant de côté chaque mois. Le jour venu, l'argent est déjà là et ton mois n'est pas plombé."],
       a: "Liste tes dépenses annuelles, fais le total ÷ 12 et ajoute ce montant en charge fixe d'épargne." },
     { id: "petites", t: "Les petites dépenses qui coûtent cher", d: "2 min",
-      p: ["3 € par jour de café ou de sucreries, c'est environ 90 € par mois et plus de 1 000 € par an.",
+      p: [["{0} par jour de café ou de sucreries, c'est environ {1} par mois et plus de {2} par an.", 3, 90, 1000],
           "Le but n'est pas de tout supprimer, mais de choisir : garde les plaisirs qui comptent vraiment pour toi et coupe ceux que tu fais par habitude."],
       a: "Sur le Tableau, regarde la carte des petits plaisirs du mois et choisis une seule habitude à réduire de moitié." },
     { id: "attendre", t: "La règle des 48 heures", d: "1 min",
-      p: ["Pour tout achat plaisir non prévu au-dessus de 50 €, attends 48 heures avant de payer.",
+      p: [["Pour tout achat plaisir non prévu au-dessus de {0}, attends 48 heures avant de payer.", 50],
           "Si l'envie est toujours là après deux jours, achète sans culpabiliser. Le plus souvent, elle sera passée : c'est autant d'économisé."],
       a: "La prochaine fois que tu hésites sur leboncoin ou en magasin, mets l'article de côté et reviens-y dans deux jours." },
     { id: "fixes", t: "Faire baisser ses charges fixes", d: "3 min",
@@ -1392,7 +1443,7 @@ var LocalDB = (function () {
       a: "Regarde la carte « Ton poids des crédits » en haut de cet onglet : elle calcule ton taux avec tes vrais chiffres." },
     { id: "coutcredit", t: "Le vrai prix d'un crédit", d: "3 min",
       p: ["Un crédit ne coûte pas seulement sa mensualité : tu rembourses le capital plus les intérêts, l'assurance et les frais. Le chiffre à comparer entre deux offres, c'est le TAEG (taux annuel effectif global), qui inclut tout.",
-          "Exemple : 10 000 € empruntés sur 5 ans. À 6 %, la mensualité est d'environ 193 € et le crédit te coûte environ 1 600 € d'intérêts. À 12 %, la mensualité monte à environ 222 € et le coût à environ 3 350 €.",
+          ["Exemple : {0} empruntés sur 5 ans. À 6 %, la mensualité est d'environ {1} et le crédit te coûte environ {2} d'intérêts. À 12 %, la mensualité monte à environ {3} et le coût à environ {4}.", 10000, 193, 1600, 222, 3350],
           "Plus la durée est longue, plus la mensualité est petite… et plus le coût total est élevé. Une petite mensualité n'est pas forcément une bonne affaire."],
       a: "Pour chacun de tes crédits, retrouve sur ton contrat le TAEG, le montant restant dû et la date de fin, et note-les dans le libellé de la charge fixe." },
     { id: "revolving", t: "Découvert et crédit renouvelable", d: "2 min",
@@ -1460,7 +1511,7 @@ var LocalDB = (function () {
       var tt = el("span", "ltit"); tt.append(el("b", null, l.t), el("small", null, T("{0} de lecture", l.d)));
       sm.append(num, tt); det.append(sm);
       var body = el("div", "lbody");
-      l.p.forEach(function (p) { body.append(el("p", null, p)); });
+      l.p.forEach(function (p) { body.append(el("p", null, typeof p === "string" ? p : T.apply(null, [p[0]].concat(p.slice(1).map(function (v) { return eur0.format(v); }))))); });
       var a = el("div", "tip ok"); a.append(el("i"), el("span", null, T("À essayer : {0}", T(l.a)))); body.append(a);
       var b = el("button", lus[l.id] ? "ghost" : "primary", lus[l.id] ? "Marquer comme non lue" : "J'ai lu"); b.type = "button";
       b.addEventListener("click", async function () {
@@ -1577,23 +1628,23 @@ var LocalDB = (function () {
     ev.preventDefault();
     var montant = num($("qa-montant").value), cat = canon($("qa-cat").value), date = $("qa-date").value, dev = $("qa-dev").value, md = montant, tx = 0;
     if (!(montant > 0)) { $("qa-msg").textContent = "Saisis un montant, par exemple 12,50."; $("qa-montant").focus(); return; }
-    if (dev !== "EUR") {
+    if (dev !== CUR) {
       tx = num($("qa-taux").value);
-      if (!(tx > 0)) { $("qa-msg").textContent = T("Indique le taux de change : combien de {0} pour 1 €.", dev); $("qa-taux").focus(); return; }
+      if (!(tx > 0)) { $("qa-msg").textContent = T("Indique le taux de change : combien de {0} pour {1}.", dev, "1 " + CUR); $("qa-taux").focus(); return; }
       montant = Math.round(md / tx * 100) / 100;
       if (!(montant > 0)) { $("qa-msg").textContent = "Le montant converti est nul : vérifie le taux."; return; }
     }
     if (!cat) { $("qa-msg").textContent = "Choisis une catégorie."; return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("qa-msg").textContent = "Choisis une date."; return; }
     var body = { date: date, montant: montant, categorie: cat, sous_categorie: canon($("qa-sub").value), libelle: $("qa-lib").value.trim(), imprevu: IMP_CATS.indexOf(cat) >= 0 };
-    if (dev !== "EUR") { body.devise = dev; body.montant_devise = md; body.taux = tx; Devises.remember(dev, tx); }
+    if (dev !== CUR) { body.devise = dev; body.montant_devise = md; body.taux = tx; Devises.remember(dev, tx); }
     var blob = qaPhoto;
     try {
       if (blob) body.photo = true;
       var newId = await db.collection("depenses").add(body);
       if (blob) { try { await Photos.put(newId, blob); } catch (e) { delete body.photo; await db.collection("depenses").doc(newId).set(body); toast("Dépense enregistrée, mais la photo n'a pas pu être gardée."); } }
       if (navigator.vibrate) navigator.vibrate(12);
-      closeQa(); month = date.slice(0, 7); render(); toast(T("Dépense enregistrée · {0}", eur.format(montant)) + (dev !== "EUR" ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
+      closeQa(); month = date.slice(0, 7); render(); toast(T("Dépense enregistrée · {0}", eur.format(montant)) + (dev !== CUR ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
     } catch (e) { $("qa-msg").textContent = writeError(e); }
   });
 
@@ -1818,7 +1869,7 @@ var LocalDB = (function () {
     if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderRav(); renderEch(); renderPlafDash(); renderProjDash(); renderBkWarn(); }
     if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); renderAv(); }
     if (tab === "budget") { renderBudget(all, revTotal); renderIrr(); renderPlaf(); renderProj(); renderAnn(); }
-    if (tab === "data") { renderData(); renderLock(); renderTheme(); }
+    if (tab === "data") { renderData(); renderLock(); renderTheme(); Region.renderCard(); }
     if (tab === "lecons") { renderLecons(); renderIk(); }
     Rappels.sync();
   }
@@ -1887,7 +1938,7 @@ var LocalDB = (function () {
       var impT = sum(all.filter(function (r) { return r.imprevu; }));
       if (total > 0 && impT / total >= 0.15) tips.push({ k: "warn", t: T("Les imprévus pèsent {0} du mois ({1}) : une caisse imprévus alimentée chaque mois amortit ces coups durs.", pct(impT / total), eur0.format(impT)) });
       var small = mine.filter(function (r) { return r.montant < 5; });
-      if (small.length >= 8) tips.push({ k: "info", t: T("{0} achats de moins de 5 € ce mois-ci, pour {1} au total : ce sont ces petites dépenses qui s'additionnent le plus vite.", small.length, eur.format(sum(small))) });
+      if (small.length >= 8) tips.push({ k: "info", t: T("{0} achats de moins de {1} ce mois-ci, pour {2} au total : ce sont ces petites dépenses qui s'additionnent le plus vite.", small.length, eur0.format(5), eur.format(sum(small))) });
       if (blines.length && revTotal > 0) {
         var ep = sum(all.filter(function (r) { return posteOf(r.categorie) === "epa"; })) / revTotal * 100;
         if (ep < objectifs.s) tips.push({ k: "warn", t: T("Épargne du mois : {0} % des revenus, pour un objectif de {1} %.", Math.round(ep), objectifs.s) });
@@ -2093,7 +2144,12 @@ var LocalDB = (function () {
   }
   function fxBody(f, extra) { var b = { libelle: f.libelle, montant: f.montant, categorie: f.categorie, sous_categorie: f.sous || "", debut: f.debut, fin: f.fin || "", freq: f.freq || 1, jour: f.jour || 0 }; for (var k in extra) b[k] = extra[k]; return b; }
   // Échéances françaises courantes : un geste pour préremplir la charge.
-  var FX_PRE = [
+  var FX_PRE_INTL = [
+    { l: "Assurance auto", c: "Assurances", f: 12 }, { l: "Assurance habitation", c: "Assurances", f: 12 }, { l: "Impôts locaux", c: "Impôts", f: 12 },
+    { l: "Contrôle du véhicule", c: "Entretien et bricolage", f: 12 }, { l: "Box internet", c: "Téléphone et internet", f: 1 }, { l: "Forfait mobile", c: "Téléphone et internet", f: 1 },
+    { l: "Streaming", c: "Abonnements", f: 1 }, { l: "Assurance santé", c: "Santé", f: 1 }, { l: "Salle de sport", c: "Abonnements", f: 1 }
+  ];
+  var FX_PRE = INTL_ON ? FX_PRE_INTL : [
     { l: "Taxe foncière", c: "Impôts", f: 12, j: 15 }, { l: "Assurance auto", c: "Assurances", f: 12 }, { l: "Assurance habitation", c: "Assurances", f: 12 },
     { l: "Contrôle technique", c: "Entretien et bricolage", f: 24 }, { l: "Entretien chaudière", c: "Entretien et bricolage", f: 12 }, { l: "Solde d'impôt sur le revenu", c: "Impôts", f: 12 },
     { l: "Box internet", c: "Téléphone et internet", f: 1 }, { l: "Forfait mobile", c: "Téléphone et internet", f: 1 }, { l: "Streaming", c: "Abonnements", f: 1 },
@@ -2109,7 +2165,7 @@ var LocalDB = (function () {
   });
   function fxHelp() {
     var fr = Number($("fx-freq").value) || 1;
-    $("fx-mlab").textContent = fr === 1 ? "Montant mensuel (€)" : fr === 3 ? "Montant par trimestre (€)" : fr === 12 ? "Montant annuel (€)" : "Montant tous les 2 ans (€)";
+    $("fx-mlab").textContent = fr === 1 ? T("Montant mensuel (€)") : fr === 3 ? "Montant par trimestre (€)" : fr === 12 ? "Montant annuel (€)" : "Montant tous les 2 ans (€)";
     $("fx-help").textContent = fr === 1 ? T("La charge s'ajoute toute seule à chaque mois, à partir du mois affiché.") :
       T("La charge s'ajoute {0}, à partir du mois affiché ({1}). Ouvre le mois où elle tombe avant de l'ajouter.", T(freqTxt(fr)), monthName(month, { month: "long", year: "numeric" }));
   }
@@ -2313,7 +2369,8 @@ var LocalDB = (function () {
       try {
         var obj = JSON.parse(rd.result);
         if (!obj || (obj.app && obj.app !== "depenses")) throw new Error("format");
-        var n = LocalDB.load(obj);
+        var n = LocalDB.load(obj), rg = LocalDB.get("reglages", "region");
+        if (rg && (rg.pays !== PAYS || rg.devise !== CUR)) setTimeout(function () { location.reload(); }, 1200);
         m.className = "ok-msg"; m.textContent = T("{0} lignes importées ou mises à jour.", n);
       } catch (e) { m.className = "msg"; m.textContent = "Ce fichier n'est pas une sauvegarde de l'app Dépenses."; }
       $("d-file").value = "";
@@ -2484,7 +2541,7 @@ var LocalDB = (function () {
     keys.forEach(function (k, i) {
       var c = el("div", "c"), b = el("i", "b" + (vals[i] === min && max > min ? " low" : ""));
       b.style.height = (max > 0 ? Math.max(2, vals[i] / max * 70) : 2) + "px";
-      c.append(el("span", "v", eur0.format(vals[i]).replace(/\s?€/, "")), b, el("small", null, monthName(k, { month: "short" }).replace(".", "")));
+      c.append(el("span", "v", nf0(vals[i])), b, el("small", null, monthName(k, { month: "short" }).replace(".", "")));
       bars.append(c);
     });
     var kp = $("irrkpis"); kp.textContent = "";
@@ -2760,23 +2817,23 @@ var LocalDB = (function () {
 
   // ---------- Devises (dépenses à l'étranger) ----------
   var Devises = (function () {
-    var LIST = ["EUR", "USD", "GBP", "CHF", "CZK", "HUF", "PLN", "RON", "SEK", "DKK", "NOK", "TRY", "MAD", "TND", "CAD", "JPY", "THB"];
+    var LIST = [CUR].concat(["EUR", "USD", "GBP", "CHF", "CZK", "HUF", "PLN", "RON", "SEK", "DKK", "NOK", "TRY", "MAD", "TND", "CAD", "JPY", "THB"].filter(function (c) { return c !== CUR; }));
     var built = false, touched = false;
-    function rates() { return lsJson("depenses-taux") || {}; }
-    function store(code, t, src) { var r = rates(); r[code] = { t: t, d: todayKey(), src: src }; ls("depenses-taux", JSON.stringify(r)); }
+    function rates() { var all = lsJson("depenses-taux") || {}; return CUR === "EUR" ? all : (all[">" + CUR] || {}); }
+    function store(code, t, src) { var all = lsJson("depenses-taux") || {}, r = rates(); r[code] = { t: t, d: todayKey(), src: src }; if (CUR === "EUR") all = r; else all[">" + CUR] = r; ls("depenses-taux", JSON.stringify(all)); }
     function sel() { return $("qa-dev").value; }
     function update() {
-      var dev = sel(), on = dev !== "EUR";
+      var dev = sel(), on = dev !== CUR;
       $("qa-fx").hidden = !on; $("qa-montant").setAttribute("aria-label", T("Montant en {0}", dev));
       if (!on) return;
-      $("qa-fx-code").textContent = dev;
+      $("qa-fx-code").textContent = dev; $("qa-fx-one").textContent = "1 " + CUR + " =";
       var m = num($("qa-montant").value), t = num($("qa-taux").value);
       $("qa-fx-eur").textContent = m > 0 && t > 0 ? "≈ " + eur.format(m / t) : T("Montant en {0}", dev);
     }
     function fetchRate(dev) {
       if (!navigator.onLine || !window.fetch) return;
       var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 6000);
-      fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=" + dev, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; })
+      fetch("https://api.frankfurter.dev/v1/latest?base=" + CUR + "&symbols=" + dev, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           var t = j && j.rates && Number(j.rates[dev]); if (!(t > 0)) return;
           store(dev, t, "bce");
@@ -2786,7 +2843,7 @@ var LocalDB = (function () {
     function choose(dev) {
       try { sessionStorage.setItem("depenses-devise", dev); } catch (e) {}
       touched = false;
-      if (dev !== "EUR") {
+      if (dev !== CUR) {
         var r = rates()[dev]; $("qa-taux").value = r ? String(Math.round(r.t * 10000) / 10000).replace(".", ",") : "";
         if (!r || r.d !== todayKey() || r.src !== "bce") fetchRate(dev);
       }
@@ -2795,14 +2852,14 @@ var LocalDB = (function () {
     return {
       open: function () {
         if (!built) {
-          LIST.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c === "EUR" ? "€" : c; $("qa-dev").append(o); });
+          LIST.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c === CUR ? SYM : c; $("qa-dev").append(o); });
           $("qa-dev").addEventListener("change", function () { choose(sel()); });
           $("qa-montant").addEventListener("input", update);
           $("qa-taux").addEventListener("input", function () { touched = true; update(); });
           built = true;
         }
-        var last = "EUR"; try { last = sessionStorage.getItem("depenses-devise") || "EUR"; } catch (e) {}
-        $("qa-dev").value = LIST.indexOf(last) >= 0 ? last : "EUR"; choose(sel());
+        var last = CUR; try { last = sessionStorage.getItem("depenses-devise") || CUR; } catch (e) {}
+        $("qa-dev").value = LIST.indexOf(last) >= 0 ? last : CUR; choose(sel());
       },
       remember: function (dev, t) { var r = rates()[dev]; if (!r || Math.abs(r.t - t) > 1e-9) store(dev, t, "perso"); }
     };
@@ -2825,6 +2882,7 @@ var LocalDB = (function () {
     $("ik-form").addEventListener("submit", function (ev) { ev.preventDefault(); });
   })();
   function renderIk() {
+    $("iksec").hidden = INTL_ON; if (INTL_ON) return;
     var box = $("ik-res"); box.textContent = "";
     var d = Math.round(Number($("ik-km").value)), type = $("ik-type").value, cv = Number($("ik-cv").value);
     if (!(d > 0)) { box.append(el("p", "note", "Entre tes kilomètres professionnels de l'année : trajets entre tes lieux de travail, chez tes clients ou tes employeurs, et domicile–travail.")); return; }
@@ -3295,6 +3353,71 @@ var LocalDB = (function () {
   $("c-reset").addEventListener("click", function () { ls("depenses-theme", null); applyTheme(); renderTheme(); toast("Couleurs d'origine rétablies."); });
   applyTheme();
 
+
+  // ---------- Pays et monnaie : réglage et premier lancement ----------
+  var Region = (function () {
+    var C = { FR: "EUR", RE: "EUR", GP: "EUR", MQ: "EUR", GF: "EUR", YT: "EUR", BE: "EUR", CH: "CHF", LU: "EUR", MC: "EUR", CA: "CAD", US: "USD", GB: "GBP", IE: "EUR",
+      DE: "EUR", AT: "EUR", NL: "EUR", ES: "EUR", PT: "EUR", IT: "EUR", GR: "EUR", PL: "PLN", CZ: "CZK", SK: "EUR", HU: "HUF", RO: "RON", BG: "EUR", HR: "EUR", SI: "EUR",
+      SE: "SEK", DK: "DKK", NO: "NOK", FI: "EUR", EE: "EUR", LV: "EUR", LT: "EUR", IS: "ISK", TR: "TRY", MA: "MAD", DZ: "DZD", TN: "TND", SN: "XOF", CI: "XOF", ML: "XOF",
+      BF: "XOF", NE: "XOF", CM: "XAF", TD: "XAF", GA: "XAF", CG: "XAF", CD: "CDF", MG: "MGA", MU: "MUR", NG: "NGN", GH: "GHS", KE: "KES", ZA: "ZAR", EG: "EGP", SA: "SAR",
+      AE: "AED", QA: "QAR", IL: "ILS", IN: "INR", PK: "PKR", BD: "BDT", LK: "LKR", NP: "NPR", ID: "IDR", MY: "MYR", SG: "SGD", TH: "THB", VN: "VND", PH: "PHP", CN: "CNY",
+      HK: "HKD", TW: "TWD", JP: "JPY", KR: "KRW", AU: "AUD", NZ: "NZD", BR: "BRL", AR: "ARS", CL: "CLP", CO: "COP", MX: "MXN", PE: "PEN", UY: "UYU", RU: "RUB", UA: "UAH", KZ: "KZT" };
+    function dn(type) { try { return new Intl.DisplayNames([LOC], { type: type }); } catch (e) { return null; } }
+    var RN = dn("region"), CN = dn("currency");
+    function rname(c) { if (c === "ZZ") return T("Autre pays"); try { return (RN && RN.of(c)) || c; } catch (e) { return c; } }
+    function cname(c) { var n = c; try { n = (CN && CN.of(c)) || c; } catch (e) {} return n.charAt(0).toUpperCase() + n.slice(1) + " (" + c + ")"; }
+    function guess() {
+      var loc = "";
+      try { loc = (navigator.languages && navigator.languages[0]) || navigator.language || Intl.DateTimeFormat().resolvedOptions().locale || ""; } catch (e) {}
+      var m = String(loc).match(/[-_]([A-Z]{2})\b/i), r = m ? m[1].toUpperCase() : (String(loc).slice(0, 2) === "fr" ? "FR" : "");
+      return C[r] ? r : (r ? "ZZ" : "FR");
+    }
+    function fill(selP, selC, pays, cur) {
+      selP.textContent = ""; selC.textContent = "";
+      Object.keys(C).concat(["ZZ"]).map(function (c) { return [c, rname(c)]; }).sort(function (a, b) { return a[0] === "ZZ" ? 1 : b[0] === "ZZ" ? -1 : a[1].localeCompare(b[1], LOC); })
+        .forEach(function (x) { var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; selP.append(o); });
+      var curs = {}; Object.keys(C).forEach(function (k) { curs[C[k]] = 1; });
+      Object.keys(curs).map(function (c) { return [c, cname(c)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], LOC); })
+        .forEach(function (x) { var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; selC.append(o); });
+      selP.value = C[pays] || pays === "ZZ" ? pays : "ZZ"; selC.value = curs[cur] ? cur : "EUR";
+      selP.onchange = function () { if (C[selP.value]) selC.value = C[selP.value]; selC.onchange && selC.onchange(); };
+    }
+    async function save(pays, cur) {
+      await db.collection("reglages").doc("region").set({ pays: pays, devise: cur });
+      if (pays !== PAYS || cur !== CUR) location.reload();
+    }
+    function hasData() { return rows.length || fixes.length || revs.length || blines.length; }
+    return {
+      renderCard: function () {
+        if (!$("rg-pays").options.length) {
+          fill($("rg-pays"), $("rg-cur"), PAYS, CUR);
+          $("rg-cur").onchange = function () { $("rg-warn").hidden = $("rg-cur").value === CUR || !hasData(); };
+        }
+      },
+      start: function () {
+        if (REGION) return;
+        if (hasData()) { db.collection("reglages").doc("region").set({ pays: "FR", devise: "EUR" }).catch(function () {}); REGION = { pays: "FR", devise: "EUR" }; return; }
+        var g = guess(); fill($("rg1-pays"), $("rg1-cur"), g, C[g] || "EUR");
+        $("rgsheet").hidden = false; document.body.style.overflow = "hidden";
+      }
+    };
+  })();
+  $("rg-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    try { await (async function () { await db.collection("reglages").doc("region").set({ pays: $("rg-pays").value, devise: $("rg-cur").value }); })(); toast(T("Pays et monnaie enregistrés.")); if ($("rg-pays").value !== PAYS || $("rg-cur").value !== CUR) setTimeout(function () { location.reload(); }, 600); }
+    catch (e) { toast(writeError(e)); }
+  });
+  $("rg-first").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var p2 = $("rg1-pays").value, c2 = $("rg1-cur").value;
+    try { await db.collection("reglages").doc("region").set({ pays: p2, devise: c2 }); } catch (e) {}
+    REGION = { pays: p2, devise: c2 };
+    if (p2 !== PAYS || c2 !== CUR) { location.reload(); return; }
+    $("rgsheet").hidden = true; document.body.style.overflow = "";
+  });
+  // Placeholder international pour les virements
+  if (INTL_ON) $("v-lib").placeholder = "ex. Vers mon compte épargne";
+
   // ---------- Chargement des données ----------
   db.collection("depenses").onSnapshot(function (snap) {
     rows = [];
@@ -3386,9 +3509,9 @@ var LocalDB = (function () {
   applyLangAttrs();
   function boot() {
     fillCatList(); state = "ready"; setTab(tab);
-    if (LANG !== "fr") trTree(document.body);
+    if (!NOTR) trTree(document.body);
     document.documentElement.classList.remove("i18n-wait");
-    Lock.init(); Rappels.start();
+    Lock.init(); Rappels.start(); Region.start();
   }
   loadLang(LANG).catch(function () { DICT = {}; }).then(boot);
 

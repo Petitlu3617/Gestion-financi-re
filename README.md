@@ -11,6 +11,7 @@ Application web de suivi de budget, installable sur téléphone et ordinateur (P
 - **Leçons** : fiches de gestion, calcul des frais kilométriques au barème fiscal, poids des crédits.
 - **Rappels** : notification 2 jours avant un prélèvement (à l'ouverture de l'appli, et en arrière-plan quand Chrome le permet pour l'appli installée).
 - **Langues** : français, anglais, chinois, hindi, espagnol, arabe (de droite à gauche), bengali, portugais, russe, indonésien et italien, avec dates et nombres au format de chaque langue. Les traductions sont dans `i18n/` (une clé = le texte français).
+- **Pays et monnaie** : choisis au premier lancement (proposés d'après le téléphone) et modifiables dans Données. Tous les montants suivent la monnaie. Hors de France, les contenus propres à la France (Livret A, PEA, barème kilométrique, règle des 35 %, échéances françaises) laissent place à des versions neutres.
 - **Apparence** : les 6 thèmes de Ferro (Forêt par défaut, Clair, Sombre, Sable, Rose, Nuit citron) ou ses propres couleurs.
 - **PWA** : installation sur Android et iOS, fonctionne hors connexion après la première ouverture.
 

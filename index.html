@@ -298,9 +298,105 @@ button { cursor: pointer; }
 .tipbox { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: 10px; padding: 7px 10px; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(15,23,42,.2); max-width: 240px; }
 .tipbox b { display: block; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 16px; font-size: 0.9rem; z-index: 30; box-shadow: 0 8px 24px rgba(15,23,42,.25); }
+
+/* Reste à vivre */
+.ravline { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.92rem; color: var(--muted); }
+.ravline strong { color: var(--ink); font-weight: 700; }
+.ravline .perday { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.ravline .perday.neg { background: var(--warn-soft); color: var(--warn); }
+
+/* Plafonds et objectifs */
+.pf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 0.92rem; }
+.pf .name { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.pf .amt { font-weight: 600; white-space: nowrap; text-align: right; }
+.pf .amt small { color: var(--muted); font-weight: 500; }
+.pf .sub { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.pf .sub button { font-size: 0.82rem; }
+.track i.mid { background: #f59e0b; }
+.lvl-mid { color: var(--imp) !important; }
+.lvl-ko { color: var(--warn) !important; }
+.pjadd { display: flex; gap: 8px; grid-column: 1 / -1; align-items: center; }
+.pjadd input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); }
+
+/* Revenus irréguliers */
+.irrbars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; height: 110px; }
+.irrbars .c { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; min-width: 0; }
+.irrbars .b { width: 100%; border-radius: 6px 6px 0 0; background: var(--accent); min-height: 2px; }
+.irrbars .b.low { background: #f59e0b; }
+.irrbars small { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.irrbars .v { font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+
+/* Échéances */
+.ech { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ech:last-child { border-bottom: 0; }
+.ech .dt { grid-row: span 2; width: 46px; height: 46px; border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.ech .dt b { font-size: 1.1rem; }
+.ech .dt small { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+.ech.soon .dt { background: var(--imp-soft); color: var(--imp); }
+.ech .what { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.ech .amt { font-weight: 700; white-space: nowrap; }
+.ech .meta { grid-column: 2 / -1; color: var(--muted); font-size: 0.82rem; }
+.fxpre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fxpre .chip { padding: 5px 11px; font-size: 0.82rem; }
+
+/* Avances */
+.avp { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.avp + .avp { margin-top: 10px; }
+.avp .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.avp .ph b { font-size: 1rem; }
+.avp .bal { font-weight: 700; }
+.avp .bal.in { color: var(--pos); }
+.avp .bal.out { color: var(--imp); }
+.avl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.avl .meta { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; }
+.avl .tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.avl.done { opacity: .6; }
+.rbform { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rbform input { width: 120px; min-height: 40px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); }
+
+/* Devises */
+.devsel { border: 0; background: none; font-size: 1.6rem; font-weight: 700; color: var(--muted); padding: 0 2px; cursor: pointer; max-width: 92px; }
+.fxline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 0.9rem; color: var(--muted); margin-top: -6px; }
+.fxline span:first-child { color: var(--ink); font-weight: 700; }
+.fxline label { display: inline-flex; align-items: center; gap: 6px; }
+.fxline input { width: 96px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); }
+
+/* Import de relevé */
+.impsheet { max-width: 680px; }
+.impfilt { display: flex; gap: 6px; flex-wrap: wrap; }
+.impfilt .chip { padding: 6px 12px; }
+.implist { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; padding: 0 12px; background: var(--bg); }
+.imr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.imr:last-child { border-bottom: 0; }
+.imr > input[type=checkbox] { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); grid-row: span 3; }
+.imr .lib { font-weight: 600; font-size: 0.92rem; min-width: 0; overflow-wrap: anywhere; }
+.imr .amt { font-weight: 700; white-space: nowrap; font-size: 0.92rem; }
+.imr .amt.plus { color: var(--pos); }
+.imr .meta { grid-column: 2 / -1; font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.imr .ctl { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.imr .ctl select, .imr .ctl input { min-height: 38px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; font-size: 0.86rem; }
+.imr.off .lib, .imr.off .amt { color: var(--muted); }
+.imr.off .ctl { display: none; }
+.tag.dup { background: var(--accent-soft); color: var(--muted); }
+
+/* Kilomètres */
+#ik-form { padding: 12px; }
+
+/* Verrouillage */
+html.locked .wrap, html.locked .fab { visibility: hidden; }
+.lock { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
+.lock .logo { width: 56px; height: 56px; border-radius: 16px; }
+.lk-t { font-weight: 700; font-size: 1.1rem; }
+.lk-dots { display: flex; gap: 12px; min-height: 16px; }
+.lk-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); }
+.lk-dots i.on { background: var(--accent); }
+.lk-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.lk-pad button { height: 64px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); font-size: 1.5rem; font-weight: 600; box-shadow: var(--shadow); }
+.lk-pad button.fn { font-size: 0.9rem; color: var(--muted); background: none; border-color: transparent; box-shadow: none; }
 </style>
 </head>
 <body>
+<script>try { if (localStorage.getItem("depenses-verrou")) document.documentElement.classList.add("locked"); } catch (e) {}</script>
 <div class="wrap">
   <div class="top">
     <div class="brand"><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true"><div><div class="eyebrow">Suivi de budget</div><h1>Dépenses</h1></div></div>
@@ -331,8 +427,9 @@ button { cursor: pointer; }
   <!-- ================= TABLEAU DE BORD ================= -->
   <div data-panel="dash" class="wrap" style="padding:0;gap:16px">
     <section class="card hero">
-      <p class="lab">Restant ce mois</p>
+      <p class="lab" id="v-rest-lab">Restant ce mois</p>
       <p class="bigval" id="v-rest">–</p>
+      <p class="ravline" id="rav" hidden></p>
       <div class="pair">
         <div class="stat"><div class="lab"><i style="background:var(--pos)"></i>Revenus</div><div class="val" id="v-rev">–</div></div>
         <div class="stat"><div class="lab"><i style="background:var(--warn)"></i>Dépenses</div><div class="val" id="v-dep">–</div></div>
@@ -373,6 +470,29 @@ button { cursor: pointer; }
         <div class="tip ok"><i></i><span>Prépare ton <strong>budget prévu</strong> et ton objectif 50/30/20 dans l'onglet Budget.</span></div>
         <div class="tip warn"><i></i><span>Tes données restent sur cet appareil : fais une <strong>sauvegarde</strong> de temps en temps depuis l'onglet Données.</span></div>
       </div>
+    </section>
+
+    <section class="card" id="bkwarn" hidden>
+      <h2>Pense à ta sauvegarde</h2>
+      <p class="note" id="bkwarn-txt"></p>
+      <button type="button" class="primary small" id="bkwarn-go" style="align-self:flex-start">Faire une sauvegarde</button>
+    </section>
+
+    <section class="card" id="echsec" hidden>
+      <h2>Prélèvements à venir</h2>
+      <div id="echlist"></div>
+      <p class="note" id="echnote"></p>
+      <button type="button" class="ghost small" id="ech-notif" hidden style="align-self:flex-start">Activer les rappels 2 jours avant</button>
+    </section>
+
+    <section class="card" id="plafsec" hidden>
+      <h2>Plafonds du mois</h2>
+      <div class="minis" id="plafdash"></div>
+    </section>
+
+    <section class="card" id="projdash-sec" hidden>
+      <h2>Objectifs d'épargne</h2>
+      <div class="minis" id="projdash"></div>
     </section>
 
     <section class="card" id="flowsec">
@@ -469,10 +589,13 @@ button { cursor: pointer; }
       </div>
       <p class="note" id="fx-sum"></p>
       <form class="form" id="fx-form" hidden novalidate>
+        <div class="wide fxpre" id="fx-pre"><span class="note">Échéances courantes :</span></div>
         <label class="wide">Libellé<input type="text" id="fx-lib" placeholder="Loyer" autocomplete="off" maxlength="120" required></label>
-        <label>Montant mensuel (€)<input type="text" id="fx-montant" inputmode="decimal" placeholder="500,00" autocomplete="off" required></label>
+        <label><span id="fx-mlab">Montant mensuel (€)</span><input type="text" id="fx-montant" inputmode="decimal" placeholder="500,00" autocomplete="off" required></label>
         <label>Catégorie<input type="text" id="fx-cat" list="catlist" placeholder="Logement" autocomplete="off" required></label>
-        <p class="note wide">Une charge fixe s'ajoute toute seule à chaque mois, à partir du mois affiché.</p>
+        <label>Fréquence<select id="fx-freq"><option value="1">Chaque mois</option><option value="3">Tous les 3 mois</option><option value="12">Chaque année</option><option value="24">Tous les 2 ans</option></select></label>
+        <label>Jour du prélèvement<input type="number" id="fx-jour" min="1" max="31" inputmode="numeric" placeholder="ex. 5"></label>
+        <p class="note wide" id="fx-help">Une charge fixe s'ajoute toute seule à chaque mois, à partir du mois affiché.</p>
         <div class="actions">
           <button type="submit" class="primary" id="fx-save">Enregistrer</button>
           <button type="button" class="ghost" id="fx-cancel">Annuler</button>
@@ -480,6 +603,28 @@ button { cursor: pointer; }
         </div>
       </form>
       <div id="fxlist"></div>
+    </section>
+
+    <section class="card" id="avsec">
+      <div class="head">
+        <h2>Avances entre proches</h2>
+        <button type="button" class="primary" id="av-open">Ajouter</button>
+      </div>
+      <p class="note">L'argent prêté ou emprunté à un proche, et ses remboursements. Ce ne sont ni des dépenses ni des revenus, mais ils comptent dans Mon compte.</p>
+      <form class="form" id="av-form" hidden novalidate>
+        <label>Sens<select id="av-sens"><option value="pret">J'ai avancé de l'argent</option><option value="emprunt">On m'a avancé de l'argent</option></select></label>
+        <label>Personne<input type="text" id="av-pers" list="perslist" placeholder="Prénom" autocomplete="off" maxlength="60" required></label>
+        <label>Montant (€)<input type="text" id="av-montant" inputmode="decimal" placeholder="50,00" autocomplete="off" required></label>
+        <label>Date<input type="date" id="av-date" required></label>
+        <label class="wide">Pour quoi<input type="text" id="av-lib" placeholder="Courses, facture, billet de train…" autocomplete="off" maxlength="80"></label>
+        <datalist id="perslist"></datalist>
+        <div class="actions">
+          <button type="submit" class="primary" id="av-save">Enregistrer</button>
+          <button type="button" class="ghost" id="av-cancel">Annuler</button>
+          <span class="msg" id="av-msg" role="status"></span>
+        </div>
+      </form>
+      <div id="avlist"></div>
     </section>
   </div>
 
@@ -493,6 +638,13 @@ button { cursor: pointer; }
         <div class="kpi" id="b-restk"><div class="lab"><i style="background:var(--accent)"></i>Reste</div><div class="val" id="b-rest">–</div></div>
       </div>
       <p class="note">Ton budget type, le même chaque mois. Les montants réels du mois affiché sont comparés au prévu.</p>
+    </section>
+
+    <section class="card" id="irrsec" hidden>
+      <h2>Tes revenus sur 6 mois</h2>
+      <div class="irrbars" id="irrbars"></div>
+      <div class="kpis" id="irrkpis"></div>
+      <div id="irrtip"></div>
     </section>
 
     <section class="card">
@@ -511,6 +663,54 @@ button { cursor: pointer; }
           <button type="submit" class="primary" id="obj-save">Valider les objectifs</button>
         </form>
       </details>
+    </section>
+
+    <section class="card" id="plafcard">
+      <div class="head">
+        <h2>Plafonds par catégorie</h2>
+        <button type="button" class="primary" id="pf-open">Ajouter</button>
+      </div>
+      <p class="note">Un maximum à ne pas dépasser chaque mois pour une catégorie. Tu es prévenu à 80 % et à 100 %.</p>
+      <form class="form" id="pf-form" hidden novalidate>
+        <label>Catégorie<input type="text" id="pf-cat" list="catlist" placeholder="Courses" autocomplete="off" required></label>
+        <label>Plafond mensuel (€)<input type="text" id="pf-montant" inputmode="decimal" placeholder="300,00" autocomplete="off" required></label>
+        <div class="actions">
+          <button type="submit" class="primary" id="pf-save">Enregistrer</button>
+          <button type="button" class="ghost" id="pf-cancel">Annuler</button>
+          <button type="button" class="ghost danger-btn" id="pf-del" hidden>Supprimer</button>
+          <span class="msg" id="pf-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="minis" id="pflist"></div>
+    </section>
+
+    <section class="card" id="projcard">
+      <div class="head">
+        <h2>Objectifs d'épargne</h2>
+        <button type="button" class="primary" id="pj-open">Ajouter</button>
+      </div>
+      <p class="note">Un projet, un montant à atteindre. Les versements notés en catégorie Épargne avec le nom du projet (en sous-catégorie ou en libellé) le remplissent.</p>
+      <form class="form" id="pj-form" hidden novalidate>
+        <label class="wide">Nom du projet<input type="text" id="pj-nom" placeholder="Voyage, fonds d'urgence, voiture…" autocomplete="off" maxlength="60" required></label>
+        <label>Montant visé (€)<input type="text" id="pj-cible" inputmode="decimal" placeholder="2 000" autocomplete="off" required></label>
+        <label>Déjà de côté (€)<input type="text" id="pj-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <label class="wide">Pour quand (facultatif)<input type="month" id="pj-date"></label>
+        <div class="actions">
+          <button type="submit" class="primary" id="pj-save">Enregistrer</button>
+          <button type="button" class="ghost" id="pj-cancel">Annuler</button>
+          <button type="button" class="ghost danger-btn" id="pj-del" hidden>Supprimer</button>
+          <span class="msg" id="pj-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="minis" id="pjlist" style="gap:14px"></div>
+    </section>
+
+    <section class="card" id="annsec" hidden>
+      <h2>Tes charges sur un an</h2>
+      <p class="big" id="ann-total"></p>
+      <p class="facts" id="ann-facts"></p>
+      <div class="minis" id="ann-list"></div>
+      <p class="note">Une charge prélevée chaque trimestre ou chaque année compte pour son vrai coût annuel. Repasse la liste une fois par an : chaque abonnement coupé est une économie qui se répète.</p>
     </section>
 
     <section class="card">
@@ -544,6 +744,17 @@ button { cursor: pointer; }
       <div class="lecprog"><i id="lec-bar"></i></div>
       <p class="note" id="lec-prog" style="margin:0"></p>
     </section>
+    <section class="card" id="iksec">
+      <h2>Frais kilométriques</h2>
+      <p class="note">Ce que valent tes trajets professionnels au barème fiscal, pour les frais réels sur ta déclaration de revenus. Les trajets domicile–travail comptent jusqu'à 40 km aller par jour, sauf exception.</p>
+      <form class="form" id="ik-form" novalidate>
+        <label>Véhicule<select id="ik-type"><option value="v">Voiture thermique ou hybride</option><option value="e">Voiture électrique</option></select></label>
+        <label>Puissance fiscale<select id="ik-cv"><option value="3">3 CV et moins</option><option value="4">4 CV</option><option value="5" selected>5 CV</option><option value="6">6 CV</option><option value="7">7 CV et plus</option></select></label>
+        <label class="wide">Kilomètres professionnels sur l'année<input type="number" id="ik-km" min="0" inputmode="numeric" placeholder="ex. 8 000"></label>
+      </form>
+      <div id="ik-res"></div>
+      <p class="note">Barème publié en 2026 pour les revenus 2025, identique aux deux années précédentes. Pas un conseil fiscal : vérifie sur impots.gouv.fr avant de déclarer.</p>
+    </section>
     <section class="card" id="poids">
       <h2>Ton poids des crédits</h2>
       <div id="poids-box"></div>
@@ -560,6 +771,11 @@ button { cursor: pointer; }
         <label><input type="radio" name="rmode" value="recu"> <span><b>Au mois où il arrive sur le compte</b><br><small>Ce que tu as vraiment pour vivre ce mois-ci (conseillé)</small></span></label>
         <label><input type="radio" name="rmode" value="travaille"> <span><b>Au mois travaillé</b><br><small>Ce que ton travail du mois a rapporté</small></span></label>
       </div>
+      <form id="paie-form" class="cpt-in" novalidate>
+        <label>Jour où ton salaire arrive d'habitude<input type="number" id="paie-jour" min="1" max="31" inputmode="numeric" placeholder="ex. 5"></label>
+        <button type="submit" class="ghost">Valider</button>
+      </form>
+      <p class="note">Sert au reste à vivre du Tableau : ce qu'il te reste par jour jusqu'à la prochaine paie. Laisse vide pour compter jusqu'à la fin du mois.</p>
     </section>
     <section class="card">
       <h2>Sauvegarde</h2>
@@ -571,7 +787,16 @@ button { cursor: pointer; }
         <input type="file" id="d-file" accept="application/json,.json" hidden>
       </div>
       <p class="note">À l'import, les lignes déjà présentes (même identifiant) sont mises à jour et les nouvelles sont ajoutées : rien n'est effacé.</p>
+      <p class="note" id="d-last"></p>
+      <button type="button" class="ghost" id="d-share" hidden style="align-self:flex-start">Envoyer la sauvegarde (Drive, mail…)</button>
       <span id="d-msg" role="status"></span>
+    </section>
+    <section class="card">
+      <h2>Importer un relevé bancaire</h2>
+      <p class="note">Dans l'appli ou le site de ta banque, exporte tes opérations au format CSV, Excel CSV ou OFX (souvent dans « Mes comptes » › « Télécharger »). Choisis le fichier ici : tu vérifies chaque ligne avant de l'ajouter. Le fichier est lu sur ton téléphone, rien n'est envoyé.</p>
+      <button type="button" class="primary" id="imp-btn" style="align-self:flex-start">Choisir un relevé (CSV ou OFX)</button>
+      <input type="file" id="imp-file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" hidden>
+      <span class="msg" id="imp-msg" role="status"></span>
     </section>
     <section class="card">
       <h2>Export tableur</h2>
@@ -580,6 +805,26 @@ button { cursor: pointer; }
         <button type="button" class="ghost" id="d-csv">Exporter les dépenses (CSV)</button>
         <button type="button" class="ghost" id="d-csv-rev">Exporter les revenus (CSV)</button>
       </div>
+    </section>
+    <section class="card">
+      <h2>Verrouillage</h2>
+      <p class="note" id="lk-state"></p>
+      <form class="form" id="lk-form" hidden novalidate>
+        <label>Nouveau code (4 à 6 chiffres)<input type="password" id="lk-c1" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+        <label>Confirme le code<input type="password" id="lk-c2" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+        <div class="actions">
+          <button type="submit" class="primary">Activer le code</button>
+          <button type="button" class="ghost" id="lk-cancel">Annuler</button>
+          <span class="msg" id="lk-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="head" style="justify-content:flex-start" id="lk-btns">
+        <button type="button" class="primary" id="lk-set">Protéger par un code</button>
+        <button type="button" class="ghost" id="lk-bio" hidden>Ajouter l'empreinte</button>
+        <button type="button" class="ghost" id="lk-now" hidden>Verrouiller maintenant</button>
+        <button type="button" class="ghost danger-btn" id="lk-off" hidden>Retirer le code</button>
+      </div>
+      <p class="note">Le verrou cache tes chiffres aux regards quand on prend ton téléphone. Il ne chiffre pas les données. Si tu oublies le code, il faudra tout effacer sur cet appareil : garde une sauvegarde.</p>
     </section>
     <section class="card">
       <h2>Installer l'app</h2>
@@ -609,7 +854,8 @@ button { cursor: pointer; }
         <div class="txt"><b id="qa-scanst" role="status">Lecture du ticket…</b><div class="bar" id="qa-scanbarw"><i id="qa-scanbar"></i></div><button type="button" class="lnk" id="qa-photo-del">Retirer la photo</button></div>
       </div>
     </div>
-    <div class="amtin"><input id="qa-montant" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Montant en euros"><span>€</span></div>
+    <div class="amtin"><input id="qa-montant" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Montant"><select id="qa-dev" class="devsel" aria-label="Devise"></select></div>
+    <div class="fxline" id="qa-fx" hidden><span id="qa-fx-eur"></span><label>1 € =<input id="qa-taux" inputmode="decimal" autocomplete="off" aria-label="Taux de change"><span id="qa-fx-code"></span></label></div>
     <div class="chips" id="qa-chips" role="group" aria-label="Catégorie"></div>
     <div class="fields">
       <label class="wide">Catégorie<input id="qa-cat" list="catlist" placeholder="Choisis un bouton ou tape une catégorie" autocomplete="off"></label>
@@ -623,13 +869,37 @@ button { cursor: pointer; }
     <button type="button" class="ghost" id="qa-cancel">Annuler</button>
   </form>
 </div>
+<div class="sheet-bg" id="imp" hidden>
+  <div class="sheet impsheet" role="dialog" aria-labelledby="imp-title">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="imp-title">Relevé à importer</h2>
+    <p class="note" id="imp-sum"></p>
+    <div class="impfilt" role="group" aria-label="Afficher">
+      <button type="button" class="chip" data-f="all" aria-pressed="true">Tout</button>
+      <button type="button" class="chip" data-f="on" aria-pressed="false">Cochées</button>
+      <button type="button" class="chip" data-f="off" aria-pressed="false">Écartées</button>
+    </div>
+    <div id="imp-list" class="implist"></div>
+    <button type="button" class="primary" id="imp-go">Importer</button>
+    <button type="button" class="ghost" id="imp-cancel">Annuler</button>
+  </div>
+</div>
+<div class="lock" id="lock" hidden role="dialog" aria-label="Appli verrouillée">
+  <img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true">
+  <p class="lk-t">Entre ton code</p>
+  <div class="lk-dots" id="lk-dots"></div>
+  <p class="msg" id="lk-err" role="status"></p>
+  <div class="lk-pad" id="lk-pad"></div>
+  <button type="button" class="ghost" id="lk-bio-go" hidden>Utiliser l'empreinte</button>
+  <button type="button" class="link" id="lk-forgot">Code oublié ?</button>
+</div>
 <div class="tipbox" id="tipbox" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
 /* ---------- Stockage local (même interface qu'une petite base de collections) ---------- */
 var LocalDB = (function () {
-  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements"];
+  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements", "plafonds", "projets", "avances"];
   var data = {};
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   COLS.forEach(function (c) { if (!data[c] || typeof data[c] !== "object") data[c] = {}; });
@@ -647,6 +917,7 @@ var LocalDB = (function () {
       return {
         onSnapshot: function (cb) { (subs[c] = subs[c] || []).push(cb); cb(snap(c)); },
         add: async function (b) { var id = uid(); data[c][id] = b; save(); emit(c); return id; },
+        addMany: async function (list) { var before = Object.assign({}, data[c]); list.forEach(function (b) { data[c][uid()] = b; }); try { save(); } catch (e) { data[c] = before; throw e; } emit(c); return list.length; },
         doc: function (id) { return {
           set: async function (b) { data[c][id] = b; save(); emit(c); },
           delete: async function () { delete data[c][id]; save(); emit(c); }
@@ -744,6 +1015,7 @@ var LocalDB = (function () {
   function pct(x) { return Math.round(x * 100) + " %"; }
 
   var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", virs = [], comptes = {}, state = "loading";
+  var plafs = [], projets = [], avances = [], paieJour = 0;
   var openG = {}, openSub = {}, hlGroup = null, tab = "dash";
   var fxEditing = null, fxConfirm = null, fxTimer = null, rvEditing = null, rvConfirm = null, rvTimer = null, blEditing = null, blPoste = "obl";
   var nowMonth = todayKey().slice(0, 7), month = nowMonth;
@@ -1123,7 +1395,8 @@ var LocalDB = (function () {
     var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === month; }));
     var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === month; }));
     var fx = sum(fxMonth), vir = Math.round(mv.reduce(function (s, v) { return s + v.montant; }, 0) * 100) / 100;
-    var att = Math.round((c.debut + rec - dep - fx + vir) * 100) / 100;
+    var avm = avMoves(month);
+    var att = Math.round((c.debut + rec - dep - fx + vir + avm) * 100) / 100;
     var g = el("div", "calc");
     function line(a, b, cls) { var x = el("span", cls, a), y = el("span", cls, b); g.append(x, y); }
     line("Solde au 1er", eur.format(c.debut));
@@ -1131,6 +1404,7 @@ var LocalDB = (function () {
     line("− Dépenses notées", eur.format(dep));
     line("− Charges fixes du mois", eur.format(fx));
     if (vir) line((vir > 0 ? "+" : "−") + " Virements entre comptes", eur.format(Math.abs(vir)));
+    if (avm) line((avm > 0 ? "+" : "−") + " Avances entre proches", eur.format(Math.abs(avm)));
     line("= Solde attendu", eur.format(att), "tot");
     box.append(g);
     if (c.banque != null && isFinite(c.banque)) {
@@ -1183,6 +1457,7 @@ var LocalDB = (function () {
     resetScan();
     qaCat = ""; $("qa-cat").value = ""; $("qa-montant").value = ""; $("qa-lib").value = ""; $("qa-sub").value = ""; $("qa-msg").textContent = "";
     $("qa-date").value = month === nowMonth ? todayKey() : month + "-01";
+    Devises.open();
     $("qa").hidden = false; document.body.style.overflow = "hidden";
     setTimeout(function () { $("qa-montant").focus(); }, 120);
   }
@@ -1190,7 +1465,7 @@ var LocalDB = (function () {
     qaCat = c; $("qa-cat").value = c;
     document.querySelectorAll("#qa-chips .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.textContent === c ? "true" : "false"); });
     var dl = $("qa-sublist"), seen = {}; dl.textContent = "";
-    (SUBS[c] || []).concat(rows.filter(function (r) { return r.categorie === c && r.sous; }).map(function (r) { return r.sous; }))
+    (c === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[c] || []).concat(rows.filter(function (r) { return r.categorie === c && r.sous; }).map(function (r) { return r.sous; }))
       .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = s; dl.appendChild(o); });
   }
   function closeQa() { $("qa").hidden = true; document.body.style.overflow = ""; }
@@ -1201,25 +1476,32 @@ var LocalDB = (function () {
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("qa").hidden) closeQa(); });
   $("qa-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var montant = num($("qa-montant").value), cat = $("qa-cat").value.trim(), date = $("qa-date").value;
+    var montant = num($("qa-montant").value), cat = $("qa-cat").value.trim(), date = $("qa-date").value, dev = $("qa-dev").value, md = montant, tx = 0;
     if (!(montant > 0)) { $("qa-msg").textContent = "Saisis un montant, par exemple 12,50."; $("qa-montant").focus(); return; }
+    if (dev !== "EUR") {
+      tx = num($("qa-taux").value);
+      if (!(tx > 0)) { $("qa-msg").textContent = "Indique le taux de change : combien de " + dev + " pour 1 €."; $("qa-taux").focus(); return; }
+      montant = Math.round(md / tx * 100) / 100;
+      if (!(montant > 0)) { $("qa-msg").textContent = "Le montant converti est nul : vérifie le taux."; return; }
+    }
     if (!cat) { $("qa-msg").textContent = "Choisis une catégorie."; return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("qa-msg").textContent = "Choisis une date."; return; }
     var body = { date: date, montant: montant, categorie: cat, sous_categorie: $("qa-sub").value.trim(), libelle: $("qa-lib").value.trim(), imprevu: IMP_CATS.indexOf(cat) >= 0 };
+    if (dev !== "EUR") { body.devise = dev; body.montant_devise = md; body.taux = tx; Devises.remember(dev, tx); }
     var blob = qaPhoto;
     try {
       if (blob) body.photo = true;
       var newId = await db.collection("depenses").add(body);
       if (blob) { try { await Photos.put(newId, blob); } catch (e) { delete body.photo; await db.collection("depenses").doc(newId).set(body); toast("Dépense enregistrée, mais la photo n'a pas pu être gardée."); } }
       if (navigator.vibrate) navigator.vibrate(12);
-      closeQa(); month = date.slice(0, 7); render(); toast("Dépense enregistrée · " + eur.format(montant));
+      closeQa(); month = date.slice(0, 7); render(); toast("Dépense enregistrée · " + eur.format(montant) + (dev !== "EUR" ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
     } catch (e) { $("qa-msg").textContent = writeError(e); }
   });
 
   function fillSubs() {
     var cat = $("f-cat").value.trim(), seen = {}, list = $("sublist");
     list.textContent = "";
-    (SUBS[cat] || []).concat(rows.filter(function (r) { return r.categorie === cat && r.sous; }).map(function (r) { return r.sous; }))
+    (cat === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[cat] || []).concat(rows.filter(function (r) { return r.categorie === cat && r.sous; }).map(function (r) { return r.sous; }))
       .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = s; list.appendChild(o); });
   }
   $("f-cat").addEventListener("input", function () {
@@ -1228,10 +1510,17 @@ var LocalDB = (function () {
   });
   $("f-imp").addEventListener("change", function () { impTouched = true; });
 
-  function fixesFor(k) { return fixes.filter(function (f) { return f.debut <= k && (!f.fin || f.fin >= k); }).sort(function (a, b) { return b.montant - a.montant; }); }
+  // Une charge fixe tombe chaque mois, ou tous les 3, 12 ou 24 mois à partir de son mois de départ.
+  function monthsBetween(a, b) { var p = a.split("-").map(Number), q = b.split("-").map(Number); return (q[0] - p[0]) * 12 + (q[1] - p[1]); }
+  function occursIn(f, k) { if (f.debut > k || (f.fin && f.fin < k)) return false; return monthsBetween(f.debut, k) % (f.freq || 1) === 0; }
+  function nextOcc(f, k) { if (k <= f.debut) return f.debut; var n = monthsBetween(f.debut, k), fr = f.freq || 1; return shift(f.debut, Math.ceil(n / fr) * fr); }
+  function daysIn(k) { var p = k.split("-").map(Number); return new Date(p[0], p[1], 0).getDate(); }
+  function fxDate(f, k) { return k + "-" + pad(Math.min(f.jour || 1, daysIn(k))); }
+  function freqTxt(n) { return n === 3 ? "tous les 3 mois" : n === 12 ? "chaque année" : n === 24 ? "tous les 2 ans" : "chaque mois"; }
+  function fixesFor(k) { return fixes.filter(function (f) { return occursIn(f, k); }).sort(function (a, b) { return b.montant - a.montant; }); }
   function monthRows(k) {
     return rows.filter(function (r) { return r.date.slice(0, 7) === k; }).concat(fixesFor(k).map(function (f) {
-      return { id: "fx-" + f.id, date: k + "-01", montant: f.montant, categorie: f.categorie, sous: f.sous, libelle: f.libelle, imprevu: false, fixe: true };
+      return { id: "fx-" + f.id, date: fxDate(f, k), montant: f.montant, categorie: f.categorie, sous: f.sous, libelle: f.libelle, imprevu: false, fixe: true, freq: f.freq };
     }));
   }
   function revKey(r) { return revMode === "travaille" ? r.mois : r.date.slice(0, 7); }
@@ -1255,7 +1544,7 @@ var LocalDB = (function () {
       var it = el("div", "item"), lib = el("span", "lib", r.libelle || r.categorie);
       if (r.fixe) { lib.append(" "); lib.append(el("span", "tag fixe", "Fixe")); }
       if (r.imprevu) { lib.append(" "); lib.append(el("span", "tag", "Imprévu")); }
-      it.append(lib, el("span", "amt", eur.format(r.montant)), el("span", "d", r.fixe ? "Chaque mois" : dayName(r.date, { day: "numeric", month: "long" })));
+      it.append(lib, el("span", "amt", eur.format(r.montant)), el("span", "d", r.fixe ? freqTxt(r.freq).replace(/^./, function (c) { return c.toUpperCase(); }) : dayName(r.date, { day: "numeric", month: "long" })));
       box.append(it);
     });
     return box;
@@ -1427,11 +1716,12 @@ var LocalDB = (function () {
     var mine = all.filter(function (r) { return !r.fixe; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.montant - a.montant; });
     var total = sum(all), mrevs = monthRevs(month), revTotal = sum(mrevs), rest = Math.round((revTotal - total) * 100) / 100;
     var fxMonth = fixesFor(month);
-    if (tab === "dash") renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth);
-    if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); }
-    if (tab === "budget") renderBudget(all, revTotal);
-    if (tab === "data") renderData();
-    if (tab === "lecons") renderLecons();
+    if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderRav(); renderEch(); renderPlafDash(); renderProjDash(); renderBkWarn(); }
+    if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); renderAv(); }
+    if (tab === "budget") { renderBudget(all, revTotal); renderIrr(); renderPlaf(); renderProj(); renderAnn(); }
+    if (tab === "data") { renderData(); renderLock(); }
+    if (tab === "lecons") { renderLecons(); renderIk(); }
+    Rappels.sync();
   }
 
   function renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth) {
@@ -1581,7 +1871,7 @@ var LocalDB = (function () {
         del.type = "button"; del.addEventListener("click", function () { remove(r.id); });
         if (r.photo) { var ph = el("button", "link phbtn"); ph.type = "button"; ph.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'; ph.append("Ticket"); ph.addEventListener("click", function () { showPhoto(r.id); }); tools.append(ph); }
         tools.append(ed, del);
-        var catLabel = r.categorie + (r.sous ? " · " + r.sous : "");
+        var catLabel = r.categorie + (r.sous ? " · " + r.sous : "") + (r.devise ? " · " + fmtDev(r.montant_devise, r.devise) : "");
         var what = el("span", "what", r.libelle || catLabel);
         if (r.imprevu) what.append(el("span", "tag", "Imprévu"));
         row.append(icoEl(groupOf(r.categorie), true), what, el("span", "amt", eur.format(r.montant)), el("span", "meta", r.libelle ? catLabel : ""), tools);
@@ -1612,11 +1902,15 @@ var LocalDB = (function () {
     if (!(montant > 0)) { $("msg").textContent = "Saisis un montant supérieur à zéro, par exemple 12,50."; return; }
     if (!categorie) { $("msg").textContent = "Indique une catégorie."; return; }
     var body = { date: date, montant: montant, categorie: categorie, sous_categorie: sous, libelle: libelle, imprevu: $("f-imp").checked };
-    if (editing) { var old = rows.find(function (x) { return x.id === editing; }); if (old && old.photo) body.photo = true; }
+    if (editing) {
+      var old = rows.find(function (x) { return x.id === editing; });
+      if (old && old.photo) body.photo = true;
+      if (old && old.devise && old.montant === montant) { body.devise = old.devise; body.montant_devise = old.montant_devise; body.taux = old.taux; }
+    }
     busy = true; $("save").disabled = true;
     try {
       if (editing) await db.collection("depenses").doc(editing).set(body); else await db.collection("depenses").add(body);
-      var wasNew = !editing; month = date.slice(0, 7); closeForm(); render(); if (wasNew) toast("Dépense enregistrée : " + eur.format(montant));
+      var wasNew = !editing; month = date.slice(0, 7); closeForm(); render(); if (wasNew) toast("Dépense enregistrée : " + eur.format(montant) + plafAlert(categorie, month));
     } catch (e) { $("msg").textContent = writeError(e); }
     busy = false; $("save").disabled = false;
   });
@@ -1680,23 +1974,52 @@ var LocalDB = (function () {
   // ---------- Saisie : charges fixes ----------
   function renderFixes(fx) {
     var list = $("fxlist"); list.textContent = ""; var s = $("fx-sum");
-    if (!fx.length) { s.textContent = "Aucune charge fixe en " + monthName(month, { month: "long", year: "numeric" }) + "."; return; }
-    s.textContent = fx.length + (fx.length > 1 ? " charges · " : " charge · ") + eur.format(sum(fx)) + " par mois, ajoutées automatiquement.";
-    fx.forEach(function (f) {
+    // Toutes les charges en cours ce mois, y compris celles qui ne tombent pas ce mois-ci (annuelles…).
+    var active = fixes.filter(function (f) { return f.debut <= month && (!f.fin || f.fin >= month); })
+      .sort(function (a, b) { var oa = occursIn(a, month) ? 0 : 1, ob = occursIn(b, month) ? 0 : 1; return oa - ob || b.montant - a.montant; });
+    if (!active.length) { s.textContent = "Aucune charge fixe en " + monthName(month, { month: "long", year: "numeric" }) + "."; return; }
+    s.textContent = fx.length + (fx.length > 1 ? " charges · " : " charge · ") + eur.format(sum(fx)) + " en " + monthName(month, { month: "long" }) + ", ajoutées automatiquement." + (active.length > fx.length ? " Les autres tombent un autre mois." : "");
+    active.forEach(function (f) {
       var row = el("div", "row"), what = el("span", "what", f.libelle);
+      if (!occursIn(f, month)) { row.style.opacity = ".6"; what.append(el("span", "tag fixe", "En " + monthName(nextOcc(f, month), { month: "short", year: "numeric" }))); }
       var tools = el("span", "tools");
       var ed = el("button", "link", "Modifier"); ed.type = "button"; ed.addEventListener("click", function () { openFx(f); });
       var stop = el("button", "link" + (fxConfirm === f.id ? " danger" : ""), fxConfirm === f.id ? "Confirmer l'arrêt" : "Arrêter à partir de ce mois");
       stop.type = "button"; stop.addEventListener("click", function () { stopFx(f); });
       tools.append(ed, stop);
-      row.append(icoEl(groupOf(f.categorie), true), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", f.categorie + " · depuis " + monthName(f.debut, { month: "long", year: "numeric" })), tools);
+      var when = freqTxt(f.freq) + (f.jour ? ", le " + (f.jour === 1 ? "1er" : f.jour) : "");
+      row.append(icoEl(groupOf(f.categorie), true), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", f.categorie + " · " + when + " · depuis " + monthName(f.debut, { month: "long", year: "numeric" })), tools);
       list.append(row);
     });
   }
-  function fxBody(f, extra) { var b = { libelle: f.libelle, montant: f.montant, categorie: f.categorie, sous_categorie: f.sous || "", debut: f.debut, fin: f.fin || "" }; for (var k in extra) b[k] = extra[k]; return b; }
+  function fxBody(f, extra) { var b = { libelle: f.libelle, montant: f.montant, categorie: f.categorie, sous_categorie: f.sous || "", debut: f.debut, fin: f.fin || "", freq: f.freq || 1, jour: f.jour || 0 }; for (var k in extra) b[k] = extra[k]; return b; }
+  // Échéances françaises courantes : un geste pour préremplir la charge.
+  var FX_PRE = [
+    { l: "Taxe foncière", c: "Impôts", f: 12, j: 15 }, { l: "Assurance auto", c: "Assurances", f: 12 }, { l: "Assurance habitation", c: "Assurances", f: 12 },
+    { l: "Contrôle technique", c: "Entretien et bricolage", f: 24 }, { l: "Entretien chaudière", c: "Entretien et bricolage", f: 12 }, { l: "Solde d'impôt sur le revenu", c: "Impôts", f: 12 },
+    { l: "Box internet", c: "Téléphone et internet", f: 1 }, { l: "Forfait mobile", c: "Téléphone et internet", f: 1 }, { l: "Streaming", c: "Abonnements", f: 1 },
+    { l: "Mutuelle", c: "Santé", f: 1 }, { l: "Salle de sport", c: "Abonnements", f: 1 }
+  ];
+  FX_PRE.forEach(function (p) {
+    var b = el("button", "chip", p.l); b.type = "button";
+    b.addEventListener("click", function () {
+      $("fx-lib").value = p.l; $("fx-cat").value = p.c; $("fx-freq").value = String(p.f); if (p.j) $("fx-jour").value = p.j; fxHelp();
+      $("fx-montant").focus();
+    });
+    $("fx-pre").append(b);
+  });
+  function fxHelp() {
+    var fr = Number($("fx-freq").value) || 1;
+    $("fx-mlab").textContent = fr === 1 ? "Montant mensuel (€)" : fr === 3 ? "Montant par trimestre (€)" : fr === 12 ? "Montant annuel (€)" : "Montant tous les 2 ans (€)";
+    $("fx-help").textContent = fr === 1 ? "La charge s'ajoute toute seule à chaque mois, à partir du mois affiché." :
+      "La charge s'ajoute " + freqTxt(fr) + ", à partir du mois affiché (" + monthName(month, { month: "long", year: "numeric" }) + "). Ouvre le mois où elle tombe avant de l'ajouter.";
+  }
+  $("fx-freq").addEventListener("change", fxHelp);
   function openFx(f) {
     fxEditing = f ? f.id : null;
     $("fx-lib").value = f ? f.libelle : ""; $("fx-montant").value = f ? String(f.montant).replace(".", ",") : ""; $("fx-cat").value = f ? f.categorie : "";
+    $("fx-freq").value = String(f ? f.freq || 1 : 1); $("fx-jour").value = f && f.jour ? f.jour : "";
+    $("fx-pre").hidden = !!f; fxHelp();
     $("fx-save").textContent = f ? "Enregistrer la modification" : "Enregistrer"; $("fx-msg").textContent = "";
     $("fx-form").hidden = false; $("fx-open").hidden = true; $("fx-lib").focus();
   }
@@ -1707,13 +2030,19 @@ var LocalDB = (function () {
     if (!libelle) { $("fx-msg").textContent = "Indique un libellé."; return; }
     if (!(montant > 0)) { $("fx-msg").textContent = "Saisis un montant supérieur à zéro."; return; }
     if (!categorie) { $("fx-msg").textContent = "Indique une catégorie."; return; }
+    var freq = Number($("fx-freq").value) || 1, jr = $("fx-jour").value.trim(), jour = jr ? Math.round(Number(jr)) : 0;
+    if (jr && !(jour >= 1 && jour <= 31)) { $("fx-msg").textContent = "Le jour doit être entre 1 et 31."; return; }
     busy = true; $("fx-save").disabled = true;
     try {
       var col = db.collection("fixes"), f = fxEditing && fixes.find(function (x) { return x.id === fxEditing; });
-      var vals = { libelle: libelle, montant: montant, categorie: categorie };
+      var vals = { libelle: libelle, montant: montant, categorie: categorie, freq: freq, jour: jour };
       if (!f) await col.add(fxBody({ sous: "", debut: month, fin: "" }, vals));
       else if (f.debut >= month) await col.doc(f.id).set(fxBody(f, vals));
-      else { await col.doc(f.id).set(fxBody(f, { fin: shift(month, -1) })); await col.add(fxBody(f, Object.assign({ debut: month }, vals))); }
+      else {
+        // Garde l'historique : l'ancienne version s'arrête, la nouvelle reprend au prochain mois où la charge tombe.
+        var from = freq === (f.freq || 1) ? nextOcc(f, month) : month;
+        await col.doc(f.id).set(fxBody(f, { fin: shift(from, -1) })); await col.add(fxBody(f, Object.assign({ debut: from }, vals)));
+      }
       closeFx(); render();
     } catch (e) { $("fx-msg").textContent = writeError(e); }
     busy = false; $("fx-save").disabled = false;
@@ -1862,7 +2191,10 @@ var LocalDB = (function () {
 
   // ---------- Données ----------
   function renderData() {
-    $("d-stats").textContent = LocalDB.count("depenses") + " dépenses · " + LocalDB.count("revenus") + " revenus · " + LocalDB.count("fixes") + " charges fixes · " + LocalDB.count("budget") + " lignes de budget · " + LocalDB.count("virements") + " virements entre comptes.";
+    $("d-stats").textContent = LocalDB.count("depenses") + " dépenses · " + LocalDB.count("revenus") + " revenus · " + LocalDB.count("fixes") + " charges fixes · " + LocalDB.count("budget") + " lignes de budget · " + LocalDB.count("virements") + " virements entre comptes · " + LocalDB.count("plafonds") + " plafonds · " + LocalDB.count("projets") + " objectifs d'épargne · " + LocalDB.count("avances") + " avances.";
+    var lb = lastBackup();
+    $("d-last").textContent = lb ? "Dernière sauvegarde faite sur cet appareil : " + dayName(lb, { day: "numeric", month: "long", year: "numeric" }) + "." : "Aucune sauvegarde faite depuis cet appareil pour l'instant.";
+    $("d-share").hidden = !canShareFile();
   }
   function download(name, text, type) {
     var blob = new Blob([text], { type: type }), a = document.createElement("a");
@@ -1871,7 +2203,7 @@ var LocalDB = (function () {
   }
   $("d-export").addEventListener("click", function () {
     download("depenses-sauvegarde-" + todayKey() + ".json", JSON.stringify(LocalDB.dump(), null, 1), "application/json");
-    toast("Sauvegarde téléchargée");
+    markBackup(); toast("Sauvegarde téléchargée");
   });
   $("d-import").addEventListener("click", function () { $("d-file").click(); });
   $("d-file").addEventListener("change", function () {
@@ -1924,13 +2256,906 @@ var LocalDB = (function () {
   $("next").addEventListener("click", function () { go(shift(month, 1)); });
   $("now").addEventListener("click", function () { go(nowMonth); });
 
+  // ===================================================================
+  // ---------- Nouveautés : reste à vivre, plafonds, échéances… ----------
+  // ===================================================================
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function lsJson(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function dateOf(s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2] || 1); }
+  function daysBetween(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 86400000); }
+  function addDays(s, n) { var d = dateOf(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function fmtDev(v, code) { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: code }).format(v); } catch (e) { return String(v).replace(".", ",") + " " + code; } }
+  function lower(s) { return sansAccents(String(s || "")).toLowerCase().trim(); }
+
+  // ---------- Reste à vivre jusqu'à la prochaine paie ----------
+  function nextPayday(today) {
+    var k = today.slice(0, 7), d = Number(today.slice(8, 10));
+    if (!paieJour) return shift(k, 1) + "-01";
+    var c = Math.min(paieJour, daysIn(k));
+    if (d < c) return k + "-" + pad(c);
+    var n = shift(k, 1); return n + "-" + pad(Math.min(paieJour, daysIn(n)));
+  }
+  function renderRav() {
+    var lab = $("v-rest-lab"), box = $("rav"); box.textContent = "";
+    if (month !== nowMonth) { lab.textContent = "Restant en " + monthName(month, { month: "long", year: "numeric" }); box.hidden = true; return; }
+    var today = todayKey(), pay = nextPayday(today), days = Math.max(1, daysBetween(today, pay));
+    var c = comptes[nowMonth] || {}, hasStart = c.debut != null && isFinite(c.debut);
+    var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
+    if (!hasStart && rec <= 0) {
+      lab.textContent = "Restant ce mois"; box.hidden = false;
+      box.append(el("span", null, "Note tes revenus du mois ou ton solde du 1er (carte Mon compte) pour voir ton reste à vivre par jour."));
+      return;
+    }
+    var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
+    var fx = sum(fixesFor(nowMonth)), vir = virs.filter(function (v) { return v.date.slice(0, 7) === nowMonth; }).reduce(function (s, v) { return s + v.montant; }, 0);
+    var base = (hasStart ? c.debut : 0) + rec - dep - fx + vir + avMoves(nowMonth);
+    // Si la paie tombe le mois prochain, les charges fixes prélevées avant elle sont déjà à prévoir.
+    var nk = pay.slice(0, 7), soon = 0;
+    if (nk !== nowMonth) fixesFor(nk).forEach(function (f) { if (fxDate(f, nk) < pay) soon += f.montant; });
+    var rav = Math.round((base - soon) * 100) / 100, perDay = rav > 0 ? rav / days : 0;
+    lab.textContent = "Reste à vivre jusqu'au " + (pay.slice(8) === "01" ? "1er " + monthName(pay.slice(0, 7), { month: "long" }) : dayName(pay, { day: "numeric", month: "long" })) + (paieJour ? " (paie)" : "");
+    $("v-rest").textContent = (rav < 0 ? "−" : "") + eur.format(Math.abs(rav));
+    $("v-rest").className = "bigval " + (rav >= 0 ? "pos" : "neg");
+    box.hidden = false;
+    var pd = el("span", "perday" + (rav < 0 ? " neg" : ""), rav > 0 ? eur.format(perDay) + " par jour" : "Plus rien à dépenser");
+    var nd = el("span"); nd.append(el("strong", null, String(days)), days > 1 ? " jours" : " jour");
+    box.append(pd, nd);
+    if (soon > 0) { var s1 = el("span"); s1.append("après ", el("strong", null, eur0.format(soon)), " de charges avant la paie"); box.append(s1); }
+    box.append(el("span", null, hasStart ? "d'après ton solde du 1er" : "d'après tes revenus notés"));
+  }
+  $("paie-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var v = $("paie-jour").value.trim(), j = v ? Math.round(Number(v)) : 0;
+    if (v && !(j >= 1 && j <= 31)) { toast("Le jour de paie doit être entre 1 et 31."); return; }
+    try { await db.collection("reglages").doc("options").set({ revenus: revMode, paie: j }); paieJour = j; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); toast(j ? "Jour de paie : le " + j + " du mois" : "Reste à vivre compté jusqu'à la fin du mois"); render(); }
+    catch (e) { toast(writeError(e)); }
+  });
+
+  // ---------- Plafonds par catégorie ----------
+  var pfEditing = null;
+  function plafStatus(k) {
+    var all = monthRows(k);
+    return plafs.map(function (p) {
+      var reel = sum(all.filter(function (r) { return lower(r.categorie) === lower(p.categorie); }));
+      return { id: p.id, categorie: p.categorie, montant: p.montant, reel: reel, ratio: reel / p.montant };
+    });
+  }
+  function plafAlert(cat, k) {
+    var p = plafStatus(k).filter(function (x) { return lower(x.categorie) === lower(cat); })[0];
+    if (!p || p.ratio < 0.8) return "";
+    return p.ratio >= 1 ? " · plafond " + p.categorie + " dépassé" : " · " + p.categorie + " : " + pct(p.ratio) + " du plafond";
+  }
+  function plafRow(p, withEdit) {
+    var lvl = p.ratio >= 1 ? "ko" : p.ratio >= 0.8 ? "mid" : "ok", row = el("div", "pf");
+    var am = el("span", "amt" + (lvl === "ok" ? "" : " lvl-" + lvl)); am.append(eur0.format(p.reel), el("small", null, " / " + eur0.format(p.montant)));
+    var t = el("div", "track"), f = el("i", lvl === "ko" ? "over" : lvl === "mid" ? "mid" : "good"); f.style.width = Math.min(100, p.ratio * 100) + "%"; t.append(f);
+    var sub = el("div", "sub");
+    sub.append(el("span", lvl === "ok" ? null : "lvl-" + lvl, p.ratio >= 1 ? "Dépassé de " + eur0.format(p.reel - p.montant) : "Reste " + eur0.format(p.montant - p.reel) + " · " + pct(p.ratio)));
+    if (withEdit) { var b = el("button", "link", "Modifier"); b.type = "button"; b.addEventListener("click", function () { openPf(p); }); sub.append(b); }
+    row.append(el("span", "name", p.categorie), am, t, sub);
+    return row;
+  }
+  function renderPlafDash() {
+    var st = month <= nowMonth ? plafStatus(month) : [];
+    $("plafsec").hidden = !st.length;
+    var box = $("plafdash"); box.textContent = "";
+    st.sort(function (a, b) { return b.ratio - a.ratio; }).forEach(function (p) { box.append(plafRow(p, false)); });
+  }
+  function renderPlaf() {
+    var box = $("pflist"); box.textContent = "";
+    if (!plafs.length) { box.append(el("p", "note", "Aucun plafond pour l'instant. Commence par la catégorie qui dérape le plus souvent, par exemple Courses ou Loisirs.")); return; }
+    plafStatus(month).forEach(function (p) { box.append(plafRow(p, true)); });
+  }
+  function openPf(p) {
+    pfEditing = p ? p.id : null;
+    $("pf-cat").value = p ? p.categorie : ""; $("pf-montant").value = p ? String(p.montant).replace(".", ",") : "";
+    $("pf-del").hidden = !p; $("pf-del").dataset.confirm = ""; $("pf-del").textContent = "Supprimer"; $("pf-msg").textContent = "";
+    $("pf-form").hidden = false; $("pf-open").hidden = true; $("pf-cat").focus();
+  }
+  function closePf() { pfEditing = null; $("pf-form").hidden = true; $("pf-open").hidden = false; }
+  $("pf-open").addEventListener("click", function () { openPf(null); });
+  $("pf-cancel").addEventListener("click", closePf);
+  $("pf-del").addEventListener("click", async function () {
+    var b = $("pf-del"); if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Confirmer"; return; }
+    try { await db.collection("plafonds").doc(pfEditing).delete(); } catch (e) {} closePf(); render();
+  });
+  $("pf-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var c = $("pf-cat").value.trim(), m = num($("pf-montant").value);
+    if (!c) { $("pf-msg").textContent = "Choisis une catégorie."; return; }
+    if (!(m > 0)) { $("pf-msg").textContent = "Saisis un plafond, par exemple 300."; return; }
+    var same = plafs.filter(function (p) { return lower(p.categorie) === lower(c) && p.id !== pfEditing; })[0];
+    try {
+      if (same) await db.collection("plafonds").doc(same.id).delete();
+      if (pfEditing) await db.collection("plafonds").doc(pfEditing).set({ categorie: c, montant: m }); else await db.collection("plafonds").add({ categorie: c, montant: m });
+      closePf(); render();
+    } catch (e) { $("pf-msg").textContent = writeError(e); }
+  });
+
+  // ---------- Revenus irréguliers ----------
+  function renderIrr() {
+    var first = revs.reduce(function (m, r) { var k = revKey(r); return !m || k < m ? k : m; }, "");
+    var keys = []; for (var i = 6; i >= 1; i--) { var k = shift(nowMonth, -i); if (first && k >= first) keys.push(k); }
+    $("irrsec").hidden = keys.length < 2;
+    if (keys.length < 2) return;
+    var vals = keys.map(function (k) { return sum(monthRevs(k)); });
+    var moy = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length, min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    var bars = $("irrbars"); bars.textContent = "";
+    keys.forEach(function (k, i) {
+      var c = el("div", "c"), b = el("i", "b" + (vals[i] === min && max > min ? " low" : ""));
+      b.style.height = (max > 0 ? Math.max(2, vals[i] / max * 70) : 2) + "px";
+      c.append(el("span", "v", eur0.format(vals[i]).replace(/\s?€/, "")), b, el("small", null, monthName(k, { month: "short" }).replace(".", "")));
+      bars.append(c);
+    });
+    var kp = $("irrkpis"); kp.textContent = "";
+    [["Moyenne", moy, "var(--accent)"], ["Plus bas", min, "#f59e0b"], ["Plus haut", max, "var(--pos)"]].forEach(function (x) {
+      var d = el("div", "kpi"), l = el("div", "lab"), i2 = el("i"); i2.style.background = x[2]; l.append(i2, x[0]); d.append(l, el("div", "val", eur0.format(x[1]))); kp.append(d);
+    });
+    var tip = $("irrtip"); tip.textContent = "";
+    var revP = blines.filter(function (l) { return l.poste === "rev"; }).reduce(function (s, l) { return s + l.montant; }, 0);
+    var spread = moy > 0 ? (max - min) / moy : 0, t = el("div", "tip " + (spread >= 0.15 ? "warn" : "ok")), txt;
+    if (spread >= 0.15) {
+      txt = "Tes revenus changent de " + eur0.format(max - min) + " d'un mois à l'autre. Pour tenir même les mois creux, base ton budget sur ton mois le plus bas (" + eur0.format(min) + ") et mets de côté ce qui dépasse les bons mois.";
+      if (revP > min * 1.05) txt += " Ton budget prévu compte sur " + eur0.format(revP) + " : c'est plus que ton mois le plus bas.";
+    } else txt = "Tes revenus sont réguliers : moins de 15 % d'écart entre ton mois le plus bas et le plus haut.";
+    t.append(el("i"), el("span", null, txt)); tip.append(t);
+  }
+
+  // ---------- Échéances et prélèvements à venir ----------
+  function upcoming(fromDay, nbDays, all) {
+    var out = [], end = addDays(fromDay, nbDays), k0 = fromDay.slice(0, 7);
+    fixes.forEach(function (f) {
+      if (!all && !f.jour && (f.freq || 1) === 1) return;
+      for (var i = 0; i <= Math.ceil(nbDays / 28) + 1; i++) {
+        var k = shift(k0, i); if (!occursIn(f, k)) continue;
+        var d = fxDate(f, k); if (d >= fromDay && d <= end) out.push({ id: f.id, date: d, libelle: f.libelle, montant: f.montant, categorie: f.categorie, freq: f.freq || 1 });
+      }
+    });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.montant - a.montant; });
+  }
+  function renderEch() {
+    var sec = $("echsec"), box = $("echlist"); box.textContent = "";
+    var actives = fixes.filter(function (f) { return f.debut <= nowMonth && (!f.fin || f.fin >= nowMonth); });
+    sec.hidden = !actives.length || month !== nowMonth;
+    if (sec.hidden) return;
+    var today = todayKey(), list = upcoming(today, 30).concat(upcoming(addDays(today, 31), 60).filter(function (x) { return x.freq > 1; }));
+    var dated = actives.filter(function (f) { return f.jour || (f.freq || 1) > 1; }).length;
+    list.slice(0, 8).forEach(function (x) {
+      var n = daysBetween(today, x.date), row = el("div", "ech" + (n <= 2 ? " soon" : "")), dt = el("span", "dt");
+      dt.append(el("b", null, String(Number(x.date.slice(8)))), el("small", null, monthName(x.date.slice(0, 7), { month: "short" }).replace(".", "")));
+      row.append(dt, el("span", "what", x.libelle), el("span", "amt", eur.format(x.montant)),
+        el("span", "meta", (n === 0 ? "Aujourd'hui" : n === 1 ? "Demain" : "Dans " + n + " jours") + (x.freq > 1 ? " · " + freqTxt(x.freq) : "")));
+      box.append(row);
+    });
+    var tot = sum(list.filter(function (x) { return daysBetween(today, x.date) <= 30; }));
+    var note = list.length ? eur.format(tot) + " de prélèvements dans les 30 prochains jours." : "Rien de prévu dans les 30 prochains jours.";
+    if (dated < actives.length) note += " Indique le jour de prélèvement de tes charges fixes (Saisie) pour toutes les voir ici.";
+    $("echnote").textContent = note;
+    $("ech-notif").hidden = !Rappels.canAsk();
+  }
+  $("ech-notif").addEventListener("click", function () { Rappels.ask(); });
+
+  // Rappels : la liste des prochains prélèvements est confiée au service worker, qui prévient 2 jours avant.
+  var Rappels = (function () {
+    var last = "";
+    function supported() { return "Notification" in window && "serviceWorker" in navigator && location.protocol !== "file:"; }
+    function sync() {
+      if (!supported() || state !== "ready") return;
+      var items = upcoming(todayKey(), 3, true).map(function (x) { return { id: x.id, date: x.date, libelle: x.libelle, montant: eur.format(x.montant) }; });
+      var s = JSON.stringify(items); if (s === last) return; last = s;
+      if (!window.caches) return;
+      caches.open("depenses-rappels").then(function (c) { return c.put("./rappels.json", new Response(s, { headers: { "Content-Type": "application/json" } })); })
+        .then(function () { if (Notification.permission === "granted") return navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: "rappels" }); }); })
+        .catch(function () {});
+    }
+    function periodic() {
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.periodicSync) return;
+        return navigator.permissions.query({ name: "periodic-background-sync" }).then(function (p) { if (p.state === "granted") return reg.periodicSync.register("rappels", { minInterval: 12 * 3600 * 1000 }); });
+      }).catch(function () {});
+    }
+    return {
+      sync: sync,
+      canAsk: function () { return supported() && Notification.permission === "default" && fixes.some(function (f) { return f.jour || (f.freq || 1) > 1; }); },
+      ask: function () {
+        Notification.requestPermission().then(function (p) {
+          if (p === "granted") { toast("Rappels activés : tu seras prévenu 2 jours avant chaque prélèvement."); last = ""; sync(); periodic(); }
+          else toast("Rappels refusés. Tu pourras les activer dans les réglages du téléphone.");
+          render();
+        });
+      },
+      start: function () { if (supported() && Notification.permission === "granted") periodic(); }
+    };
+  })();
+
+  // ---------- Charges sur un an ----------
+  function renderAnn() {
+    var act = fixes.filter(function (f) { return f.debut <= nowMonth && (!f.fin || f.fin >= nowMonth); });
+    $("annsec").hidden = !act.length; if (!act.length) return;
+    var items = act.map(function (f) { return { f: f, an: f.montant * 12 / (f.freq || 1) }; }).sort(function (a, b) { return b.an - a.an; });
+    var tot = items.reduce(function (s, x) { return s + x.an; }, 0);
+    var abo = items.filter(function (x) { return ["Abonnements", "Téléphone et internet"].indexOf(x.f.categorie) >= 0; }).reduce(function (s, x) { return s + x.an; }, 0);
+    $("ann-total").textContent = eur0.format(tot) + " par an";
+    var fa = $("ann-facts"); fa.textContent = "";
+    var a1 = el("span"); a1.append("soit ", el("strong", null, eur0.format(tot / 12)), " par mois en moyenne"); fa.append(a1);
+    if (abo > 0) { var a2 = el("span"); a2.append("dont ", el("strong", null, eur0.format(abo)), " d'abonnements, téléphone et internet"); fa.append(a2); }
+    var box = $("ann-list"); box.textContent = "";
+    items.slice(0, 12).forEach(function (x) {
+      var m = el("div", "mini"), t = el("div", "track"), i = el("i"); i.style.width = (x.an / items[0].an * 100) + "%"; t.append(i);
+      m.append(el("span", "name", x.f.libelle + ((x.f.freq || 1) > 1 ? " (" + freqTxt(x.f.freq) + ")" : "")), el("span", "amt", eur0.format(x.an)), t); box.append(m);
+    });
+  }
+
+  // ---------- Objectifs d'épargne ----------
+  var pjEditing = null, pjVerse = null;
+  function projMatch(p, r) { return (r.categorie === "Épargne" || r.categorie === "Placements") && (lower(r.sous) === lower(p.nom) || lower(r.libelle) === lower(p.nom) || lower(r.libelle) === lower("Versement " + p.nom)); }
+  function projVersements(p) {
+    var from = p.cree || "0000-00-00", today = todayKey(), out = [];
+    rows.forEach(function (r) { if (r.date >= from && r.date <= today && projMatch(p, r)) out.push({ k: r.date.slice(0, 7), v: r.montant }); });
+    fixes.forEach(function (f) {
+      if (!projMatch(p, f)) return;
+      var k = f.debut > from.slice(0, 7) ? f.debut : from.slice(0, 7), guard = 0;
+      while (k <= nowMonth && guard++ < 600) { if (occursIn(f, k)) out.push({ k: k, v: f.montant }); k = shift(k, 1); }
+    });
+    return out;
+  }
+  function projInfo(p) {
+    var vs = projVersements(p), have = Math.round((p.depart + vs.reduce(function (s, x) { return s + x.v; }, 0)) * 100) / 100;
+    var last3 = [shift(nowMonth, -2), shift(nowMonth, -1), nowMonth], rate = vs.filter(function (x) { return last3.indexOf(x.k) >= 0; }).reduce(function (s, x) { return s + x.v; }, 0) / 3;
+    var left = Math.max(0, p.cible - have), info = { have: have, left: left, ratio: Math.min(1, have / p.cible), rate: rate };
+    if (left > 0 && rate > 0) info.eta = shift(nowMonth, Math.ceil(left / rate));
+    if (left > 0 && p.echeance) { var n = Math.max(1, monthsBetween(nowMonth, p.echeance)); info.need = left / n; info.late = p.echeance < nowMonth; }
+    return info;
+  }
+  function projRow(p, full) {
+    var x = projInfo(p), row = el("div", "pf");
+    var am = el("span", "amt"); am.append(eur0.format(x.have), el("small", null, " / " + eur0.format(p.cible)));
+    var t = el("div", "track"), f = el("i", "good"); f.style.width = (x.ratio * 100) + "%"; t.append(f);
+    var sub = el("div", "sub"), msg;
+    if (!x.left) msg = "Objectif atteint, bravo !";
+    else {
+      msg = "Il manque " + eur0.format(x.left);
+      if (x.need) msg += x.late ? " · la date prévue est passée" : " · " + eur0.format(Math.ceil(x.need)) + " par mois pour " + monthName(p.echeance, { month: "long", year: "numeric" });
+      else if (x.eta) msg += " · à ce rythme : " + monthName(x.eta, { month: "long", year: "numeric" });
+      else if (full) msg += " · aucun versement ces 3 derniers mois";
+    }
+    sub.append(el("span", null, msg));
+    row.append(el("span", "name", p.nom), am, t, sub);
+    if (full) {
+      var tools = el("div", "sub"), v = el("button", "link", "Ajouter un versement"), e = el("button", "link", "Modifier");
+      v.type = e.type = "button";
+      v.addEventListener("click", function () { pjVerse = pjVerse === p.id ? null : p.id; render(); });
+      e.addEventListener("click", function () { openPj(p); });
+      tools.append(v, e); row.append(tools);
+      if (pjVerse === p.id) {
+        var fm = el("form", "pjadd"), inp = el("input"), ok = el("button", "primary small", "Verser");
+        inp.setAttribute("inputmode", "decimal"); inp.placeholder = "Montant, ex. 50"; inp.autocomplete = "off";
+        fm.append(inp, ok);
+        fm.addEventListener("submit", async function (ev) {
+          ev.preventDefault(); var m = num(inp.value);
+          if (!(m > 0)) { inp.focus(); return; }
+          try { await db.collection("depenses").add({ date: todayKey(), montant: m, categorie: "Épargne", sous_categorie: p.nom, libelle: "Versement " + p.nom, imprevu: false }); pjVerse = null; render(); toast(eur.format(m) + " versés pour " + p.nom); }
+          catch (er) { toast(writeError(er)); }
+        });
+        row.append(fm); setTimeout(function () { inp.focus(); }, 50);
+      }
+    }
+    return row;
+  }
+  function renderProj() {
+    var box = $("pjlist"); box.textContent = "";
+    if (!projets.length) { box.append(el("p", "note", "Aucun objectif pour l'instant. Le premier conseillé : un fonds d'urgence de 3 mois de dépenses obligatoires.")); return; }
+    projets.forEach(function (p) { box.append(projRow(p, true)); });
+  }
+  function renderProjDash() {
+    $("projdash-sec").hidden = !projets.length || month !== nowMonth;
+    var box = $("projdash"); box.textContent = "";
+    projets.forEach(function (p) { box.append(projRow(p, false)); });
+  }
+  function openPj(p) {
+    pjEditing = p ? p.id : null;
+    $("pj-nom").value = p ? p.nom : ""; $("pj-cible").value = p ? String(p.cible).replace(".", ",") : ""; $("pj-depart").value = p && p.depart ? String(p.depart).replace(".", ",") : ""; $("pj-date").value = p ? p.echeance : "";
+    $("pj-del").hidden = !p; $("pj-del").dataset.confirm = ""; $("pj-del").textContent = "Supprimer"; $("pj-msg").textContent = "";
+    $("pj-form").hidden = false; $("pj-open").hidden = true; $("pj-nom").focus();
+  }
+  function closePj() { pjEditing = null; $("pj-form").hidden = true; $("pj-open").hidden = false; }
+  $("pj-open").addEventListener("click", function () { openPj(null); });
+  $("pj-cancel").addEventListener("click", closePj);
+  $("pj-del").addEventListener("click", async function () {
+    var b = $("pj-del"); if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Confirmer (les versements restent notés)"; return; }
+    try { await db.collection("projets").doc(pjEditing).delete(); } catch (e) {} closePj(); render();
+  });
+  $("pj-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var nom = $("pj-nom").value.trim(), cible = num($("pj-cible").value), dep = $("pj-depart").value.trim() ? num($("pj-depart").value) : 0, ech = $("pj-date").value;
+    if (!nom) { $("pj-msg").textContent = "Donne un nom au projet."; return; }
+    if (!(cible > 0)) { $("pj-msg").textContent = "Saisis le montant visé."; return; }
+    if (!(dep >= 0)) { $("pj-msg").textContent = "Le montant déjà de côté n'est pas un nombre."; return; }
+    var old = pjEditing && projets.find(function (x) { return x.id === pjEditing; });
+    var body = { nom: nom, cible: cible, depart: dep, echeance: /^\d{4}-\d{2}$/.test(ech) ? ech : "", cree: old && old.cree ? old.cree : todayKey() };
+    try { if (pjEditing) await db.collection("projets").doc(pjEditing).set(body); else await db.collection("projets").add(body); closePj(); render(); }
+    catch (e) { $("pj-msg").textContent = writeError(e); }
+  });
+
+  // ---------- Avances entre proches ----------
+  var avConfirm = null, avRemb = null;
+  function avPaid(a) { return Math.round(a.remb.reduce(function (s, r) { return s + r.montant; }, 0) * 100) / 100; }
+  function avMoves(k) {
+    var t = 0;
+    avances.forEach(function (a) {
+      var sg = a.sens === "pret" ? -1 : 1;
+      if (a.date.slice(0, 7) === k) t += sg * a.montant;
+      a.remb.forEach(function (r) { if (r.date.slice(0, 7) === k) t -= sg * r.montant; });
+    });
+    return Math.round(t * 100) / 100;
+  }
+  function renderAv() {
+    var box = $("avlist"); box.textContent = "";
+    var dl = $("perslist"), seen = {}; dl.textContent = "";
+    avances.forEach(function (a) { if (seen[a.personne]) return; seen[a.personne] = 1; var o = document.createElement("option"); o.value = a.personne; dl.append(o); });
+    if (!avances.length) { box.append(el("p", "note", "Aucune avance en cours.")); return; }
+    var by = {};
+    avances.forEach(function (a) { (by[a.personne] = by[a.personne] || []).push(a); });
+    var people = Object.keys(by).map(function (n) {
+      var bal = by[n].reduce(function (s, a) { return s + (a.sens === "pret" ? 1 : -1) * (a.montant - avPaid(a)); }, 0);
+      return { n: n, list: by[n].sort(function (a, b) { return a.date < b.date ? 1 : -1; }), bal: Math.round(bal * 100) / 100 };
+    }).sort(function (a, b) { return Math.abs(b.bal) - Math.abs(a.bal); });
+    var settled = [];
+    people.forEach(function (p) {
+      if (Math.abs(p.bal) < 0.01 && p.list.every(function (a) { return a.montant - avPaid(a) < 0.01; })) { settled.push(p); return; }
+      box.append(avPerson(p));
+    });
+    if (settled.length) {
+      var d = el("details"), s = el("summary", "note", "Soldées (" + settled.length + ")"); s.style.cursor = "pointer"; s.style.marginTop = "10px"; d.append(s);
+      settled.forEach(function (p) { d.append(avPerson(p)); }); box.append(d);
+    }
+  }
+  function avPerson(p) {
+    var card = el("div", "avp"), ph = el("div", "ph");
+    ph.append(el("b", null, p.n), el("span", "bal " + (p.bal > 0 ? "in" : p.bal < 0 ? "out" : ""), p.bal > 0 ? "Te doit " + eur.format(p.bal) : p.bal < 0 ? "Tu lui dois " + eur.format(-p.bal) : "Rien à rendre"));
+    card.append(ph);
+    p.list.forEach(function (a) {
+      var paid = avPaid(a), rest = Math.round((a.montant - paid) * 100) / 100, line = el("div", "avl" + (rest < 0.01 ? " done" : ""));
+      line.append(el("span", null, (a.sens === "pret" ? "Tu as avancé " : "On t'a avancé ") + eur.format(a.montant)), el("span", "amt", rest < 0.01 ? "Remboursé" : "Reste " + eur.format(rest)));
+      line.append(el("span", "meta", dayName(a.date, { day: "numeric", month: "long", year: "numeric" }) + (a.libelle ? " · " + a.libelle : "") + (paid > 0 && rest >= 0.01 ? " · déjà rendu " + eur.format(paid) : "")));
+      var tools = el("span", "tools");
+      if (rest >= 0.01) { var rb = el("button", "link", "Noter un remboursement"); rb.type = "button"; rb.addEventListener("click", function () { avRemb = avRemb === a.id ? null : a.id; render(); }); tools.append(rb); }
+      var del = el("button", "link" + (avConfirm === a.id ? " danger" : ""), avConfirm === a.id ? "Confirmer la suppression" : "Supprimer"); del.type = "button";
+      del.addEventListener("click", async function () {
+        if (avConfirm !== a.id) { avConfirm = a.id; render(); setTimeout(function () { if (avConfirm === a.id) { avConfirm = null; render(); } }, 4000); return; }
+        avConfirm = null; try { await db.collection("avances").doc(a.id).delete(); } catch (e) {} render();
+      });
+      tools.append(del); line.append(tools);
+      if (avRemb === a.id) {
+        var fm = el("form", "rbform"), inp = el("input"), dt = el("input"), ok = el("button", "primary small", "Valider");
+        inp.setAttribute("inputmode", "decimal"); inp.value = String(rest).replace(".", ","); dt.type = "date"; dt.value = todayKey(); dt.style.width = "auto";
+        fm.append(inp, dt, ok);
+        fm.addEventListener("submit", async function (ev) {
+          ev.preventDefault(); var m = num(inp.value);
+          if (!(m > 0)) { inp.focus(); return; }
+          if (m > rest + 0.005) { toast("C'est plus que ce qui reste à rendre (" + eur.format(rest) + ")."); return; }
+          var body = { personne: a.personne, sens: a.sens, montant: a.montant, date: a.date, libelle: a.libelle, remb: a.remb.concat([{ date: /^\d{4}-\d{2}-\d{2}$/.test(dt.value) ? dt.value : todayKey(), montant: m }]) };
+          try { await db.collection("avances").doc(a.id).set(body); avRemb = null; render(); toast("Remboursement noté : " + eur.format(m)); } catch (er) { toast(writeError(er)); }
+        });
+        line.append(fm);
+      }
+      card.append(line);
+    });
+    return card;
+  }
+  $("av-open").addEventListener("click", function () {
+    $("av-pers").value = ""; $("av-montant").value = ""; $("av-lib").value = ""; $("av-date").value = month === nowMonth ? todayKey() : month + "-01"; $("av-msg").textContent = "";
+    $("av-form").hidden = false; $("av-open").hidden = true; $("av-pers").focus();
+  });
+  $("av-cancel").addEventListener("click", function () { $("av-form").hidden = true; $("av-open").hidden = false; });
+  $("av-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var p = $("av-pers").value.trim(), m = num($("av-montant").value), d = $("av-date").value;
+    if (!p) { $("av-msg").textContent = "Indique la personne."; return; }
+    if (!(m > 0)) { $("av-msg").textContent = "Saisis un montant."; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $("av-msg").textContent = "Choisis une date."; return; }
+    try { await db.collection("avances").add({ personne: p, sens: $("av-sens").value, montant: m, date: d, libelle: $("av-lib").value.trim(), remb: [] }); $("av-form").hidden = true; $("av-open").hidden = false; render(); }
+    catch (e) { $("av-msg").textContent = writeError(e); }
+  });
+
+  // ---------- Devises (dépenses à l'étranger) ----------
+  var Devises = (function () {
+    var LIST = ["EUR", "USD", "GBP", "CHF", "CZK", "HUF", "PLN", "RON", "SEK", "DKK", "NOK", "TRY", "MAD", "TND", "CAD", "JPY", "THB"];
+    var built = false, touched = false;
+    function rates() { return lsJson("depenses-taux") || {}; }
+    function store(code, t, src) { var r = rates(); r[code] = { t: t, d: todayKey(), src: src }; ls("depenses-taux", JSON.stringify(r)); }
+    function sel() { return $("qa-dev").value; }
+    function update() {
+      var dev = sel(), on = dev !== "EUR";
+      $("qa-fx").hidden = !on; $("qa-montant").setAttribute("aria-label", "Montant en " + dev);
+      if (!on) return;
+      $("qa-fx-code").textContent = dev;
+      var m = num($("qa-montant").value), t = num($("qa-taux").value);
+      $("qa-fx-eur").textContent = m > 0 && t > 0 ? "≈ " + eur.format(m / t) : "Montant en " + dev;
+    }
+    function fetchRate(dev) {
+      if (!navigator.onLine || !window.fetch) return;
+      var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 6000);
+      fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=" + dev, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          var t = j && j.rates && Number(j.rates[dev]); if (!(t > 0)) return;
+          store(dev, t, "bce");
+          if (sel() === dev && !touched) { $("qa-taux").value = String(Math.round(t * 10000) / 10000).replace(".", ","); update(); }
+        }).catch(function () {});
+    }
+    function choose(dev) {
+      try { sessionStorage.setItem("depenses-devise", dev); } catch (e) {}
+      touched = false;
+      if (dev !== "EUR") {
+        var r = rates()[dev]; $("qa-taux").value = r ? String(Math.round(r.t * 10000) / 10000).replace(".", ",") : "";
+        if (!r || r.d !== todayKey() || r.src !== "bce") fetchRate(dev);
+      }
+      update();
+    }
+    return {
+      open: function () {
+        if (!built) {
+          LIST.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c === "EUR" ? "€" : c; $("qa-dev").append(o); });
+          $("qa-dev").addEventListener("change", function () { choose(sel()); });
+          $("qa-montant").addEventListener("input", update);
+          $("qa-taux").addEventListener("input", function () { touched = true; update(); });
+          built = true;
+        }
+        var last = "EUR"; try { last = sessionStorage.getItem("depenses-devise") || "EUR"; } catch (e) {}
+        $("qa-dev").value = LIST.indexOf(last) >= 0 ? last : "EUR"; choose(sel());
+      },
+      remember: function (dev, t) { var r = rates()[dev]; if (!r || Math.abs(r.t - t) > 1e-9) store(dev, t, "perso"); }
+    };
+  })();
+
+  // ---------- Frais kilométriques (barème fiscal, revenus 2025) ----------
+  var IK = {
+    v: { 3: [0.529, 0.316, 1065, 0.370], 4: [0.606, 0.340, 1330, 0.407], 5: [0.636, 0.357, 1395, 0.427], 6: [0.665, 0.374, 1457, 0.447], 7: [0.697, 0.394, 1515, 0.470] },
+    e: { 3: [0.635, 0.379, 1278, 0.444], 4: [0.727, 0.408, 1596, 0.488], 5: [0.763, 0.428, 1674, 0.512], 6: [0.798, 0.449, 1748, 0.536], 7: [0.836, 0.473, 1818, 0.564] }
+  };
+  function ikCalc(type, cv, d) {
+    var b = IK[type][cv];
+    if (d <= 5000) return { v: d * b[0], f: "d × " + String(b[0]).replace(".", ",") };
+    if (d <= 20000) return { v: d * b[1] + b[2], f: "(d × " + String(b[1]).replace(".", ",") + ") + " + b[2] + " €" };
+    return { v: d * b[3], f: "d × " + String(b[3]).replace(".", ",") };
+  }
+  (function () {
+    var s = lsJson("depenses-ik"); if (s) { if (s.type) $("ik-type").value = s.type; if (s.cv) $("ik-cv").value = s.cv; if (s.km) $("ik-km").value = s.km; }
+    ["ik-type", "ik-cv", "ik-km"].forEach(function (id) { $(id).addEventListener("input", function () { ls("depenses-ik", JSON.stringify({ type: $("ik-type").value, cv: $("ik-cv").value, km: $("ik-km").value })); renderIk(); }); });
+    $("ik-form").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  })();
+  function renderIk() {
+    var box = $("ik-res"); box.textContent = "";
+    var d = Math.round(Number($("ik-km").value)), type = $("ik-type").value, cv = Number($("ik-cv").value);
+    if (!(d > 0)) { box.append(el("p", "note", "Entre tes kilomètres professionnels de l'année : trajets entre tes lieux de travail, chez tes clients ou tes employeurs, et domicile–travail.")); return; }
+    var r = ikCalc(type, cv, d), g = el("div", "calc");
+    g.append(el("span", null, "Formule pour " + d.toLocaleString("fr-FR") + " km"), el("span", null, r.f));
+    g.append(el("span", null, "Soit par kilomètre"), el("span", null, (r.v / d).toLocaleString("fr-FR", { maximumFractionDigits: 3 }) + " €"));
+    g.append(el("span", "tot", "Frais à déclarer"), el("span", "tot", eur0.format(r.v)));
+    var since = shift(nowMonth, -12), an = sum(revs.filter(function (x) { return x.date.slice(0, 7) >= since && x.date.slice(0, 7) < nowMonth; }));
+    var t = el("div", "tip info"); t.append(el("i"));
+    t.append(el("span", null, an > 0
+      ? "Tes revenus notés sur 12 mois (" + eur0.format(an) + ") donnent un abattement automatique d'environ " + eur0.format(an * 0.1) + ". Les frais réels valent le coup s'ils dépassent ce montant, en ajoutant tes autres frais (repas, formation, vêtements de travail…). Si ton employeur te rembourse déjà des kilomètres, ces remboursements s'ajoutent alors à ton revenu déclaré."
+      : "Les frais réels remplacent l'abattement automatique de 10 % sur tes salaires : ils valent le coup seulement s'ils sont plus élevés. Si ton employeur te rembourse déjà des kilomètres, ces remboursements s'ajoutent alors à ton revenu déclaré."));
+    box.append(g, t);
+  }
+
+  // ---------- Sauvegarde : rappel et partage ----------
+  function lastBackup() { var v = ls("depenses-sauvegarde-le"); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""; }
+  function markBackup() { ls("depenses-sauvegarde-le", todayKey()); }
+  function canShareFile() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["{}"], "test.json", { type: "application/json" })] })); } catch (e) { return false; } }
+  function renderBkWarn() {
+    var n = rows.length + fixes.length + revs.length;
+    var first = ls("depenses-premier-jour"); if (n && !first) { first = todayKey(); ls("depenses-premier-jour", first); }
+    var lb = lastBackup(), age = lb ? daysBetween(lb, todayKey()) : (first ? daysBetween(first, todayKey()) : 0);
+    var show = n >= 10 && month === nowMonth && age >= (lb ? 30 : 7);
+    $("bkwarn").hidden = !show; if (!show) return;
+    $("bkwarn-txt").textContent = (lb ? "Ta dernière sauvegarde date d'il y a " + age + " jours." : "Tu n'as encore jamais fait de sauvegarde.") + " Tes données ne sont que sur ce téléphone : s'il est perdu ou réinitialisé, elles disparaissent avec lui. Une sauvegarde prend deux secondes.";
+  }
+  $("bkwarn-go").addEventListener("click", function () { if (canShareFile()) shareBackup(); else { $("d-export").click(); render(); } });
+  async function shareBackup() {
+    var f = new File([JSON.stringify(LocalDB.dump(), null, 1)], "depenses-sauvegarde-" + todayKey() + ".json", { type: "application/json" });
+    try { await navigator.share({ files: [f], title: "Sauvegarde Dépenses" }); markBackup(); toast("Sauvegarde envoyée"); render(); }
+    catch (e) { if (e && e.name !== "AbortError") { $("d-export").click(); render(); } }
+  }
+  $("d-share").addEventListener("click", shareBackup);
+
+  // ---------- Verrouillage par code et empreinte ----------
+  var Lock = (function () {
+    var KEY = "depenses-verrou", entry = "", fails = 0, waitUntil = 0, hiddenAt = 0, open = false, forgot = 0;
+    function cfg() { return lsJson(KEY); }
+    function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+    function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+    function unb64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+    function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+    async function hash(salt, pin) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin))); }
+    function can() { return !!(window.crypto && crypto.subtle && window.isSecureContext !== false); }
+    function bioOk() { return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable); }
+    function dots() {
+      var c = cfg(), box = $("lk-dots"); box.textContent = "";
+      for (var i = 0; i < (c ? c.len : 4); i++) box.append(el("i", i < entry.length ? "on" : ""));
+    }
+    function show() {
+      var c = cfg(); if (!c) return;
+      entry = ""; open = true; forgot = 0; $("lk-forgot").textContent = "Code oublié ?"; $("lk-err").textContent = "";
+      document.documentElement.classList.add("locked"); $("lock").hidden = false; dots();
+      $("lk-bio-go").hidden = !c.cred || !bioOk();
+      if (!$("qa").hidden) closeQa();
+    }
+    function hide() { open = false; $("lock").hidden = true; document.documentElement.classList.remove("locked"); entry = ""; }
+    async function check() {
+      var c = cfg();
+      if (Date.now() < waitUntil) { $("lk-err").textContent = "Trop d'essais. Patiente quelques secondes."; entry = ""; dots(); return; }
+      if (await hash(c.salt, entry) === c.hash) { fails = 0; hide(); return; }
+      fails++; entry = ""; dots();
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; $("lk-err").textContent = "Code incorrect. Réessaie dans 30 secondes."; }
+      else $("lk-err").textContent = "Code incorrect.";
+    }
+    function press(k) {
+      if (!open) return;
+      var c = cfg();
+      if (k === "del") entry = entry.slice(0, -1);
+      else if (entry.length < c.len) entry += k;
+      dots();
+      if (entry.length === c.len) check();
+    }
+    async function bio() {
+      var c = cfg(); if (!c || !c.cred) return;
+      try {
+        await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64(c.cred) }], userVerification: "required", timeout: 60000 } });
+        hide();
+      } catch (e) { $("lk-err").textContent = "Empreinte non reconnue. Utilise ton code."; }
+    }
+    // Pavé numérique
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].forEach(function (k) {
+      var b = el("button", k === "del" || k === "" ? "fn" : null, k === "del" ? "Effacer" : k); b.type = "button";
+      if (k === "") { b.disabled = true; b.style.visibility = "hidden"; }
+      else b.addEventListener("click", function () { press(k); });
+      $("lk-pad").append(b);
+    });
+    document.addEventListener("keydown", function (ev) { if (!open) return; if (/^[0-9]$/.test(ev.key)) press(ev.key); else if (ev.key === "Backspace") press("del"); });
+    $("lk-bio-go").addEventListener("click", bio);
+    $("lk-forgot").addEventListener("click", async function () {
+      forgot++;
+      if (forgot === 1) { $("lk-forgot").textContent = "Sans le code, il faut tout effacer sur cet appareil. Toucher encore pour continuer."; return; }
+      if (forgot === 2) { $("lk-forgot").textContent = "Dernière confirmation : effacer toutes les données et le code"; return; }
+      LocalDB.reset(); ls(KEY, null); try { indexedDB.deleteDatabase("depenses-photos"); } catch (e) {}
+      hide(); toast("Données et code effacés. Tu peux réimporter une sauvegarde depuis Données."); render();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!cfg()) return;
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60000 && !open) show();
+    });
+    // Réglages
+    function renderState() {
+      var c = cfg(), on = !!c;
+      if (!can()) { $("lk-state").textContent = "Le verrouillage demande que l'appli soit ouverte depuis son adresse sécurisée (https)."; $("lk-btns").hidden = true; return; }
+      $("lk-state").textContent = on ? "Code activé" + (c.cred ? " avec empreinte" : "") + ". L'appli se verrouille à l'ouverture et après une minute en arrière-plan." : "Aucun code pour l'instant : quiconque ouvre l'appli voit tes chiffres.";
+      $("lk-set").textContent = on ? "Changer le code" : "Protéger par un code";
+      $("lk-off").hidden = !on; $("lk-now").hidden = !on;
+      $("lk-bio").hidden = !on || !!c.cred || !bioOk();
+      if (on && c.cred) { $("lk-bio").hidden = false; $("lk-bio").textContent = "Retirer l'empreinte"; } else $("lk-bio").textContent = "Ajouter l'empreinte";
+    }
+    $("lk-set").addEventListener("click", function () { $("lk-form").hidden = false; $("lk-c1").value = ""; $("lk-c2").value = ""; $("lk-msg").textContent = ""; $("lk-c1").focus(); });
+    $("lk-cancel").addEventListener("click", function () { $("lk-form").hidden = true; });
+    $("lk-form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var a = $("lk-c1").value.trim(), b = $("lk-c2").value.trim();
+      if (!/^\d{4,6}$/.test(a)) { $("lk-msg").textContent = "Le code doit faire 4 à 6 chiffres."; return; }
+      if (a !== b) { $("lk-msg").textContent = "Les deux codes ne sont pas identiques."; return; }
+      var old = cfg() || {}, salt = hex(rnd(16));
+      ls(KEY, JSON.stringify({ salt: salt, hash: await hash(salt, a), len: a.length, cred: old.cred || "" }));
+      $("lk-form").hidden = true; $("lk-c1").value = ""; $("lk-c2").value = ""; toast("Code enregistré. Ne l'oublie pas !"); render();
+    });
+    $("lk-off").addEventListener("click", function () {
+      var b = $("lk-off"); if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Confirmer : retirer le code"; setTimeout(function () { b.dataset.confirm = ""; b.textContent = "Retirer le code"; }, 4000); return; }
+      b.dataset.confirm = ""; b.textContent = "Retirer le code"; ls(KEY, null); toast("Code retiré"); render();
+    });
+    $("lk-now").addEventListener("click", show);
+    $("lk-bio").addEventListener("click", async function () {
+      var c = cfg(); if (!c) return;
+      if (c.cred) { c.cred = ""; ls(KEY, JSON.stringify(c)); toast("Empreinte retirée"); render(); return; }
+      try {
+        if (!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) { toast("Ce téléphone ne propose pas d'empreinte pour les applis web."); return; }
+        var cred = await navigator.credentials.create({ publicKey: {
+          challenge: rnd(32), rp: { name: "Dépenses" }, user: { id: rnd(16), name: "depenses", displayName: "Dépenses" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } });
+        c.cred = b64(cred.rawId); ls(KEY, JSON.stringify(c)); toast("Empreinte ajoutée"); render();
+      } catch (e) { toast("L'empreinte n'a pas pu être ajoutée."); }
+    });
+    return { init: function () { if (cfg() && can()) show(); else document.documentElement.classList.remove("locked"); }, renderState: renderState };
+  })();
+  function renderLock() { Lock.renderState(); }
+
+  // ---------- Import d'un relevé bancaire (CSV ou OFX) ----------
+  var Import = (function () {
+    var items = [], filt = "all";
+    var RULES = [
+      [/carrefour|leclerc|auchan|lidl|intermarch|super ?u\b|hyper ?u\b|monoprix|franprix|\bcasino\b|aldi|netto|grand frais|biocoop|picard|cora\b|spar\b|utile\b|match\b|naturalia|la vie claire/, "Courses"],
+      [/total ?access|relais total|total ?energies? ?(station|relais|access)|esso|shell|\bbp\b|avia|station|carbu|dyneff|elan\b|agip/, "Carburant"],
+      [/sncf|ouigo|tgv|ratp|tisseo|tcl\b|blablacar|uber(?! ?eats)|bolt|peage|autoroute|vinci|sanef|aprr|asf\b|parking|indigo|effia|navigo|flixbus|lime\b|tier\b/, "Transport"],
+      [/netflix|spotify|disney|deezer|prime video|amazon prime|canal\+?|apple\.com|itunes|google (play|one)|youtube|dazn|crunchyroll|icloud|playstation|xbox|adobe|microsoft|chatgpt|openai|anthropic|claude\.ai/, "Abonnements"],
+      [/free ?mobile|\bfree\b|orange|sfr\b|bouygues|sosh|red by|b&you|la poste mobile|prixtel|nrj mobile/, "Téléphone et internet"],
+      [/\bedf\b|engie|total ?energies|ekwateur|eni\b|mint energie|octopus|veolia|saur\b|suez|eau de|antargaz|butagaz|primagaz/, "Énergie"],
+      [/pharmac|docteur|\bdr\b|medecin|dentist|kine|osteo|opticien|laborat|cpam|mutuelle|hopital|clinique|doctolib/, "Santé"],
+      [/mc ?donald|mcdo|burger king|\bkfc\b|quick\b|subway|five guys|o'?tacos|domino|pizza hut|deliveroo|uber ?eats|just ?eat/, "Loisirs|Fast-food"],
+      [/restaurant|resto\b|brasserie|bistro|creperie|sushi|pizzeria|traiteur/, "Loisirs|Restaurants"],
+      [/boulang|patisser|cafe\b|starbucks|columbus|paul\b/, "Loisirs|Café"],
+      [/\bbar\b|pub\b|cave\b|nicolas\b|v and b|biere/, "Loisirs|Alcool"],
+      [/cinema|pathe|gaumont|ugc|fnac spectacle|ticketmaster|decathlon|intersport|go sport|basic fit|fitness|salle de sport|keep cool|musee|concert|bowling/, "Loisirs"],
+      [/zara|h ?& ?m\b|kiabi|primark|jules|celio|uniqlo|vinted|shein|zalando|bershka|pull ?& ?bear|galeries lafayette|chaussure/, "Vêtements"],
+      [/coiff|barbier|barber/, "Coiffeur"],
+      [/loyer|foncia|nexity|citya|orpi|century 21|\bopac\b|habitat|bailleur|syndic/, "Logement"],
+      [/\baxa\b|maif|macif|matmut|allianz|groupama|\bgmf\b|direct assurance|maaf|mma\b|generali|april\b|leocare|lovys|luko|assurance/, "Assurances"],
+      [/dgfip|impot|tresor public|finances publiques|amende|antai/, "Impôts"],
+      [/retrait|\bdab\b|\bgab\b/, "Espèces"],
+      [/leroy merlin|castorama|brico|mr ?bricolage|point s|norauto|feu vert|speedy|midas|garage|controle technique|autobacs|ikea|but\b|conforama/, "Entretien et bricolage"],
+      [/booking|airbnb|easyjet|ryanair|air france|transavia|volotea|vueling|hotel|ibis|expedia|lastminute/, "Vacances"],
+      [/credit|cofidis|cetelem|sofinco|oney|floa|younited|franfinance|pret\b|echeance pret/, "Crédits"],
+      [/don\b|unicef|croix rouge|restos du coeur|msf|secours/, "Dons"],
+      [/livret|ldds|lep\b|\bpel\b|\bcel\b|epargne/, "Épargne"],
+      [/bourse|trade republic|boursorama bourse|degiro|binance|coinbase|kraken|bitpanda|assurance ?vie|linxea|yomoni/, "Placements"]
+    ];
+    function norm(s) { return lower(s).replace(/[^a-z0-9&'+ ]+/g, " ").replace(/\s+/g, " ").trim(); }
+    function clean(raw) {
+      var s = String(raw || "").replace(/\s+/g, " ").trim();
+      s = s.replace(/\bcb\s*\*\s*\d+/gi, " ").replace(/\b(paiement|achat|facture|pmt|carte|cb|card)\s*(par\s*)?(carte|cb)?\b\s*[*:]?\s*/gi, " ")
+        .replace(/\b(prlv|prelevement|prélèvement)\s*(sepa)?\b/gi, " ")
+        .replace(/\bvir(ement)?\s*(sepa|inst(antane)?|instantané)?\s*(recu|reçu|emis|émis|permanent)?\b\s*(\/de|de|vers)?\s*:?/gi, " ")
+        .replace(/\bx\d{4}\b/gi, " ").replace(/\*\d+/g, " ").replace(/\b\d{2}[\/.]\d{2}([\/.]\d{2,4})?\b/g, " ")
+        .replace(/\b\d{5,}\b/g, " ").replace(/\b(ref|mandat|ics|id|motif|frm|rum)\s*[:.]?\s*\S+/gi, " ")
+        .replace(/[\/;|]+/g, " ").replace(/\s+/g, " ").trim();
+      if (!s) s = String(raw || "").trim();
+      s = s.toLowerCase().replace(/(^|[\s'-])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
+      return s.slice(0, 70);
+    }
+    function key(lbl) { return norm(lbl).replace(/\d+/g, " ").split(" ").filter(function (w) { return w.length >= 3; }).slice(0, 2).join(" "); }
+    function learned() { return lsJson("depenses-import-regles") || {}; }
+    function guess(raw, cl) {
+      var k = key(cl), L = learned();
+      if (k && L[k]) return L[k];
+      var hit = null; rows.some(function (r) { if (r.libelle && key(r.libelle) && key(r.libelle) === k) { hit = r.categorie + (r.sous ? "|" + r.sous : ""); return true; } return false; });
+      if (hit) return hit;
+      var n = norm(raw);
+      if (/\b(carte|cb)\b/.test(n) && /totalenerg|total energ/.test(n)) return "Carburant";
+      for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(n)) return RULES[i][1];
+      return "Autre";
+    }
+    function guessSource(raw, cl) {
+      var n = norm(raw);
+      if (/chomage|pole emploi|france travail|\bare\b|assedic/.test(n)) return "Allocation chômage";
+      if (/\bcaf\b|allocations? familiales|\bapl\b|prime d'activite|prime activite/.test(n)) return "Allocation";
+      if (/salaire|paie|\bpaye\b|cesu|pajemploi|urssaf/.test(n)) return "Salaire";
+      if (/cpam|ameli|mutuelle|rembt|remboursement|avoir/.test(n)) return "Remboursement";
+      return cl;
+    }
+    function isTransfer(raw) { var n = norm(raw); return /\bvir.*\b(livret|ldds|lep|pel|cel|epargne|compte (joint|courant))\b|virement interne|vers (mon|ma) |de (mon|ma) /.test(n); }
+
+    // --- Lecture des formats ---
+    function parseNum(s) {
+      s = String(s == null ? "" : s).replace(/[€\s\u00a0\u202f]|eur/gi, "");
+      if (!s) return NaN;
+      var neg = /^\(.*\)$/.test(s) || /-$/.test(s); s = s.replace(/[()]/g, "").replace(/-$/, "");
+      var c = s.lastIndexOf(","), d = s.lastIndexOf(".");
+      if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      else if (c >= 0) s = s.replace(/,/g, ".");
+      else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+      var v = Number(s); return neg ? -Math.abs(v) : v;
+    }
+    function parseDate(s) {
+      s = String(s || "").trim(); var m;
+      if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return valid(+m[1], +m[2], +m[3]);
+      if ((m = s.match(/^(\d{4})(\d{2})(\d{2})/))) return valid(+m[1], +m[2], +m[3]);
+      if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))) { var y = +m[3]; if (y < 100) y += 2000; return valid(y, +m[2], +m[1]); }
+      return "";
+    }
+    function valid(y, mo, d) { if (y < 1990 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return ""; return y + "-" + pad(mo) + "-" + pad(d); }
+    function splitCSV(text, delim) {
+      var out = [], row = [], cur = "", q = false;
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === delim) { row.push(cur); cur = ""; }
+        else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur); out.push(row); row = []; cur = ""; }
+        else cur += ch;
+      }
+      if (cur || row.length) { row.push(cur); out.push(row); }
+      return out.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+    }
+    function fromCSV(text) {
+      var head = text.split(/\r?\n/).slice(0, 30).join("\n"), best = ";", bc = -1;
+      [";", ",", "\t", "|"].forEach(function (d) { var n = head.split(d).length; if (n > bc) { bc = n; best = d; } });
+      var t = splitCSV(text, best), hi = -1, cols = {};
+      for (var i = 0; i < Math.min(40, t.length); i++) {
+        var h = t[i].map(norm);
+        if (h.some(function (c) { return /date|^jour$/.test(c); }) && h.some(function (c) { return /montant|amount|debit|credit|somme/.test(c); })) { hi = i; break; }
+      }
+      var out = [];
+      if (hi >= 0) {
+        var h2 = t[hi].map(norm);
+        var find = function (re, not) { for (var j = 0; j < h2.length; j++) if (re.test(h2[j]) && !(not && not.test(h2[j]))) return j; return -1; };
+        cols.date = find(/date ?op|date de l'?op|date d op|operation|started|completed|comptab|^date$/, /valeur|value/); if (cols.date < 0) cols.date = find(/date/, /valeur|value/); if (cols.date < 0) cols.date = find(/date/);
+        cols.amt = find(/^(montant|amount|somme)/, /solde|balance|devise/);
+        cols.deb = find(/debit/); cols.cre = find(/credit/);
+        cols.state = find(/^(state|etat|statut)$/);
+        cols.lab = [];
+        h2.forEach(function (c, j) { if (/libell|label|description|payee|beneficiaire|intitul|nature|detail|wording|objet|^nom|merchant|reference|counterparty|tiers/.test(c) && !/categ|compte|account|iban|date|montant/.test(c)) cols.lab.push(j); });
+        for (var r = hi + 1; r < t.length; r++) {
+          var row = t[r], d = parseDate(row[cols.date]);
+          if (!d) continue;
+          if (cols.state >= 0 && /revert|declin|fail|annul|pending|en attente/i.test(row[cols.state] || "")) continue;
+          var m = NaN;
+          if (cols.amt >= 0 && String(row[cols.amt] || "").trim()) m = parseNum(row[cols.amt]);
+          else {
+            var db2 = cols.deb >= 0 ? parseNum(row[cols.deb]) : NaN, cr = cols.cre >= 0 ? parseNum(row[cols.cre]) : NaN;
+            if (isFinite(db2) && db2 !== 0) m = -Math.abs(db2); else if (isFinite(cr) && cr !== 0) m = Math.abs(cr);
+          }
+          if (!isFinite(m) || m === 0) continue;
+          var lab = cols.lab.map(function (j) { return String(row[j] || "").trim(); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).join(" ");
+          out.push({ date: d, montant: Math.round(m * 100) / 100, raw: lab || "Opération" });
+        }
+        return out;
+      }
+      // Sans en-tête : on repère les colonnes au contenu.
+      var nCol = Math.max.apply(null, t.map(function (r) { return r.length; })), score = [];
+      for (var c = 0; c < nCol; c++) {
+        var sd = 0, sn = 0, len = 0;
+        t.forEach(function (r) { var v = String(r[c] || "").trim(); if (parseDate(v)) sd++; if (/^[-+]?[\d\s.,]+[.,]\d{2}$/.test(v)) sn++; len += v.length; });
+        score.push({ c: c, sd: sd, sn: sn, len: len });
+      }
+      var dc = score.slice().sort(function (a, b) { return b.sd - a.sd; })[0], ac = score.filter(function (s) { return s.c !== dc.c; }).sort(function (a, b) { return b.sn - a.sn; })[0];
+      var lc = score.filter(function (s) { return s.c !== dc.c && s.c !== ac.c; }).sort(function (a, b) { return b.len - a.len; })[0];
+      if (!dc || !ac || dc.sd < 1 || ac.sn < 1) return out;
+      t.forEach(function (r) { var d = parseDate(r[dc.c]), m = parseNum(r[ac.c]); if (d && isFinite(m) && m !== 0) out.push({ date: d, montant: Math.round(m * 100) / 100, raw: lc ? String(r[lc.c] || "").trim() || "Opération" : "Opération" }); });
+      return out;
+    }
+    function fromOFX(text) {
+      var out = [], re = /<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>)/gi, m;
+      function tag(b, n) { var x = b.match(new RegExp("<" + n + ">([^<\\r\\n]*)", "i")); return x ? x[1].trim() : ""; }
+      while ((m = re.exec(text))) {
+        var b = m[1], d = parseDate(tag(b, "DTPOSTED")), v = parseNum(tag(b, "TRNAMT"));
+        if (!d || !isFinite(v) || v === 0) continue;
+        var lab = [tag(b, "NAME"), tag(b, "MEMO")].filter(function (x, k, a) { return x && a.indexOf(x) === k; }).join(" ");
+        out.push({ date: d, montant: Math.round(v * 100) / 100, raw: lab.replace(/&amp;/g, "&") || "Opération" });
+      }
+      return out;
+    }
+    function decode(buf) {
+      try { return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^\ufeff/, ""); }
+      catch (e) { return new TextDecoder("windows-1252").decode(buf); }
+    }
+
+    // --- Préparation : doublons, charges fixes, catégories ---
+    function prepare(list) {
+      var used = {};
+      return list.map(function (t, i) {
+        var cl = clean(t.raw), it = { i: i, date: t.date, montant: t.montant, raw: t.raw, lib: cl, on: true, why: "" };
+        var abs = Math.abs(t.montant), k = t.date.slice(0, 7);
+        if (isTransfer(t.raw)) { it.type = "vir"; }
+        else if (t.montant < 0) { it.type = "dep"; var g = guess(t.raw, cl).split("|"); it.cat = g[0]; it.sous = g[1] || ""; }
+        else { it.type = "rev"; it.src = guessSource(t.raw, cl); }
+        function near(d, n) { return Math.abs(daysBetween(d, t.date)) <= n; }
+        if (it.type === "dep") {
+          var dup = rows.filter(function (r) { return !used["d" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 4); })[0];
+          if (dup) { used["d" + dup.id] = 1; it.on = false; it.why = "Déjà notée le " + dayName(dup.date, { day: "numeric", month: "short" }); }
+          else {
+            var fx = fixesFor(k).filter(function (f) { return !used["f" + f.id + k] && Math.abs(f.montant - abs) < 0.005; })[0];
+            if (fx) { used["f" + fx.id + k] = 1; it.on = false; it.why = "Charge fixe « " + fx.libelle + " »"; }
+          }
+        } else if (it.type === "rev") {
+          var dr = revs.filter(function (r) { return !used["r" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 6); })[0];
+          if (dr) { used["r" + dr.id] = 1; it.on = false; it.why = "Revenu déjà noté"; }
+        } else {
+          var dv = virs.filter(function (v) { return !used["v" + v.id] && Math.abs(v.montant - t.montant) < 0.005 && near(v.date, 4); })[0];
+          if (dv) { used["v" + dv.id] = 1; it.on = false; it.why = "Virement déjà noté"; }
+        }
+        return it;
+      });
+    }
+
+    // --- Affichage ---
+    function summary() {
+      var on = items.filter(function (x) { return x.on; }), dates = items.map(function (x) { return x.date; }).sort();
+      $("imp-sum").textContent = items.length + " opérations du " + dayName(dates[0], { day: "numeric", month: "short", year: "numeric" }) + " au " + dayName(dates[dates.length - 1], { day: "numeric", month: "short", year: "numeric" }) +
+        " · " + on.length + " à importer · " + (items.length - on.length) + " écartées (déjà notées, charges fixes ou décochées). Vérifie les catégories avant d'importer.";
+      $("imp-go").textContent = on.length ? "Importer " + on.length + " opération" + (on.length > 1 ? "s" : "") : "Rien à importer";
+      $("imp-go").disabled = !on.length;
+    }
+    function catSelect(it) {
+      var s = el("select"); s.setAttribute("aria-label", "Catégorie");
+      var cats = CATS.slice(); if (cats.indexOf(it.cat) < 0) cats.push(it.cat);
+      cats.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c; s.append(o); });
+      s.value = it.cat; s.addEventListener("change", function () { it.cat = s.value; it.sous = ""; });
+      return s;
+    }
+    function draw() {
+      var box = $("imp-list"); box.textContent = "";
+      var shown = items.filter(function (x) { return filt === "all" || (filt === "on" ? x.on : !x.on); });
+      if (!shown.length) { box.append(el("p", "note", "Aucune opération ici.")); box.firstChild.style.padding = "12px 0"; }
+      shown.slice(0, 500).forEach(function (it) {
+        var r = el("div", "imr" + (it.on ? "" : " off")), cb = el("input"); cb.type = "checkbox"; cb.checked = it.on; cb.setAttribute("aria-label", "Importer " + it.lib);
+        cb.addEventListener("change", function () { it.on = cb.checked; r.classList.toggle("off", !it.on); summary(); });
+        var meta = el("span", "meta"); meta.append(dayName(it.date, { weekday: "short", day: "numeric", month: "short" }));
+        if (it.raw && lower(it.raw) !== lower(it.lib)) meta.append(" · " + it.raw.slice(0, 60));
+        if (it.why) meta.append(el("span", "tag dup", it.why));
+        var ctl = el("div", "ctl"), ty = el("select"); ty.setAttribute("aria-label", "Type");
+        [["dep", "Dépense"], ["rev", "Revenu"], ["vir", "Virement entre comptes"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; ty.append(op); });
+        ty.value = it.type;
+        ty.addEventListener("change", function () {
+          it.type = ty.value;
+          if (it.type === "dep" && !it.cat) { var g = guess(it.raw, it.lib).split("|"); it.cat = g[0]; it.sous = g[1] || ""; }
+          if (it.type === "rev" && !it.src) it.src = guessSource(it.raw, it.lib);
+          draw();
+        });
+        ctl.append(ty);
+        if (it.type === "dep") ctl.append(catSelect(it));
+        else if (it.type === "rev") { var src = el("input"); src.value = it.src; src.setAttribute("aria-label", "Source du revenu"); src.addEventListener("input", function () { it.src = src.value; }); ctl.append(src); }
+        else ctl.style.gridTemplateColumns = "minmax(0, 1fr)";
+        r.append(cb, el("span", "lib", it.lib), el("span", "amt" + (it.montant > 0 ? " plus" : ""), (it.montant > 0 ? "+" : "−") + eur.format(Math.abs(it.montant))), meta, ctl);
+        box.append(r);
+      });
+      if (shown.length > 500) box.append(el("p", "note", "Seules les 500 premières sont affichées ; toutes celles cochées seront importées."));
+      summary();
+    }
+    function close() { $("imp").hidden = true; document.body.style.overflow = ""; items = []; }
+    async function commit() {
+      var on = items.filter(function (x) { return x.on; }), deps = [], rvs = [], vs = [], L = learned();
+      on.forEach(function (it) {
+        if (it.type === "dep") { deps.push({ date: it.date, montant: Math.abs(it.montant), categorie: it.cat || "Autre", sous_categorie: it.sous || "", libelle: it.lib, imprevu: IMP_CATS.indexOf(it.cat) >= 0, import: true }); var k = key(it.lib); if (k) L[k] = it.cat + (it.sous ? "|" + it.sous : ""); }
+        else if (it.type === "rev") rvs.push({ date: it.date, mois: it.date.slice(0, 7), montant: Math.abs(it.montant), source: (it.src || it.lib).trim() || "Revenu", libelle: it.lib, import: true });
+        else vs.push({ date: it.date, montant: it.montant, libelle: it.lib });
+      });
+      try {
+        if (deps.length) await db.collection("depenses").addMany(deps);
+        if (rvs.length) await db.collection("revenus").addMany(rvs);
+        if (vs.length) await db.collection("virements").addMany(vs);
+        var keys = Object.keys(L); if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(function (k) { delete L[k]; });
+        ls("depenses-import-regles", JSON.stringify(L));
+        var last = on.map(function (x) { return x.date; }).sort().pop();
+        close(); if (last) month = last.slice(0, 7);
+        $("imp-msg").className = "ok-msg"; $("imp-msg").textContent = deps.length + " dépenses, " + rvs.length + " revenus et " + vs.length + " virements ajoutés.";
+        toast("Relevé importé : " + on.length + " opérations"); render();
+      } catch (e) { toast(writeError(e)); }
+    }
+    $("imp-btn").addEventListener("click", function () { $("imp-file").click(); });
+    $("imp-file").addEventListener("change", function () {
+      var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+      $("imp-msg").className = "msg"; $("imp-msg").textContent = "";
+      if (f.size > 5 * 1024 * 1024) { $("imp-msg").textContent = "Ce fichier est trop gros (plus de 5 Mo). Exporte une période plus courte."; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var text = decode(rd.result), list = /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text);
+        if (!list.length) { $("imp-msg").textContent = "Aucune opération reconnue dans ce fichier. Il faut un export CSV ou OFX des opérations (pas un relevé PDF)."; return; }
+        items = prepare(list.slice(0, 3000).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }));
+        filt = "all"; document.querySelectorAll("#imp .impfilt .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.f === "all" ? "true" : "false"); });
+        draw(); $("imp").hidden = false; document.body.style.overflow = "hidden"; $("imp-list").scrollTop = 0;
+      };
+      rd.onerror = function () { $("imp-msg").textContent = "Impossible de lire ce fichier."; };
+      rd.readAsArrayBuffer(f);
+    });
+    document.querySelectorAll("#imp .impfilt .chip").forEach(function (b) {
+      b.addEventListener("click", function () { filt = b.dataset.f; document.querySelectorAll("#imp .impfilt .chip").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); draw(); });
+    });
+    $("imp-go").addEventListener("click", commit);
+    $("imp-cancel").addEventListener("click", close);
+    $("imp").addEventListener("click", function (ev) { if (ev.target === $("imp")) close(); });
+    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean };
+  })();
+
   // ---------- Chargement des données ----------
   db.collection("depenses").onSnapshot(function (snap) {
     rows = [];
     snap.docs.forEach(function (d) {
       var x = d.data() || {}, m = Number(x.montant);
       if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(x.date) || !isFinite(m)) return;
-      rows.push({ id: d.id, date: x.date.slice(0, 10), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), libelle: String(x.libelle || ""), imprevu: x.imprevu === true, photo: x.photo === true });
+      var r = { id: d.id, date: x.date.slice(0, 10), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), libelle: String(x.libelle || ""), imprevu: x.imprevu === true, photo: x.photo === true };
+      if (typeof x.devise === "string" && /^[A-Z]{3}$/.test(x.devise) && isFinite(Number(x.montant_devise))) { r.devise = x.devise; r.montant_devise = Number(x.montant_devise); r.taux = Number(x.taux) || 0; }
+      rows.push(r);
     });
     if (state === "ready") render();
   });
@@ -1939,7 +3164,8 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {}, m = Number(x.montant);
       if (typeof x.debut !== "string" || !/^\d{4}-\d{2}$/.test(x.debut) || !isFinite(m)) return;
-      fixes.push({ id: d.id, libelle: String(x.libelle || ""), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), debut: x.debut, fin: typeof x.fin === "string" && /^\d{4}-\d{2}$/.test(x.fin) ? x.fin : "" });
+      var fq = [1, 3, 12, 24].indexOf(Number(x.freq)) >= 0 ? Number(x.freq) : 1, jo = Math.round(Number(x.jour));
+      fixes.push({ id: d.id, libelle: String(x.libelle || ""), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), debut: x.debut, fin: typeof x.fin === "string" && /^\d{4}-\d{2}$/.test(x.fin) ? x.fin : "", freq: fq, jour: jo >= 1 && jo <= 31 ? jo : 0 });
     });
     if (state === "ready") render();
   });
@@ -1965,7 +3191,7 @@ var LocalDB = (function () {
   document.querySelectorAll('input[name="rmode"]').forEach(function (i) {
     i.addEventListener("change", async function () {
       revMode = i.value; render();
-      try { await db.collection("reglages").doc("options").set({ revenus: revMode }); } catch (e) {}
+      try { await db.collection("reglages").doc("options").set({ revenus: revMode, paie: paieJour }); } catch (e) {}
       toast(revMode === "recu" ? "Salaires comptés au mois où ils arrivent." : "Salaires comptés au mois travaillé.");
     });
   });
@@ -1974,16 +3200,45 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.date) && isFinite(m) && m !== 0) virs.push({ id: d.id, date: x.date.slice(0, 10), montant: m, libelle: String(x.libelle || "") }); });
     if (state === "ready") render();
   });
+  db.collection("plafonds").onSnapshot(function (snap) {
+    plafs = [];
+    snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.categorie === "string" && x.categorie.trim() && isFinite(m) && m > 0) plafs.push({ id: d.id, categorie: x.categorie.trim(), montant: m }); });
+    plafs.sort(function (a, b) { return a.categorie.localeCompare(b.categorie, "fr"); });
+    if (state === "ready") render();
+  });
+  db.collection("projets").onSnapshot(function (snap) {
+    projets = [];
+    snap.docs.forEach(function (d) {
+      var x = d.data() || {}, c = Number(x.cible);
+      if (typeof x.nom !== "string" || !x.nom.trim() || !(c > 0)) return;
+      projets.push({ id: d.id, nom: x.nom.trim(), cible: c, depart: Number(x.depart) > 0 ? Number(x.depart) : 0, echeance: typeof x.echeance === "string" && /^\d{4}-\d{2}$/.test(x.echeance) ? x.echeance : "", cree: typeof x.cree === "string" ? x.cree : "" });
+    });
+    projets.sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); });
+    if (state === "ready") render();
+  });
+  db.collection("avances").onSnapshot(function (snap) {
+    avances = [];
+    snap.docs.forEach(function (d) {
+      var x = d.data() || {}, m = Number(x.montant);
+      if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(x.date) || !(m > 0)) return;
+      var rb = Array.isArray(x.remb) ? x.remb.filter(function (r) { return r && typeof r.date === "string" && Number(r.montant) > 0; }).map(function (r) { return { date: r.date.slice(0, 10), montant: Number(r.montant) }; }) : [];
+      avances.push({ id: d.id, personne: String(x.personne || "Quelqu'un").trim(), sens: x.sens === "emprunt" ? "emprunt" : "pret", montant: m, date: x.date.slice(0, 10), libelle: String(x.libelle || ""), remb: rb });
+    });
+    if (state === "ready") render();
+  });
   db.collection("reglages").onSnapshot(function (snap) {
     snap.docs.forEach(function (d) { if (d.id === "lecons") { var y = d.data(); lus = y && typeof y === "object" ? y : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
-    snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}; revMode = x.revenus === "travaille" ? "travaille" : "recu"; } });
+    snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}, pj = Math.round(Number(x.paie)); revMode = x.revenus === "travaille" ? "travaille" : "recu"; paieJour = pj >= 1 && pj <= 31 ? pj : 0; } });
+    if (document.activeElement !== $("paie-jour")) $("paie-jour").value = paieJour || "";
     document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });
     snap.docs.forEach(function (d) { if (d.id === "objectifs") { var x = d.data() || {}; var nb = function (v, d) { v = Number(v); return isFinite(v) && v >= 0 ? v : d; }; objectifs = { b: nb(x.b, 50), e: nb(x.e, 30), s: nb(x.s, 20) }; } });
     if (state === "ready") render();
   });
   state = "ready";
   setTab(tab);
+  Lock.init();
+  Rappels.start();
 
   // Garde les données à l'abri du nettoyage automatique du navigateur, quand c'est possible.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

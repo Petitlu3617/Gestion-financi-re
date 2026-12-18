@@ -1,18 +1,20 @@
 # Dépenses
 
-Application web de suivi de budget, installable sur téléphone et ordinateur (PWA). Thème sombre, accent vert citron.
+Application web de suivi de budget, installable sur téléphone et ordinateur (PWA). Thème clair « Forêt » (fond gris-vert, accent vert sapin).
 
 ## Fonctionnalités
 
-- **Tableau de bord** : dépenses, revenus et restant du mois, flux du mois (d'où vient l'argent et où il part), répartition en anneau par groupe, conseils, petits plaisirs, vacances de l'année et graphique sur douze mois.
-- **Saisie** : dépenses (catégorie, sous-catégorie, libellé, imprévu), revenus rattachés au mois travaillé, charges fixes ajoutées automatiquement chaque mois.
-- **Budget** : budget type par poste (dépenses obligatoires, abonnements et dons, argent de vie, imprévus, vacances, épargne), comparaison prévu / réel du mois et objectif 50/30/20 réglable.
-- **Données** : sauvegarde et import JSON, export CSV pour Excel ou LibreOffice, remise à zéro.
+- **Tableau de bord** : reste à vivre jusqu'à la prochaine paie (et par jour), prélèvements à venir, plafonds du mois, objectifs d'épargne, flux du mois, répartition, conseils, petits plaisirs, vacances et graphique sur douze mois.
+- **Saisie** : dépenses (catégorie, sous-catégorie, photo du ticket, montant en devise étrangère converti en euros), revenus, charges fixes mensuelles, trimestrielles, annuelles ou tous les 2 ans avec jour de prélèvement et échéances courantes en un geste, avances entre proches et remboursements.
+- **Budget** : budget type par poste, revenus sur 6 mois (revenus irréguliers), objectif 50/30/20, plafonds par catégorie avec alertes à 80 % et 100 %, objectifs d'épargne avec date estimée, coût annuel des charges et abonnements.
+- **Données** : jour de paie, sauvegarde et import JSON (avec rappel et envoi vers Drive ou mail), import de relevés bancaires CSV ou OFX avec doublons repérés, export CSV, verrouillage par code et empreinte, remise à zéro.
+- **Leçons** : fiches de gestion, calcul des frais kilométriques au barème fiscal, poids des crédits.
+- **Rappels** : notification 2 jours avant un prélèvement (à l'ouverture de l'appli, et en arrière-plan quand Chrome le permet pour l'appli installée).
 - **PWA** : installation sur Android et iOS, fonctionne hors connexion après la première ouverture.
 
 ## Données et confidentialité
 
-Les données sont enregistrées uniquement dans le navigateur de l'appareil (`localStorage`). Il n'y a ni compte, ni serveur, ni synchronisation : rien n'est envoyé sur internet et rien n'est stocké dans ce dépôt. Pensez à télécharger une sauvegarde JSON régulièrement ; elle sert aussi à passer les données d'un appareil à l'autre.
+Les données sont enregistrées uniquement dans le navigateur de l'appareil (`localStorage`). Il n'y a ni compte, ni serveur, ni synchronisation : rien n'est envoyé sur internet et rien n'est stocké dans ce dépôt. Seule exception : pour une dépense en devise, l'appli demande le taux du jour de la BCE à api.frankfurter.dev (aucune donnée personnelle envoyée). Pensez à télécharger une sauvegarde JSON régulièrement ; elle sert aussi à passer les données d'un appareil à l'autre.
 
 ## Installation
 

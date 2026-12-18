@@ -320,6 +320,23 @@ button { cursor: pointer; }
 .planttxt { display: flex; flex-direction: column; gap: 4px; }
 .planttxt b { font-size: 1.15rem; font-weight: 700; }
 .plant .leaf { transform-box: fill-box; transition: transform .6s ease; }
+.helpbtn { flex: none; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; }
+.helpbtn svg { width: 22px; height: 22px; }
+.guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.guide li { line-height: 1.45; }
+.tour { position: fixed; inset: 0; z-index: 40; background: rgba(30,42,34,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.tourcard { width: 100%; max-width: 420px; background: var(--surface); border-radius: 24px; padding: 26px 22px 20px; display: flex; flex-direction: column; gap: 12px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.tourart { height: 130px; display: grid; place-items: center; }
+.tourart img { width: 96px; height: 96px; }
+.tourart svg { height: 120px; width: auto; }
+.tourart .ring { width: 104px; height: 104px; border-radius: 30px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.tourart .ring svg { width: 56px; height: 56px; }
+.tourcard h2 { font-size: 1.3rem; font-weight: 750; letter-spacing: -.02em; }
+.tourcard p { color: var(--muted); margin: 0; }
+.tourdots { display: flex; justify-content: center; gap: 6px; margin: 4px 0; }
+.tourdots i { width: 7px; height: 7px; border-radius: 99px; background: var(--line-2); transition: width .2s; }
+.tourdots i.on { width: 20px; background: var(--accent); }
+.tourbtns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 .btnlink { align-self: flex-start; display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 
 .tipbox { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 7px 10px; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(15,23,42,.2); max-width: 240px; }
@@ -449,6 +466,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 <div class="wrap">
   <div class="top">
     <div class="brand"><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true"><div><div class="eyebrow">Suivi de budget</div><h1>Linfa</h1></div></div>
+    <button type="button" class="helpbtn" id="help" aria-label="Mode d'emploi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.3h.01"/></svg></button>
   </div>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -837,10 +855,90 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <p class="note" style="text-align:center">Informations générales, pas des conseils financiers personnalisés.</p>
   </div>
 
+
+  <!-- ================= MODE D'EMPLOI ================= -->
+  <div data-panel="guide" class="wrap" style="padding:0;gap:12px" hidden>
+    <section class="card">
+      <h2>Mode d'emploi</h2>
+      <p class="note">Tout ce que Linfa sait faire, en quelques lignes. La flèche de chaque carte la replie.</p>
+      <button type="button" class="ghost small" id="g-tour" style="align-self:flex-start">Revoir la visite</button>
+    </section>
+    <section class="card guide">
+      <h2>Noter une dépense</h2>
+      <ul>
+        <li>Touche Ajouter, en bas à droite. Tape le montant, choisis une catégorie, puis Enregistrer.</li>
+        <li>Photographier le ticket remplit le montant, la date et le magasin à ta place : vérifie avant d'enregistrer.</li>
+        <li>Coche « Garder en favori » pour une dépense qui revient souvent. Elle s'affichera en haut de la fenêtre : un appui la remplit.</li>
+        <li>Appuie longtemps sur l'icône de Linfa, sur l'écran d'accueil : « Ajouter une dépense » ouvre directement la saisie.</li>
+        <li>Une dépense en devise étrangère est convertie avec le taux du jour.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Revenus et charges fixes</h2>
+      <ul>
+        <li>Dans Saisie, note tes revenus du mois. Si ton salaire arrive le mois suivant, choisis dans Données le mois où le compter.</li>
+        <li>Les charges fixes (loyer, assurances, abonnements) s'ajoutent toutes seules chaque mois, ou tous les 3, 12 ou 24 mois.</li>
+        <li>Les avances entre proches suivent l'argent prêté ou emprunté et ses remboursements.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Mon compte et tes comptes</h2>
+      <ul>
+        <li>Sur le Tableau, note le solde de ton compte au 1er du mois : Linfa calcule le solde attendu. Compare-le à ta banque pour repérer une opération oubliée.</li>
+        <li>Dans « Gérer mes comptes », ajoute une autre banque, une carte ou un livret. Tu choisis ensuite le compte à chaque saisie, et chacun a son solde.</li>
+        <li>Un virement entre deux de tes comptes se note une seule fois, dans « Virements entre tes comptes ».</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Le budget</h2>
+      <ul>
+        <li>Prévois un montant par poste : chaque mois, Linfa compare le réel au prévu.</li>
+        <li>La règle 50/30/20 répartit tes revenus entre besoins, envies et épargne. Tu peux changer les pourcentages.</li>
+        <li>Les plafonds par catégorie te préviennent à 80 % et à 100 %.</li>
+        <li>Les objectifs d'épargne se remplissent avec les dépenses de catégorie Épargne qui portent le nom du projet.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Ta pousse</h2>
+      <ul>
+        <li>Chaque mois terminé dans le vert (sorties sous les revenus, aucun plafond dépassé) la fait grandir d'un cran, jusqu'à l'arbre en fruits.</li>
+        <li>Un mois dans le rouge la fait reculer d'un cran. Pendant le mois, elle fane dès que tu dépasses.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Importer un relevé bancaire</h2>
+      <ul>
+        <li>Exporte tes opérations depuis ta banque (CSV ou OFX), puis choisis le fichier dans Données. Tu vérifies chaque ligne avant de l'ajouter, et Linfa retient tes catégories pour la fois suivante.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Sauvegardes</h2>
+      <ul>
+        <li>Tes données ne sont que sur ce téléphone. Télécharge une sauvegarde ou envoie-la sur ton Drive de temps en temps : elle sert aussi à passer sur un nouveau téléphone, avec « Importer un fichier JSON ».</li>
+        <li>Chaque jour, Linfa garde aussi une copie automatique sur l'appareil, pour réparer une erreur ou un import raté.</li>
+      </ul>
+    </section>
+    <section class="card guide">
+      <h2>Verrouillage et confidentialité</h2>
+      <ul>
+        <li>Protège l'appli par un code ou ton empreinte, dans Données.</li>
+        <li>Linfa n'a ni compte ni serveur : rien n'est envoyé sur internet, sauf la demande du taux de change pour une dépense en devise et le moteur de lecture des tickets.</li>
+      </ul>
+    </section>
+  </div>
+
   <div data-panel="data" class="wrap" style="padding:0;gap:16px" hidden>
     <section class="card">
       <h2>Langue</h2>
       <div class="seg" id="langs" data-notr></div>
+    </section>
+    <section class="card">
+      <h2>Aide</h2>
+      <p class="note">Le mode d'emploi explique chaque fonction ; la visite résume l'essentiel en cinq écrans.</p>
+      <div class="head" style="justify-content:flex-start">
+        <button type="button" class="primary" id="d-guide">Ouvrir le mode d'emploi</button>
+        <button type="button" class="ghost" id="d-tour">Revoir la visite</button>
+      </div>
     </section>
     <section class="card">
       <h2>Pays et monnaie</h2>
@@ -1009,6 +1107,18 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     </div>
     <button type="submit" class="primary">Commencer</button>
   </form>
+</div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-t">
+  <div class="tourcard">
+    <div class="tourart" id="tour-art" aria-hidden="true"></div>
+    <h2 id="tour-t"></h2>
+    <p id="tour-p"></p>
+    <div class="tourdots" id="tour-dots" aria-hidden="true"></div>
+    <div class="tourbtns">
+      <button type="button" class="ghost" id="tour-skip">Passer</button>
+      <button type="button" class="primary" id="tour-next">Suivant</button>
+    </div>
+  </div>
 </div>
 <div class="lock" id="lock" hidden role="dialog" aria-label="Appli verrouillée">
   <img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true">
@@ -1248,7 +1358,7 @@ var LocalDB = (function () {
     try { sessionStorage.setItem("depenses-tab", t); } catch (e) {}
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
-    $("monthbar").hidden = t === "data" || t === "lecons";
+    $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide";
     window.scrollTo(0, 0);
     render();
   }
@@ -3496,6 +3606,7 @@ var LocalDB = (function () {
     REGION = { pays: p2, devise: c2 };
     if (p2 !== PAYS || c2 !== CUR) { location.reload(); return; }
     $("rgsheet").hidden = true; document.body.style.overflow = "";
+    if (typeof maybeTour === "function") setTimeout(maybeTour, 200);
   });
   // Placeholder international pour les virements
   if (INTL_ON) $("v-lib").placeholder = "ex. Vers mon compte épargne";
@@ -3785,6 +3896,46 @@ var LocalDB = (function () {
     }).catch(function () { $("snap-det").hidden = true; });
   }
 
+
+  // ---------- Mode d'emploi et visite de bienvenue ----------
+  $("help").addEventListener("click", function () { setTab(tab === "guide" ? "dash" : "guide"); });
+  $("d-guide").addEventListener("click", function () { setTab("guide"); });
+  var ICO = {
+    add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>'
+  };
+  var TOUR = [
+    { a: "logo", t: "Bienvenue dans Linfa", p: "Linfa t'aide à savoir où part ton argent, mois après mois. Tout reste sur ton téléphone : pas de compte, pas de serveur." },
+    { a: "add", t: "Une dépense en trois touches", p: "Le bouton Ajouter, en bas à droite : le montant, une catégorie, et c'est enregistré. Garde tes dépenses habituelles en favori pour les redonner en un geste." },
+    { a: "list", t: "Revenus et charges fixes", p: "Dans Saisie, ajoute ton salaire et tes charges fixes (loyer, abonnements…). Elles reviennent toutes seules chaque mois." },
+    { a: "plant", t: "Fais grandir ta pousse", p: "Chaque mois terminé dans le vert la fait grandir. Le Budget t'aide à fixer des plafonds et des objectifs d'épargne." },
+    { a: "save", t: "Pense à tes sauvegardes", p: "Linfa garde une copie chaque jour sur l'appareil. Envoie aussi une sauvegarde sur ton Drive de temps en temps. Le bouton ? en haut ouvre le mode d'emploi." }
+  ];
+  var tourI = 0;
+  function tourShow() {
+    var s = TOUR[tourI], art = $("tour-art"); art.textContent = "";
+    if (s.a === "logo") { var im = el("img"); im.src = "icons/icon-192.png"; im.alt = ""; art.append(im); }
+    else if (s.a === "plant") art.append(plantSvg(4, false));
+    else { var r = el("span", "ring"); r.innerHTML = ICO[s.a]; art.append(r); }
+    $("tour-t").textContent = T(s.t); $("tour-p").textContent = T(s.p);
+    var d = $("tour-dots"); d.textContent = ""; TOUR.forEach(function (x, i) { d.append(el("i", i === tourI ? "on" : "")); });
+    $("tour-next").textContent = T(tourI === TOUR.length - 1 ? "C'est parti" : "Suivant");
+    $("tour-skip").hidden = tourI === TOUR.length - 1;
+  }
+  function tourOpen() { tourI = 0; tourShow(); $("tour").hidden = false; document.body.style.overflow = "hidden"; setTimeout(function () { $("tour-next").focus(); }, 60); }
+  function tourClose() { $("tour").hidden = true; document.body.style.overflow = ""; ls("depenses-visite-vue", "1"); }
+  $("tour-next").addEventListener("click", function () { if (tourI < TOUR.length - 1) { tourI++; tourShow(); } else tourClose(); });
+  $("tour-skip").addEventListener("click", tourClose);
+  $("g-tour").addEventListener("click", tourOpen);
+  $("d-tour").addEventListener("click", tourOpen);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("tour").hidden) tourClose(); });
+  // Première ouverture : après le choix du pays et le déverrouillage, sauf si on arrive par le raccourci.
+  function maybeTour() {
+    if (ls("depenses-visite-vue") || wantQa) return;
+    if (!$("lock").hidden || !$("rgsheet").hidden || !$("qa").hidden || !$("tour").hidden) return;
+    tourOpen();
+  }
   // ---------- Chargement des données ----------
   db.collection("depenses").onSnapshot(function (snap) {
     rows = [];
@@ -3894,7 +4045,7 @@ var LocalDB = (function () {
     if (!NOTR) trTree(document.body);
     document.documentElement.classList.remove("i18n-wait");
     Lock.init(); Rappels.start(); Region.start();
-    onUnlock = maybeQa; maybeQa();
+    onUnlock = function () { maybeQa(); maybeTour(); }; maybeQa(); maybeTour();
     setTimeout(function () { Snaps.daily().catch(function () {}); }, 1500);
   }
   loadLang(LANG).catch(function () { DICT = {}; }).then(boot);

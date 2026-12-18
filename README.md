@@ -18,6 +18,7 @@ Linfa (« sève » en italien) est une application web de suivi de budget, insta
 - **Favoris** : dans l'ajout rapide, « Garder en favori » enregistre une dépense habituelle (plein, boulangerie, coiffeur…) qu'on redonne ensuite en un geste.
 - **Raccourci** : un appui long sur l'icône de l'appli installée propose « Ajouter une dépense » (`?ajout=1`).
 - **Ta pousse** : une plante sur le Tableau grandit à chaque mois terminé dans le vert (sorties sous les revenus, plafonds respectés) et recule d'un cran après un mois dans le rouge.
+- **Aide** : bouton ? en haut pour le mode d'emploi (une carte par fonction), et visite de bienvenue en cinq écrans à la première ouverture (« Revoir la visite » dans Données ou dans le mode d'emploi).
 - **Copies automatiques** : une copie par jour sur l'appareil (IndexedDB, 7 jours gardés, plus une copie avant chaque import ou restauration), restaurable depuis Données.
 
 ## Données et confidentialité

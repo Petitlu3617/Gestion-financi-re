@@ -337,6 +337,22 @@ button { cursor: pointer; }
 .tourdots i { width: 7px; height: 7px; border-radius: 99px; background: var(--line-2); transition: width .2s; }
 .tourdots i.on { width: 20px; background: var(--accent); }
 .tourbtns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.dlt { display: inline-block; font-weight: 700; font-size: 0.78rem; padding: 0 6px; border-radius: 99px; background: var(--line); color: var(--muted); white-space: nowrap; }
+.dlt.up { background: var(--pos-soft); color: var(--pos); }
+.dlt.down { background: var(--warn-soft); color: var(--warn); }
+.bl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi .vs { margin-top: 4px; font-size: 0.74rem; color: var(--muted); }
+.evo { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.evo:last-child { border-bottom: 0; }
+.evh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.evl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.evb { height: 10px; border-radius: 5px; background: var(--bg); overflow: hidden; }
+.evb i { display: block; height: 100%; border-radius: 5px; }
+.evv { font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
+.finalp { margin: 4px 0 0; font-weight: 600; }
+.pf .name.wi { display: flex; align-items: center; gap: 8px; }
+#bl-final { display: flex; flex-direction: column; gap: 6px; }
+#bl-final .note { margin: 0; }
 .btnlink { align-self: flex-start; display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 
 .tipbox { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 7px 10px; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(15,23,42,.2); max-width: 240px; }
@@ -561,6 +577,15 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
     </section>
 
+    <section class="card" id="bilancta" hidden>
+      <h2 id="bilancta-t"></h2>
+      <p class="note" id="bilancta-p"></p>
+      <div class="head" style="justify-content:flex-start">
+        <button type="button" class="primary" id="bilancta-go">Ouvrir le bilan</button>
+        <button type="button" class="ghost" id="bilancta-x">Plus tard</button>
+      </div>
+    </section>
+
     <section class="card" id="bkwarn" hidden>
       <h2>Pense à ta sauvegarde</h2>
       <p class="note" id="bkwarn-txt"></p>
@@ -732,6 +757,12 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Ton budget type, le même chaque mois. Les montants réels du mois affiché sont comparés au prévu.</p>
     </section>
 
+    <section class="card">
+      <h2>Bilan de l'année</h2>
+      <p class="note">Les chiffres de l'année comparés à la précédente, tes objectifs annuels et ton objectif final.</p>
+      <button type="button" class="primary" id="b-bilan" style="align-self:flex-start">Ouvrir le bilan</button>
+    </section>
+
     <section class="card" id="irrsec" hidden>
       <h2>Tes revenus sur 6 mois</h2>
       <div class="irrbars" id="irrbars"></div>
@@ -855,6 +886,74 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <p class="note" style="text-align:center">Informations générales, pas des conseils financiers personnalisés.</p>
   </div>
 
+
+  <!-- ================= BILAN DE L'ANNÉE ================= -->
+  <div data-panel="bilan" class="wrap" style="padding:0;gap:16px" hidden>
+    <section class="card">
+      <h2 id="bl-title">Bilan de l'année</h2>
+      <div class="chips" id="bl-years" role="group" aria-label="Année"></div>
+      <p class="note" id="bl-note"></p>
+      <div class="kpis bl-kpis" id="bl-kpis"></div>
+      <p class="facts" id="bl-facts"></p>
+    </section>
+
+    <section class="card">
+      <h2>Année après année</h2>
+      <p class="note">Moyennes par mois : elles restent comparables même quand les revenus changent d'une année à l'autre.</p>
+      <div id="bl-evo"></div>
+    </section>
+
+    <section class="card">
+      <h2>Où est parti l'argent</h2>
+      <p class="note" id="bl-catnote"></p>
+      <div class="minis" id="bl-cats"></div>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2 id="bl-obj-t">Objectifs de l'année</h2><button type="button" class="primary" id="oa-open">Ajouter</button></div>
+      <p class="note">Ils repartent de zéro chaque 1er janvier. Tes charges fixes, elles, continuent d'une année à l'autre.</p>
+      <form class="form" id="oa-form" hidden novalidate>
+        <label class="wide">Objectif<select id="oa-type">
+          <option value="epa">Mettre de côté un montant sur l'année</option>
+          <option value="taux">Atteindre un taux d'épargne</option>
+          <option value="cat">Ne pas dépasser un montant dans une catégorie</option>
+          <option value="vert">Terminer des mois dans le vert</option>
+        </select></label>
+        <label id="oa-cat-l" hidden>Catégorie<input type="text" id="oa-cat" list="catlist" placeholder="Vacances" autocomplete="off"></label>
+        <label><span id="oa-lab">Montant sur l'année (€)</span><input type="text" id="oa-cible" inputmode="decimal" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit" class="primary">Enregistrer</button>
+          <button type="button" class="ghost" id="oa-cancel">Annuler</button>
+          <span class="msg" id="oa-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="minis" id="bl-objs" style="gap:14px"></div>
+      <button type="button" class="ghost small" id="oa-copy" hidden style="align-self:flex-start"></button>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2>Objectif final</h2><button type="button" class="ghost small" id="of-open">Modifier</button></div>
+      <p class="note">Ton grand objectif d'épargne, sur plusieurs années. Linfa additionne tout ce que tu mets de côté (catégories Épargne et Placements) et calcule le temps qu'il reste à ce rythme.</p>
+      <form class="form" id="of-form" hidden novalidate>
+        <label class="wide">Nom<input type="text" id="of-nom" placeholder="ex. Apport pour une maison" maxlength="60" autocomplete="off"></label>
+        <label>Montant visé (€)<input type="text" id="of-cible" inputmode="decimal" placeholder="20 000" autocomplete="off"></label>
+        <label>Déjà de côté aujourd'hui (€)<input type="text" id="of-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit" class="primary">Enregistrer</button>
+          <button type="button" class="ghost" id="of-cancel">Annuler</button>
+          <button type="button" class="ghost danger-btn" id="of-del" hidden>Supprimer</button>
+          <span class="msg" id="of-msg" role="status"></span>
+        </div>
+      </form>
+      <div id="bl-final"></div>
+    </section>
+
+    <section class="card" id="bl-frz-sec" hidden>
+      <h2>Bilan figé</h2>
+      <p class="note" id="bl-frz"></p>
+      <button type="button" class="ghost small" id="bl-refrz" style="align-self:flex-start">Recalculer avec les données actuelles</button>
+    </section>
+  </div>
 
   <!-- ================= MODE D'EMPLOI ================= -->
   <div data-panel="guide" class="wrap" style="padding:0;gap:12px" hidden>
@@ -1135,7 +1234,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 <script>
 /* ---------- Stockage local (même interface qu'une petite base de collections) ---------- */
 var LocalDB = (function () {
-  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements", "plafonds", "projets", "avances", "banques", "favoris"];
+  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements", "plafonds", "projets", "avances", "banques", "favoris", "objannee", "bilans"];
   var data = {};
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   COLS.forEach(function (c) { if (!data[c] || typeof data[c] !== "object") data[c] = {}; });
@@ -1340,6 +1439,7 @@ var LocalDB = (function () {
   function frDate(d) { return LANG === "fr" && d.slice(8) === "01" ? "1er " + monthName(d.slice(0, 7), { month: "long" }) : dayName(d, { day: "numeric", month: "long" }); }
 
   var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", virs = [], comptes = {}, state = "loading";
+  var objAn = [], bilans = {}, objFinal = null, blYear = null;
   var plafs = [], projets = [], avances = [], paieJour = 0, banques = [], favoris = [], selAcc = "main", qaAcc = "main", onUnlock = null;
   var openG = {}, openSub = {}, hlGroup = null, tab = "dash";
   var fxEditing = null, fxConfirm = null, fxTimer = null, rvEditing = null, rvConfirm = null, rvTimer = null, blEditing = null, blPoste = "obl";
@@ -1358,7 +1458,7 @@ var LocalDB = (function () {
     try { sessionStorage.setItem("depenses-tab", t); } catch (e) {}
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
-    $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide";
+    $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide" || t === "bilan";
     window.scrollTo(0, 0);
     render();
   }
@@ -2049,11 +2149,12 @@ var LocalDB = (function () {
     var mine = all.filter(function (r) { return !r.fixe; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.montant - a.montant; });
     var total = sum(all), mrevs = monthRevs(month), revTotal = sum(mrevs), rest = Math.round((revTotal - total) * 100) / 100;
     var fxMonth = fixesFor(month);
-    if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderRav(); renderEch(); renderPlafDash(); renderProjDash(); renderBkWarn(); }
+    if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderBilanCta(); renderRav(); renderEch(); renderPlafDash(); renderProjDash(); renderBkWarn(); }
     if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); renderAv(); }
     if (tab === "budget") { renderBudget(all, revTotal); renderIrr(); renderPlaf(); renderProj(); renderAnn(); }
     if (tab === "data") { renderData(); renderLock(); renderTheme(); Region.renderCard(); }
     if (tab === "lecons") { renderLecons(); renderIk(); }
+    if (tab === "bilan") renderBilan();
     Rappels.sync();
   }
 
@@ -3822,6 +3923,9 @@ var LocalDB = (function () {
     var f = $("plant-facts"); f.textContent = "";
     if (st.done) { var a = el("span"); a.append(el("strong", null, st.ok + " / " + st.done), " " + T("mois dans le vert")); f.append(a); }
     if (st.streak > 1) { var b = el("span"); b.append(el("strong", null, String(st.streak)), " " + T("mois de suite")); f.append(b); }
+    // Un cerne par année terminée et suivie au moins six mois.
+    var cernes = dataYears().filter(function (y) { return y < curYear() && statsFor(y).mois >= 6; }).length;
+    if (cernes) { var c = el("span"); c.append(el("strong", null, String(cernes)), " " + T(cernes > 1 ? "cernes, un par année suivie" : "cerne, pour une année suivie")); f.append(c); }
   }
 
   // ---------- Copies automatiques sur l'appareil ----------
@@ -3896,6 +4000,293 @@ var LocalDB = (function () {
     }).catch(function () { $("snap-det").hidden = true; });
   }
 
+
+  // ===================================================================
+  // ---------- Bilan de l'année, objectifs annuels et objectif final ----------
+  function curYear() { return nowMonth.slice(0, 4); }
+  function yearStats(y) {
+    var mois = 0, rev = 0, out = 0, epa = 0, cats = {}, vert = 0, clos = 0;
+    for (var m = 1; m <= 12; m++) {
+      var k = y + "-" + pad(m); if (k > nowMonth) break;
+      var r = sum(monthRevs(k)), rk = monthRows(k), o = sum(rk);
+      if (!(r > 0) && !(o > 0)) continue;
+      mois++; rev += r; out += o;
+      rk.forEach(function (x) { if (posteOf(x.categorie) === "epa") epa += x.montant; cats[x.categorie] = (cats[x.categorie] || 0) + x.montant; });
+      if (k < nowMonth) { var g = monthGreen(k); if (g !== null) { clos++; if (g) vert++; } }
+    }
+    var rd = function (v) { return Math.round(v * 100) / 100; };
+    Object.keys(cats).forEach(function (c) { cats[c] = rd(cats[c]); });
+    return { annee: String(y), mois: mois, rev: rd(rev), out: rd(out), epa: rd(epa), dep: rd(out - epa), cats: cats, vert: vert, clos: clos };
+  }
+  // Une année terminée utilise son bilan figé s'il existe.
+  function statsFor(y) { y = String(y); return y < curYear() && bilans[y] && bilans[y].stats ? bilans[y].stats : yearStats(y); }
+  function dataYears() {
+    var ys = {};
+    rows.forEach(function (r) { ys[r.date.slice(0, 4)] = 1; }); revs.forEach(function (r) { ys[revKey(r).slice(0, 4)] = 1; });
+    Object.keys(bilans).forEach(function (y) { ys[y] = 1; });
+    ys[curYear()] = 1;
+    if (Number(nowMonth.slice(5)) >= 11) ys[String(Number(curYear()) + 1)] = 1;
+    return Object.keys(ys).filter(function (y) { return y <= String(Number(curYear()) + 1); }).sort();
+  }
+  function avgM(v, st) { return st.mois ? v / st.mois : 0; }
+  function pctDelta(a, b) { return b > 0 ? Math.round((a - b) / b * 100) : null; }
+  function deltaTxt(d, upGood) {
+    if (d === null) return null;
+    var sp = el("span", "dlt " + (d === 0 ? "" : (d > 0) === upGood ? "up" : "down"), (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + " %");
+    return sp;
+  }
+  // Mois écoulés dans l'année (12 pour une année terminée).
+  function monthsDone(y) { return String(y) < curYear() ? 12 : String(y) > curYear() ? 0 : Number(nowMonth.slice(5)); }
+  function objLabel(o) {
+    if (o.type === "epa") return T("Mettre de côté {0}", eur0.format(o.cible));
+    if (o.type === "taux") return T("Taux d'épargne d'au moins {0} %", nf0(o.cible));
+    if (o.type === "cat") return T("{0} : pas plus de {1} sur l'année", tc(o.categorie), eur0.format(o.cible));
+    return T("{0} mois dans le vert", nf0(o.cible));
+  }
+  function objEval(o, st, y) {
+    var done = monthsDone(y), closed = String(y) < curYear(), reel, ok, ratio, txt, proj;
+    if (o.type === "epa") {
+      reel = st.epa; ok = reel >= o.cible; ratio = reel / o.cible; proj = done ? reel * 12 / done : 0;
+      txt = closed ? null : ok ? T("Objectif atteint") : done ? (proj >= o.cible ? T("En bonne voie : environ {0} à ce rythme", eur0.format(proj)) : T("En retard : environ {0} à ce rythme", eur0.format(proj))) : T("Commence le 1er janvier");
+      return { reel: eur0.format(reel), ok: ok, ratio: ratio, txt: txt, warn: !closed && done && proj < o.cible };
+    }
+    if (o.type === "taux") {
+      reel = st.rev > 0 ? st.epa / st.rev * 100 : 0; ok = reel >= o.cible; ratio = reel / o.cible;
+      txt = closed ? null : done ? (ok ? T("En bonne voie") : T("En dessous pour l'instant")) : T("Commence le 1er janvier");
+      return { reel: nf0(reel) + " %", ok: ok, ratio: ratio, txt: txt, warn: !closed && done && !ok };
+    }
+    if (o.type === "cat") {
+      var key = Object.keys(st.cats).filter(function (c) { return lower(c) === lower(o.categorie); })[0];
+      reel = key ? st.cats[key] : 0; ok = reel <= o.cible; ratio = reel / o.cible; proj = done ? reel * 12 / done : 0;
+      txt = closed ? null : done ? (reel > o.cible ? T("Dépassé de {0}", eur0.format(reel - o.cible)) : proj <= o.cible ? T("En bonne voie : environ {0} à ce rythme", eur0.format(proj)) : T("Attention : environ {0} à ce rythme", eur0.format(proj))) : T("Commence le 1er janvier");
+      return { reel: eur0.format(reel), ok: ok, ratio: ratio, txt: txt, warn: !closed && done && proj > o.cible, inverse: true };
+    }
+    reel = st.vert; ok = reel >= o.cible; ratio = reel / o.cible;
+    var left = closed ? 0 : 12 - st.clos - (String(y) > curYear() ? 0 : 0);
+    txt = closed ? null : ok ? T("Objectif atteint") : reel + left >= o.cible ? T("Encore possible : {0} mois restants", left) : T("Hors d'atteinte cette année");
+    return { reel: nf0(reel) + " / 12", ok: ok, ratio: ratio, txt: txt, warn: !closed && !ok && reel + left < o.cible };
+  }
+  async function freeze(y) {
+    var st = yearStats(y), objs = objAn.filter(function (o) { return o.annee === String(y); }).map(function (o) { var e = objEval(o, st, y); return { type: o.type, categorie: o.categorie, cible: o.cible, ok: e.ok, reel: e.reel }; });
+    try { await db.collection("bilans").doc(String(y)).set({ stats: st, objectifs: objs, fige: todayKey() }); } catch (e) {}
+  }
+
+  function renderBilanCta() {
+    var m = nowMonth.slice(5), y = curYear(), key, t, p;
+    if (m === "12") { key = "prep-" + (Number(y) + 1); t = T("Prépare l'année {0}", Number(y) + 1); p = T("Fais le point sur {0} et fixe tes objectifs pour {1} : ils démarreront le 1er janvier.", y, Number(y) + 1); }
+    else if (m === "01") { key = "bilan-" + (Number(y) - 1); t = T("Ton bilan {0} est prêt", Number(y) - 1); p = T("Ce que l'année a donné, catégorie par catégorie, comparé à l'année d'avant. Tes objectifs {0} repartent de zéro.", y); }
+    var has = rows.length + revs.length > 0, show = !!key && has && month === nowMonth && !ls("depenses-cta-" + key);
+    $("bilancta").hidden = !show; if (!show) return;
+    $("bilancta-t").textContent = t; $("bilancta-p").textContent = p;
+    $("bilancta-go").onclick = function () { blYear = m === "12" ? String(Number(y) + 1) : String(Number(y) - 1); ls("depenses-cta-" + key, "1"); setTab("bilan"); };
+    $("bilancta-x").onclick = function () { ls("depenses-cta-" + key, "1"); render(); };
+  }
+  $("b-bilan").addEventListener("click", function () { blYear = null; setTab("bilan"); });
+
+  function renderBilan() {
+    var years = dataYears();
+    if (!blYear || years.indexOf(blYear) < 0) blYear = curYear();
+    var y = blYear, prevY = String(Number(y) - 1), future = y > curYear(), closed = y < curYear();
+    // Fige automatiquement une année terminée la première fois qu'on l'ouvre.
+    if (closed && !bilans[y] && yearStats(y).mois) { freeze(y); }
+    var box = $("bl-years"); box.textContent = "";
+    years.forEach(function (yy) { var b = el("button", "chip", yy); b.type = "button"; b.setAttribute("aria-pressed", yy === y ? "true" : "false"); b.addEventListener("click", function () { blYear = yy; render(); }); box.append(b); });
+    $("bl-title").textContent = T("Bilan {0}", y);
+    var st = statsFor(y), pst = years.indexOf(prevY) >= 0 || bilans[prevY] ? statsFor(prevY) : null;
+    if (pst && !pst.mois) pst = null;
+    $("bl-note").textContent = future ? T("L'année {0} n'a pas commencé : fixe tes objectifs ci-dessous, ils démarreront le 1er janvier.", y)
+      : !st.mois ? T("Aucune donnée pour {0}.", y)
+      : y === curYear() ? T("Année en cours : {0} mois notés jusqu'ici.", st.mois) : T("{0} mois notés sur l'année.", st.mois);
+    // Chiffres clés
+    var kp = $("bl-kpis"); kp.textContent = ""; $("bl-facts").textContent = "";
+    if (st.mois) {
+      var taux = st.rev > 0 ? st.epa / st.rev * 100 : 0, ptaux = pst && pst.rev > 0 ? pst.epa / pst.rev * 100 : null;
+      [["Revenus par mois", avgM(st.rev, st), pst ? pctDelta(avgM(st.rev, st), avgM(pst.rev, pst)) : null, true, "var(--ink)"],
+       ["Dépenses par mois", avgM(st.dep, st), pst ? pctDelta(avgM(st.dep, st), avgM(pst.dep, pst)) : null, false, "var(--warn)"],
+       ["Épargne par mois", avgM(st.epa, st), pst ? pctDelta(avgM(st.epa, st), avgM(pst.epa, pst)) : null, true, "var(--pos)"],
+       ["Taux d'épargne", null, ptaux !== null ? Math.round(taux - ptaux) : null, true, "var(--accent)"]].forEach(function (k) {
+        var d = el("div", "kpi"), lab = el("div", "lab"), dot = el("i"); dot.style.background = k[4]; lab.append(dot, k[0]);
+        d.append(lab, el("div", "val", k[1] === null ? nf0(taux) + " %" : eur0.format(k[1])));
+        if (k[2] !== null && pst) { var sub = el("div", "vs"), dl = k[1] === null ? el("span", "dlt " + (k[2] === 0 ? "" : k[2] > 0 ? "up" : "down"), (k[2] > 0 ? "+" : k[2] < 0 ? "−" : "") + Math.abs(k[2]) + " " + T("pts")) : deltaTxt(k[2], k[3]); sub.append(dl, " " + T("vs {0}", prevY)); d.append(sub); }
+        kp.append(d);
+      });
+      var f = $("bl-facts");
+      var a = el("span"); a.append(el("strong", null, eur0.format(st.rev)), " " + T("de revenus")); f.append(a);
+      var b2 = el("span"); b2.append(el("strong", null, eur0.format(st.dep)), " " + T("de dépenses")); f.append(b2);
+      var c = el("span"); c.append(el("strong", null, eur0.format(st.epa)), " " + T("mis de côté")); f.append(c);
+      if (st.clos) { var v = el("span"); v.append(el("strong", null, st.vert + " / " + st.clos), " " + T("mois dans le vert")); f.append(v); }
+    }
+    renderEvo(years);
+    renderBlCats(y, st, prevY, pst);
+    renderObjAn(y, st);
+    renderFinal();
+    var frz = closed && bilans[y] && bilans[y].fige;
+    $("bl-frz-sec").hidden = !frz;
+    if (frz) $("bl-frz").textContent = T("Les chiffres de {0} ont été figés le {1} : si tu modifies une ancienne dépense, ce bilan ne bouge pas. Tu peux le recalculer si tu as corrigé des erreurs.", y, dayName(bilans[y].fige, { day: "numeric", month: "long", year: "numeric" }));
+  }
+  $("bl-refrz").addEventListener("click", async function () { await freeze(blYear); toast(T("Bilan {0} recalculé", blYear)); render(); });
+
+  function renderEvo(years) {
+    var box = $("bl-evo"); box.textContent = "";
+    var list = years.filter(function (y) { return y <= curYear(); }).map(function (y) { return statsFor(y); }).filter(function (s) { return s.mois; });
+    if (list.length < 2) { box.append(el("p", "note", list.length ? "La comparaison apparaîtra dès la deuxième année notée. Les années suivantes s'ajouteront ici, l'une sous l'autre." : "Rien à comparer pour l'instant.")); return; }
+    var max = Math.max.apply(null, list.map(function (s) { return Math.max(avgM(s.dep, s), avgM(s.epa, s)); })) || 1;
+    var lg = el("div", "legend"); lg.innerHTML = '<span><i style="background:var(--warn)"></i></span><span><i style="background:var(--pos)"></i></span>';
+    lg.children[0].append(T("Dépenses par mois")); lg.children[1].append(T("Épargne par mois")); box.append(lg);
+    list.forEach(function (s, i) {
+      var p = i ? list[i - 1] : null, row = el("div", "evo");
+      var head = el("div", "evh"), taux = s.rev > 0 ? s.epa / s.rev * 100 : 0;
+      head.append(el("b", null, s.annee + (s.annee === curYear() ? " " + T("(en cours)") : "")), el("span", "note", T("taux d'épargne {0} %", nf0(taux))));
+      row.append(head);
+      [["dep", "var(--warn)", false], ["epa", "var(--pos)", true]].forEach(function (k) {
+        var v = avgM(s[k[0]], s), line = el("div", "evl"), bar = el("span", "evb"), fill = el("i");
+        fill.style.width = Math.max(1, v / max * 100) + "%"; fill.style.background = k[1]; bar.append(fill);
+        var val = el("span", "evv", eur0.format(v));
+        line.append(bar, val);
+        if (p) { var d = deltaTxt(pctDelta(v, avgM(p[k[0]], p)), k[2]); if (d) line.append(d); }
+        row.append(line);
+      });
+      box.append(row);
+    });
+  }
+  function renderBlCats(y, st, prevY, pst) {
+    var box = $("bl-cats"); box.textContent = "";
+    if (!st.mois) { $("bl-catnote").textContent = ""; return; }
+    $("bl-catnote").textContent = pst ? T("Moyenne par mois en {0}, comparée à {1}.", y, prevY) : T("Moyenne par mois en {0}.", y);
+    var cats = Object.keys(st.cats).concat(pst ? Object.keys(pst.cats) : []).filter(function (c, i, a) { return a.indexOf(c) === i && posteOf(c) !== "epa"; });
+    var tot = Object.keys(st.cats).reduce(function (s2, c) { return posteOf(c) === "epa" ? s2 : s2 + st.cats[c]; }, 0) || 1;
+    cats.map(function (c) { return { c: c, v: avgM(st.cats[c] || 0, st), pv: pst ? avgM(pst.cats[c] || 0, pst) : null, share: (st.cats[c] || 0) / tot }; })
+      .sort(function (a, b) { return b.v - a.v; }).slice(0, 10).forEach(function (x) {
+        var row = el("div", "pf"), am = el("span", "amt", eur0.format(x.v)), t = el("div", "track"), f = el("i");
+        f.style.width = Math.min(100, x.share * 100) + "%"; f.style.background = groupOf(x.c).color; t.append(f);
+        var sub = el("div", "sub"); sub.append(el("span", null, T("{0} des dépenses", pct(x.share))));
+        if (x.pv !== null) { var d = x.pv > 0 ? deltaTxt(pctDelta(x.v, x.pv), false) : el("span", "dlt", T("nouveau")); var w = el("span"); w.append(d, " " + T("vs {0}", prevY)); sub.append(w); }
+        var nm = el("span", "name wi"); nm.append(icoEl(groupOf(x.c), true), el("span", null, tc(x.c)));
+        row.append(nm, am, t, sub); box.append(row);
+      });
+  }
+
+  var oaEditing = null;
+  function renderObjAn(y, st) {
+    $("bl-obj-t").textContent = T("Objectifs {0}", y);
+    var closed = y < curYear(), box = $("bl-objs"); box.textContent = "";
+    var list = objAn.filter(function (o) { return o.annee === y; });
+    var frozen = closed && bilans[y] && Array.isArray(bilans[y].objectifs) && bilans[y].objectifs.length ? bilans[y].objectifs : null;
+    $("oa-open").hidden = closed;
+    if (frozen && !list.length) list = frozen.map(function (o, i) { return Object.assign({ id: "f" + i, annee: y, frozen: true }, o); });
+    if (!list.length) box.append(el("p", "note", closed ? T("Aucun objectif n'avait été fixé pour {0}.", y) : "Aucun objectif pour cette année. Commence par un ou deux : un montant à mettre de côté et une catégorie à surveiller, par exemple."));
+    list.forEach(function (o) {
+      var e = objEval(o, st, y), row = el("div", "pf"), lvl = e.ok ? "ok" : e.warn || closed ? "ko" : "mid";
+      var am = el("span", "amt" + (lvl === "ok" ? "" : " lvl-" + lvl), e.reel);
+      var t = el("div", "track"), f = el("i", e.inverse ? (e.ratio > 1 ? "over" : e.ratio >= 0.8 ? "mid" : "good") : (e.ok ? "good" : e.warn ? "mid" : ""));
+      f.style.width = Math.min(100, Math.max(0, e.ratio) * 100) + "%"; t.append(f);
+      var sub = el("div", "sub");
+      sub.append(el("span", lvl === "ok" ? null : "lvl-" + lvl, closed ? T(e.ok ? "Atteint" : "Manqué") : e.txt));
+      if (!closed && !o.frozen) {
+        var del = el("button", "link", "Supprimer"); del.type = "button";
+        del.addEventListener("click", async function () { try { await db.collection("objannee").doc(o.id).delete(); } catch (er) {} render(); });
+        sub.append(del);
+      }
+      row.append(el("span", "name", objLabel(o)), am, t, sub); box.append(row);
+    });
+    // Reprendre les objectifs de l'année précédente
+    var prev = String(Number(y) - 1), prevList = objAn.filter(function (o) { return o.annee === prev; });
+    var cp = $("oa-copy"); cp.hidden = closed || !!objAn.filter(function (o) { return o.annee === y; }).length || !prevList.length;
+    if (!cp.hidden) {
+      cp.textContent = T("Reprendre les objectifs de {0}", prev);
+      cp.onclick = async function () {
+        try { for (var i = 0; i < prevList.length; i++) { var o = prevList[i]; await db.collection("objannee").add({ annee: y, type: o.type, categorie: o.categorie, cible: o.cible, ordre: Date.now() + i }); } toast(T("Objectifs repris pour {0}", y)); } catch (er) { toast(writeError(er)); }
+        render();
+      };
+    }
+  }
+  function oaHelp() {
+    var t = $("oa-type").value;
+    $("oa-cat-l").hidden = t !== "cat";
+    $("oa-lab").textContent = T(t === "taux" ? "Taux visé (%)" : t === "vert" ? "Nombre de mois (sur 12)" : "Montant sur l'année (€)");
+    $("oa-cible").placeholder = t === "taux" ? "15" : t === "vert" ? "10" : t === "cat" ? "1 500" : "2 400";
+  }
+  $("oa-type").addEventListener("change", oaHelp);
+  $("oa-open").addEventListener("click", function () { $("oa-form").hidden = false; $("oa-open").hidden = true; $("oa-cible").value = ""; $("oa-cat").value = ""; $("oa-msg").textContent = ""; oaHelp(); });
+  $("oa-cancel").addEventListener("click", function () { $("oa-form").hidden = true; $("oa-open").hidden = false; });
+  $("oa-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var t = $("oa-type").value, c = num($("oa-cible").value), cat = canon($("oa-cat").value);
+    if (!(c > 0)) { $("oa-msg").textContent = "Indique un objectif chiffré."; return; }
+    if (t === "taux" && c > 100) { $("oa-msg").textContent = "Le taux doit être entre 1 et 100 %."; return; }
+    if (t === "vert" && (c > 12 || Math.round(c) !== c)) { $("oa-msg").textContent = "Indique un nombre de mois entre 1 et 12."; return; }
+    if (t === "cat" && !cat) { $("oa-msg").textContent = "Choisis une catégorie."; return; }
+    try {
+      await db.collection("objannee").add({ annee: blYear, type: t, categorie: t === "cat" ? cat : "", cible: c, ordre: Date.now() });
+      $("oa-form").hidden = true; $("oa-open").hidden = false; render();
+    } catch (e) { $("oa-msg").textContent = writeError(e); }
+  });
+
+  // Objectif final : progression depuis sa création et temps restant au rythme des 12 derniers mois.
+  function avgSaving() {
+    var tot = 0, n = 0;
+    for (var i = 1; i <= 12; i++) {
+      var k = shift(nowMonth, -i), rk = monthRows(k), r = sum(monthRevs(k));
+      if (!rk.length && !(r > 0)) continue;
+      n++; tot += sum(rk.filter(function (x) { return posteOf(x.categorie) === "epa"; }));
+    }
+    return n >= 2 ? { v: tot / n, n: n } : null;
+  }
+  function durTxt(m) {
+    var a = Math.floor(m / 12), r = m % 12;
+    if (!a) return T(r > 1 ? "{0} mois" : "{0} mois", r);
+    if (!r) return T(a > 1 ? "{0} ans" : "{0} an", a);
+    return T(a > 1 ? "{0} ans et {1} mois" : "{0} an et {1} mois", a, r);
+  }
+  function renderFinal() {
+    var box = $("bl-final"); box.textContent = "";
+    $("of-open").textContent = T(objFinal ? "Modifier" : "Définir");
+    if (!objFinal) { box.append(el("p", "note", "Aucun objectif final pour l'instant. Touche « Définir » : par exemple 20 000 € de côté pour un apport, ou 6 mois de dépenses en épargne de précaution.")); return; }
+    var o = objFinal, depuis = 0;
+    rows.forEach(function (r) { if (r.date.slice(0, 7) >= o.depuis && posteOf(r.categorie) === "epa") depuis += r.montant; });
+    fixes.forEach(function (fx) { if (posteOf(fx.categorie) !== "epa") return; for (var k = o.depuis; k <= nowMonth; k = shift(k, 1)) if (occursIn(fx, k)) depuis += fx.montant; });
+    var have = Math.round((o.depart + depuis) * 100) / 100, ratio = have / o.cible, left = Math.max(0, o.cible - have);
+    var row = el("div", "pf"), nm = el("span", "name", o.nom || T("Objectif final")); nm.setAttribute("data-notr", "");
+    var am = el("span", "amt"); am.append(eur0.format(have), el("small", null, " / " + eur0.format(o.cible)));
+    var t = el("div", "track"), f = el("i", ratio >= 1 ? "good" : ""); f.style.width = Math.min(100, ratio * 100) + "%"; t.append(f);
+    var sub = el("div", "sub"); sub.append(el("span", null, pct(Math.min(1, ratio)) + (left > 0 ? " · " + T("reste {0}", eur0.format(left)) : "")));
+    row.append(nm, am, t, sub); box.append(row);
+    var p = el("p", "finalp");
+    if (left <= 0) p.textContent = T("Objectif atteint, bravo !");
+    else {
+      var a = avgSaving();
+      if (!a) p.textContent = "Il faut au moins deux mois de données pour estimer le temps restant.";
+      else if (a.v <= 0) p.textContent = T("Sur les {0} derniers mois, rien n'a été mis de côté : à ce rythme, l'objectif n'avance pas.", a.n);
+      else {
+        var mths = Math.ceil(left / a.v), when = shift(nowMonth, mths);
+        p.append(T("À ce rythme ({0} mis de côté par mois en moyenne), objectif atteint vers {1}, dans {2}.", eur0.format(a.v), monthName(when, { month: "long", year: "numeric" }), durTxt(mths)));
+      }
+      [3, 5].forEach(function (yrs) { if (!a || a.v <= 0 || Math.ceil(left / a.v) > yrs * 12) { var need = el("p", "note", T("Pour y arriver en {0} ans : {1} par mois.", yrs, eur0.format(Math.ceil(left / (yrs * 12))))); box.append(need); } });
+    }
+    box.insertBefore(p, box.children[1] || null);
+    box.append(el("p", "note", T("Compté depuis {0}, avec {1} déjà de côté au départ.", monthName(o.depuis, { month: "long", year: "numeric" }), eur0.format(o.depart))));
+  }
+  $("of-open").addEventListener("click", function () {
+    var o = objFinal; $("of-nom").value = o ? o.nom : ""; $("of-cible").value = o ? fmtIn(o.cible) : ""; $("of-depart").value = o ? fmtIn(o.depart) : "";
+    $("of-del").hidden = !o; $("of-del").dataset.confirm = ""; $("of-del").textContent = T("Supprimer"); $("of-msg").textContent = "";
+    $("of-form").hidden = false; $("of-open").hidden = true; $("of-nom").focus();
+  });
+  $("of-cancel").addEventListener("click", function () { $("of-form").hidden = true; $("of-open").hidden = false; });
+  $("of-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var c = num($("of-cible").value), d = $("of-depart").value.trim() ? num($("of-depart").value) : 0;
+    if (!(c > 0)) { $("of-msg").textContent = "Indique le montant visé, par exemple 20 000."; return; }
+    if (!isFinite(d) || d < 0) { $("of-msg").textContent = "Le montant déjà de côté n'est pas un nombre."; return; }
+    // Le compteur repart du mois en cours quand on change le point de départ.
+    var keep = objFinal && objFinal.depart === d ? objFinal.depuis : nowMonth;
+    try { await db.collection("reglages").doc("objfinal").set({ nom: $("of-nom").value.trim(), cible: c, depart: d, depuis: keep }); $("of-form").hidden = true; $("of-open").hidden = false; render(); }
+    catch (e) { $("of-msg").textContent = writeError(e); }
+  });
+  $("of-del").addEventListener("click", async function () {
+    var b = $("of-del"); if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = T("Confirmer"); return; }
+    try { await db.collection("reglages").doc("objfinal").delete(); } catch (e) {}
+    $("of-form").hidden = true; $("of-open").hidden = false; render();
+  });
 
   // ---------- Mode d'emploi et visite de bienvenue ----------
   $("help").addEventListener("click", function () { setTab(tab === "guide" ? "dash" : "guide"); });
@@ -4020,6 +4411,21 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) { var x = d.data() || {}; if (typeof x.nom === "string" && x.nom.trim()) banques.push({ id: d.id, nom: x.nom.trim(), ordre: Number(x.ordre) || 0 }); });
     if (state === "ready") render();
   });
+  db.collection("objannee").onSnapshot(function (snap) {
+    objAn = [];
+    snap.docs.forEach(function (d) {
+      var x = d.data() || {}, c = Number(x.cible);
+      if (!/^\d{4}$/.test(String(x.annee)) || ["epa", "taux", "cat", "vert"].indexOf(x.type) < 0 || !(c > 0)) return;
+      objAn.push({ id: d.id, annee: String(x.annee), type: x.type, categorie: String(x.categorie || ""), cible: c, ordre: Number(x.ordre) || 0 });
+    });
+    objAn.sort(function (a, b) { return a.ordre - b.ordre; });
+    if (state === "ready") render();
+  });
+  db.collection("bilans").onSnapshot(function (snap) {
+    bilans = {};
+    snap.docs.forEach(function (d) { var x = d.data(); if (x && typeof x === "object" && /^\d{4}$/.test(d.id)) bilans[d.id] = x; });
+    if (state === "ready") render();
+  });
   db.collection("favoris").onSnapshot(function (snap) {
     favoris = [];
     snap.docs.forEach(function (d) {
@@ -4033,6 +4439,8 @@ var LocalDB = (function () {
   db.collection("reglages").onSnapshot(function (snap) {
     snap.docs.forEach(function (d) { if (d.id === "lecons") { var y = d.data(); lus = y && typeof y === "object" ? y : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
+    objFinal = null;
+    snap.docs.forEach(function (d) { if (d.id === "objfinal") { var x = d.data() || {}; if (Number(x.cible) > 0) objFinal = { nom: String(x.nom || ""), cible: Number(x.cible), depart: Number(x.depart) || 0, depuis: /^\d{4}-\d{2}$/.test(x.depuis || "") ? x.depuis : nowMonth }; } });
     snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}, pj = Math.round(Number(x.paie)); revMode = x.revenus === "travaille" ? "travaille" : "recu"; paieJour = pj >= 1 && pj <= 31 ? pj : 0; } });
     if (document.activeElement !== $("paie-jour")) $("paie-jour").value = paieJour || "";
     document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });

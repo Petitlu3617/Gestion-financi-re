@@ -18,6 +18,9 @@ Linfa (« sève » en italien) est une application web de suivi de budget, insta
 - **Favoris** : dans l'ajout rapide, « Garder en favori » enregistre une dépense habituelle (plein, boulangerie, coiffeur…) qu'on redonne ensuite en un geste.
 - **Raccourci** : un appui long sur l'icône de l'appli installée propose « Ajouter une dépense » (`?ajout=1`).
 - **Ta pousse** : une plante sur le Tableau grandit à chaque mois terminé dans le vert (sorties sous les revenus, plafonds respectés) et recule d'un cran après un mois dans le rouge.
+- **Bilan de l'année** (onglet Budget, et rappel sur le Tableau en décembre et en janvier) : revenus, dépenses, épargne et taux d'épargne en moyennes mensuelles comparées à l'année précédente, évolution année après année, catégories qui ont le plus bougé. Une année terminée est figée à sa première ouverture (collection `bilans`), recalculable à la demande.
+- **Objectifs de l'année** (collection `objannee`) : montant à mettre de côté, taux d'épargne, plafond annuel d'une catégorie ou mois dans le vert. Ils repartent de zéro chaque 1er janvier (les charges fixes continuent) et peuvent être repris d'une année sur l'autre.
+- **Objectif final** (`reglages/objfinal`) : grand objectif d'épargne sur plusieurs années, avec la date estimée au rythme des 12 derniers mois et l'effort mensuel pour l'atteindre en 3 ou 5 ans.
 - **Aide** : bouton ? en haut pour le mode d'emploi (une carte par fonction), et visite de bienvenue en cinq écrans à la première ouverture (« Revoir la visite » dans Données ou dans le mode d'emploi).
 - **Copies automatiques** : une copie par jour sur l'appareil (IndexedDB, 7 jours gardés, plus une copie avant chaque import ou restauration), restaurable depuis Données.
 

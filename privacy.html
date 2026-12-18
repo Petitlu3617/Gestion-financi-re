@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef2ec">
+<title>Linfa · Politique de confidentialité</title>
+<link rel="icon" href="icons/favicon-48.png" sizes="48x48">
+<style>
+:root { --bg: #eef2ec; --surface: #f9fbf8; --ink: #1e2a22; --muted: #5c665f; --line: #dde3dc; --accent: #3f7a55; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; align-items: center; gap: 12px; }
+header img { width: 48px; height: 48px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+h3 { font-size: 15px; margin: 16px 0 4px; }
+p, li { margin: 6px 0; }
+ul { padding-left: 20px; margin: 6px 0; }
+.note { color: var(--muted); font-size: 14px; }
+nav a { color: var(--accent); font-weight: 600; margin-right: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-192.png" alt=""><div><h1>Linfa</h1><div class="note">Politique de confidentialité · Privacy policy</div></div></header>
+  <nav><a href="#fr">Français</a><a href="#en">English</a></nav>
+
+  <section class="card" id="fr" lang="fr">
+    <h2>Politique de confidentialité</h2>
+    <p class="note">Dernière mise à jour : 18 décembre 2026. Éditeur : JApp Studio.</p>
+    <h3>En bref</h3>
+    <p>Linfa est une application de suivi de budget qui fonctionne sans compte ni serveur. Tes dépenses, revenus, comptes et réglages sont enregistrés uniquement sur ton appareil. Nous ne les recevons pas, ne les voyons pas et ne les vendons pas.</p>
+    <h3>Données enregistrées sur l'appareil</h3>
+    <ul>
+      <li>Les opérations que tu saisis ou importes (montants, dates, catégories, libellés, comptes), ton budget, tes objectifs et tes réglages.</li>
+      <li>Les photos de tickets, si tu en prends.</li>
+      <li>Des copies automatiques de tes données, gardées sur l'appareil pour réparer une erreur.</li>
+    </ul>
+    <p>Tout reste dans le stockage du navigateur ou de l'application, sur ton appareil. Désinstaller Linfa ou utiliser « Tout effacer » supprime ces données.</p>
+    <h3>Ce qui passe par internet</h3>
+    <ul>
+      <li><b>Taux de change</b> : pour une dépense en devise étrangère, Linfa demande le taux du jour à api.frankfurter.dev. Seuls les codes des devises sont envoyés, jamais tes montants.</li>
+      <li><b>Lecture des tickets</b> : le moteur de lecture et ses fichiers de langue sont téléchargés depuis cdn.jsdelivr.net. La photo est lue sur ton appareil et n'est envoyée nulle part.</li>
+      <li><b>Police d'écriture</b> : la police Inter est chargée depuis Google Fonts.</li>
+    </ul>
+    <p>Comme pour toute connexion, ces services voient l'adresse IP de l'appareil et les informations techniques habituelles du navigateur. Linfa n'utilise ni publicité, ni outil de mesure d'audience, ni traceur.</p>
+    <h3>Sauvegardes et partage</h3>
+    <p>Quand tu télécharges ou envoies une sauvegarde (par exemple vers Google Drive ou par mail), le fichier part là où tu le choisis. Il est ensuite soumis aux règles du service que tu utilises.</p>
+    <h3>Notifications</h3>
+    <p>Si tu actives les rappels de prélèvements, ils sont calculés et affichés sur l'appareil, sans serveur.</p>
+    <h3>Enfants</h3>
+    <p>Linfa ne s'adresse pas aux enfants et ne collecte sciemment aucune donnée les concernant.</p>
+    <h3>Tes droits</h3>
+    <p>Comme tes données ne sont que sur ton appareil, tu en gardes le contrôle total : tu peux les consulter, les exporter (CSV ou JSON) et les effacer à tout moment depuis l'onglet Données.</p>
+    <h3>Modifications</h3>
+    <p>Si cette politique change, la nouvelle version sera publiée sur cette page avec sa date.</p>
+  </section>
+
+  <section class="card" id="en" lang="en">
+    <h2>Privacy policy</h2>
+    <p class="note">Last updated: 18 December 2026. Publisher: JApp Studio.</p>
+    <h3>In short</h3>
+    <p>Linfa is a budget tracking app that works without an account or a server. Your expenses, income, accounts and settings are stored only on your device. We don't receive them, see them or sell them.</p>
+    <h3>Data stored on your device</h3>
+    <ul>
+      <li>The transactions you enter or import (amounts, dates, categories, labels, accounts), your budget, goals and settings.</li>
+      <li>Receipt photos, if you take any.</li>
+      <li>Automatic copies of your data, kept on the device to fix a mistake.</li>
+    </ul>
+    <p>Everything stays in the browser or app storage on your device. Uninstalling Linfa or using “Erase everything” deletes this data.</p>
+    <h3>What goes over the internet</h3>
+    <ul>
+      <li><b>Exchange rates</b>: for an expense in a foreign currency, Linfa asks api.frankfurter.dev for the day's rate. Only currency codes are sent, never your amounts.</li>
+      <li><b>Receipt reading</b>: the reading engine and its language files are downloaded from cdn.jsdelivr.net. The photo is read on your device and is not sent anywhere.</li>
+      <li><b>Font</b>: the Inter font is loaded from Google Fonts.</li>
+    </ul>
+    <p>As with any connection, these services see the device's IP address and the usual technical browser information. Linfa uses no advertising, no analytics and no trackers.</p>
+    <h3>Backups and sharing</h3>
+    <p>When you download or send a backup (for example to Google Drive or by email), the file goes where you choose. It is then subject to the rules of the service you use.</p>
+    <h3>Notifications</h3>
+    <p>If you turn on payment reminders, they are worked out and shown on the device, without a server.</p>
+    <h3>Children</h3>
+    <p>Linfa is not aimed at children and does not knowingly collect any data about them.</p>
+    <h3>Your rights</h3>
+    <p>Because your data is only on your device, you stay fully in control: you can view it, export it (CSV or JSON) and erase it at any time from the Data tab.</p>
+    <h3>Changes</h3>
+    <p>If this policy changes, the new version will be published on this page with its date.</p>
+  </section>
+</main>
+</body>
+</html>

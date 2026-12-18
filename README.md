@@ -14,10 +14,15 @@ Linfa (« sève » en italien) est une application web de suivi de budget, insta
 - **Pays et monnaie** : choisis au premier lancement (proposés d'après le téléphone) et modifiables dans Données. Tous les montants suivent la monnaie. Hors de France, les contenus propres à la France (Livret A, PEA, barème kilométrique, règle des 35 %, échéances françaises) laissent place à des versions neutres.
 - **Apparence** : les 6 thèmes de Ferro (Forêt par défaut, Clair, Sombre, Sable, Rose, Nuit citron) ou ses propres couleurs.
 - **PWA** : installation sur Android et iOS, fonctionne hors connexion après la première ouverture.
+- **Plusieurs comptes** : banque principale, carte Revolut, livrets… Chaque dépense, revenu, charge fixe ou virement est rattaché à un compte, et chacun a son solde attendu dans Mon compte. Un virement entre deux comptes à soi n'est saisi qu'une fois.
+- **Favoris** : dans l'ajout rapide, « Garder en favori » enregistre une dépense habituelle (plein, boulangerie, coiffeur…) qu'on redonne ensuite en un geste.
+- **Raccourci** : un appui long sur l'icône de l'appli installée propose « Ajouter une dépense » (`?ajout=1`).
+- **Ta pousse** : une plante sur le Tableau grandit à chaque mois terminé dans le vert (sorties sous les revenus, plafonds respectés) et recule d'un cran après un mois dans le rouge.
+- **Copies automatiques** : une copie par jour sur l'appareil (IndexedDB, 7 jours gardés, plus une copie avant chaque import ou restauration), restaurable depuis Données.
 
 ## Données et confidentialité
 
-Les données sont enregistrées uniquement dans le navigateur de l'appareil (`localStorage`). Il n'y a ni compte, ni serveur, ni synchronisation : rien n'est envoyé sur internet et rien n'est stocké dans ce dépôt. Seule exception : pour une dépense en devise, l'appli demande le taux du jour de la BCE à api.frankfurter.dev (aucune donnée personnelle envoyée). Pensez à télécharger une sauvegarde JSON régulièrement ; elle sert aussi à passer les données d'un appareil à l'autre.
+Politique de confidentialité : `privacy.html`. Les données sont enregistrées uniquement dans le navigateur de l'appareil (`localStorage`). Il n'y a ni compte, ni serveur, ni synchronisation : rien n'est envoyé sur internet et rien n'est stocké dans ce dépôt. Seule exception : pour une dépense en devise, l'appli demande le taux du jour de la BCE à api.frankfurter.dev (aucune donnée personnelle envoyée). Pensez à télécharger une sauvegarde JSON régulièrement ; elle sert aussi à passer les données d'un appareil à l'autre.
 
 ## Installation
 

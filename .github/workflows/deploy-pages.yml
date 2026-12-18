@@ -1,4 +1,4 @@
-name: Déployer Dépenses sur GitHub Pages
+name: Déployer Linfa sur GitHub Pages
 
 on:
   push:

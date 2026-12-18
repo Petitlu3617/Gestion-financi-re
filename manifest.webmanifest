@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Dépenses – Suivi de budget",
-  "short_name": "Dépenses",
+  "name": "Linfa – Suivi de budget",
+  "short_name": "Linfa",
   "description": "Suivi des dépenses, revenus, charges fixes et budget 50/30/20. Les données restent sur l'appareil.",
   "lang": "fr",
   "dir": "auto",

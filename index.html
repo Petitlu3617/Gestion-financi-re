@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eef2ec">
 <meta name="description" content="Suivi des dépenses, revenus, charges fixes et budget 50/30/20. Les données restent sur l'appareil.">
-<title>Dépenses</title>
+<title>Linfa</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-/* Dépenses — application de suivi de budget. Thème clair et neutre, style application bancaire.
+/* Linfa — application de suivi de budget. Thème clair et neutre, style application bancaire.
    Navigation par icônes en haut : Tableau, Saisie, Budget, Données. */
 :root {
   /* Thème « Forêt », le même que Ferro : fond gris-vert, texte vert très foncé, accent vert sapin. */
@@ -422,7 +422,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 } catch (e) {}</script>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true"><div><div class="eyebrow">Suivi de budget</div><h1>Dépenses</h1></div></div>
+    <div class="brand"><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true"><div><div class="eyebrow">Suivi de budget</div><h1>Linfa</h1></div></div>
   </div>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -2357,7 +2357,7 @@ var LocalDB = (function () {
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   $("d-export").addEventListener("click", function () {
-    download("depenses-sauvegarde-" + todayKey() + ".json", JSON.stringify(LocalDB.dump(), null, 1), "application/json");
+    download("linfa-sauvegarde-" + todayKey() + ".json", JSON.stringify(LocalDB.dump(), null, 1), "application/json");
     markBackup(); toast("Sauvegarde téléchargée");
   });
   $("d-import").addEventListener("click", function () { $("d-file").click(); });
@@ -2912,8 +2912,8 @@ var LocalDB = (function () {
   }
   $("bkwarn-go").addEventListener("click", function () { if (canShareFile()) shareBackup(); else { $("d-export").click(); render(); } });
   async function shareBackup() {
-    var f = new File([JSON.stringify(LocalDB.dump(), null, 1)], "depenses-sauvegarde-" + todayKey() + ".json", { type: "application/json" });
-    try { await navigator.share({ files: [f], title: "Sauvegarde Dépenses" }); markBackup(); toast("Sauvegarde envoyée"); render(); }
+    var f = new File([JSON.stringify(LocalDB.dump(), null, 1)], "linfa-sauvegarde-" + todayKey() + ".json", { type: "application/json" });
+    try { await navigator.share({ files: [f], title: "Sauvegarde Linfa" }); markBackup(); toast("Sauvegarde envoyée"); render(); }
     catch (e) { if (e && e.name !== "AbortError") { $("d-export").click(); render(); } }
   }
   $("d-share").addEventListener("click", shareBackup);

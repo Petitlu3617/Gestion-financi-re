@@ -1,6 +1,6 @@
-# Dépenses
+# Linfa
 
-Application web de suivi de budget, installable sur téléphone et ordinateur (PWA). Thème clair « Forêt » (fond gris-vert, accent vert sapin).
+Linfa (« sève » en italien) est une application web de suivi de budget, installable sur téléphone et ordinateur (PWA). Thème clair « Forêt » (fond gris-vert, accent vert sapin).
 
 ## Fonctionnalités
 

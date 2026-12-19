@@ -48,9 +48,11 @@ button { cursor: pointer; }
 .logo { flex: none; width: 42px; height: 42px; border-radius: 12px; display: block; }
 .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .brand h1 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
-.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
-.tabs button { border: 0; background: none; border-radius: 12px; padding: 7px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
+.tabs button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; border-radius: 12px; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .tabs button svg { width: 21px; height: 21px; }
+@media (max-width: 400px) { .tabs { gap: 0; padding: 3px; } .tabs button { font-size: 0.64rem; letter-spacing: -.01em; padding-inline: 0; } }
+@media (max-width: 345px) { .tabs button { font-size: 0.57rem; } }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .monthbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .monthbar .lbl { font-weight: 700; font-size: 1.05rem; }
@@ -198,6 +200,13 @@ button { cursor: pointer; }
 .ecart .bar i { display: block; height: 100%; border-radius: 3px; background: currentColor; }
 .ecart .link { color: inherit; margin-top: 6px; font-weight: 600; }
 .dcv { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+/* Patrimoine */
+.ptchart { width: 100%; height: auto; display: block; overflow: visible; }
+.ptchart text { font-size: 10.5px; fill: var(--muted); }
+.ptgrp { font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 10px 0 2px; border-bottom: 1px solid var(--line); }
+.ptmaj { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.ptmaj input { flex: 1 1 120px; min-width: 0; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 16px; }
+.mini .track i.dette { background: var(--warn); }
 .vf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .vf .wide { grid-column: 1 / -1; }
 .vlist .row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -497,6 +506,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Saisie</button>
     <button type="button" role="tab" data-tab="budget" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budget</button>
+    <button type="button" role="tab" data-tab="patri" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Patrimoine</button>
     <button type="button" role="tab" data-tab="data" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Données</button>
     <button type="button" role="tab" data-tab="lecons" aria-selected="false">
@@ -994,6 +1005,14 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </ul>
     </section>
     <section class="card guide">
+      <h2>Ton patrimoine</h2>
+      <ul>
+        <li>Dans l'onglet Patrimoine, ajoute tes comptes, livrets, placements, crypto, or, biens et prêts en cours : Linfa calcule ton patrimoine net (ce que tu possèdes moins ce que tu dois).</li>
+        <li>Une fois par mois, touche « Mettre à jour » sur chaque ligne. Un compte relié à Mon compte se met à jour tout seul.</li>
+        <li>La courbe montre l'évolution mois après mois, et la répartition où se trouve ton argent. Rien n'est relié à ta banque.</li>
+      </ul>
+    </section>
+    <section class="card guide">
       <h2>Le budget</h2>
       <ul>
         <li>Prévois un montant par poste : chaque mois, Linfa compare le réel au prévu.</li>
@@ -1028,6 +1047,51 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <li>Protège l'appli par un code ou ton empreinte, dans Données.</li>
         <li>Linfa n'a ni compte ni serveur : rien n'est envoyé sur internet, sauf la demande du taux de change pour une dépense en devise et le moteur de lecture des tickets.</li>
       </ul>
+    </section>
+  </div>
+
+  <!-- ================= PATRIMOINE ================= -->
+  <div data-panel="patri" class="wrap" style="padding:0;gap:16px" hidden>
+    <section class="card hero">
+      <p class="lab" id="pt-lab">Patrimoine net</p>
+      <p class="bigval" id="pt-net">–</p>
+      <div class="pair">
+        <div class="stat"><div class="lab"><i style="background:var(--pos)"></i>Ce que tu possèdes</div><div class="val" id="pt-act">–</div></div>
+        <div class="stat"><div class="lab"><i style="background:var(--warn)"></i>Ce que tu dois</div><div class="val" id="pt-pas">–</div></div>
+      </div>
+      <p class="facts" id="pt-facts"></p>
+    </section>
+
+    <section class="card" id="pt-evo-sec" hidden>
+      <h2>Évolution</h2>
+      <div id="pt-evo"></div>
+      <p class="note" id="pt-evo-note"></p>
+    </section>
+
+    <section class="card" id="pt-rep-sec" hidden>
+      <h2>Répartition</h2>
+      <div class="minis" id="pt-rep"></div>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h2>Mes biens et mes dettes</h2>
+        <button type="button" class="primary" id="pt-open">Ajouter</button>
+      </div>
+      <p class="note">Comptes, livrets, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.</p>
+      <form class="form" id="pt-form" hidden novalidate>
+        <label class="wide">Nom<input type="text" id="pt-nom" placeholder="ex. Livret A, PEA Bourso, Fiat Ducato" maxlength="60" autocomplete="off" required></label>
+        <label>Type<select id="pt-type"></select></label>
+        <label id="pt-compte-l">Suivi<select id="pt-compte"></select></label>
+        <label class="wide" id="pt-val-l"><span id="pt-val-lab">Valeur</span><input type="text" id="pt-val" inputmode="decimal" placeholder="ex. 2 500" autocomplete="off"></label>
+        <p class="note wide" id="pt-help"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="pt-save">Enregistrer</button>
+          <button type="button" class="ghost" id="pt-cancel">Annuler</button>
+          <span class="msg" id="pt-msg" role="status"></span>
+        </div>
+      </form>
+      <div id="pt-list"></div>
     </section>
   </div>
 
@@ -1239,7 +1303,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 <script>
 /* ---------- Stockage local (même interface qu'une petite base de collections) ---------- */
 var LocalDB = (function () {
-  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements", "plafonds", "projets", "avances", "banques", "favoris", "objannee", "bilans"];
+  var KEY = "depenses-app-v1", COLS = ["depenses", "fixes", "revenus", "budget", "reglages", "virements", "plafonds", "projets", "avances", "banques", "favoris", "objannee", "bilans", "patrimoine"];
   var data = {};
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   COLS.forEach(function (c) { if (!data[c] || typeof data[c] !== "object") data[c] = {}; });
@@ -1415,6 +1479,9 @@ var LocalDB = (function () {
   var INTL = {
     "Les virements vers ton livret ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.": "Les virements vers ton compte épargne ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.",
     "ex. Vers Livret Bourso+": "ex. Vers mon compte épargne",
+    "Comptes, livrets, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.": "Comptes, épargne, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.",
+    "Touche Ajouter : un compte, un livret, un PEA, de la crypto, ta voiture ou un prêt en cours.": "Touche Ajouter : un compte, ton épargne, tes placements, de la crypto, ta voiture ou un prêt en cours.",
+    "ex. Livret A, PEA Bourso, Fiat Ducato": "ex. Compte épargne, Compte-titres, Voiture",
     "Objectif : 3 à 6 mois de dépenses obligatoires, sur un livret disponible à tout moment (Livret A, LDDS). On le remplit petit à petit, et on le reconstitue après chaque coup dur.": "Objectif : 3 à 6 mois de dépenses obligatoires, sur un compte d'épargne disponible à tout moment. On le remplit petit à petit, et on le reconstitue après chaque coup dur.",
     "Sépare-la par rôle : un livret pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque euro a une mission.": "Sépare-la par rôle : un compte pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque somme a une mission.",
     "Assurance auto à l'année, contrôle technique, cadeaux de Noël, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.": "Assurance auto à l'année, contrôle du véhicule, cadeaux de fin d'année, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.",
@@ -1854,6 +1921,216 @@ var LocalDB = (function () {
     }
     if (dbx) box.append(dbx);
   }
+  // ---------- Patrimoine : ce que tu possèdes moins ce que tu dois, mois après mois ----------
+  var patri = [], ptEditing = null, ptConfirm = null, ptTimer = null, ptMaj = null;
+  var PT_TYPES = [
+    { id: "courant", n: "Compte courant", c: "var(--g1)", lien: 1 },
+    { id: "livret", n: "Livret (A, LDDS, LEP…)", intl: "Épargne", c: "var(--g3)", lien: 1 },
+    { id: "pea", n: "PEA", fr: 1, c: "var(--g7)" },
+    { id: "av", n: "Assurance vie", fr: 1, c: "var(--g6)" },
+    { id: "per", n: "PER", intl: "Épargne retraite", c: "var(--g5)" },
+    { id: "cto", n: "Compte-titres", c: "#0ea5e9" },
+    { id: "crypto", n: "Crypto", c: "var(--g2)" },
+    { id: "or", n: "Or et métaux précieux", c: "var(--g4)" },
+    { id: "immo", n: "Immobilier", c: "#8b5cf6", stable: 1 },
+    { id: "vehicule", n: "Véhicule", c: "#64748b", stable: 1 },
+    { id: "autre", n: "Autre bien", c: "var(--g8)", stable: 1 },
+    { id: "credit", n: "Prêt ou crédit", dette: 1, c: "var(--warn)" },
+    { id: "credit_immo", n: "Crédit immobilier", dette: 1, c: "var(--warn)" },
+    { id: "dette", n: "Autre dette", dette: 1, c: "var(--warn)" }
+  ];
+  function ptType(id) { return PT_TYPES.filter(function (t) { return t.id === id; })[0] || PT_TYPES[10]; }
+  function ptTypeName(t) { return INTL_ON && t.intl ? T(t.intl) : T(t.n); }
+  function ptManual(p, k) {
+    var best = null; Object.keys(p.valeurs).forEach(function (m) { if (m <= k && (best === null || m > best)) best = m; });
+    return best ? { v: p.valeurs[best], m: best } : null;
+  }
+  // Valeur d'un élément à la fin d'un mois : le solde de Mon compte s'il y est relié, sinon la dernière valeur notée.
+  function ptVal(p, k) {
+    if (p.compte && accOk(p.compte)) {
+      for (var i = 0; i < 24; i++) { var kk = shift(k, -i), s = soldeConnu(kk, p.compte); if (s) return { v: s.v, m: kk, auto: true }; }
+    }
+    return ptManual(p, k);
+  }
+  function ptTotals(k) {
+    var act = 0, pas = 0, n = 0;
+    patri.forEach(function (p) { var x = ptVal(p, k); if (!x) return; n++; if (ptType(p.type).dette) pas += x.v; else act += x.v; });
+    return n ? { act: Math.round(act * 100) / 100, pas: Math.round(pas * 100) / 100, net: Math.round((act - pas) * 100) / 100 } : null;
+  }
+  function sgn(v) { return (v < 0 ? "−" : "") + eur.format(Math.abs(v)); }
+  function sgn0(v) { return (v < 0 ? "−" : "+") + eur0.format(Math.abs(v)); }
+
+  function renderPatri() {
+    var tt = ptTotals(month);
+    $("pt-lab").textContent = T("Patrimoine net · {0}", monthName(month, { month: "long", year: "numeric" }));
+    $("pt-net").textContent = tt ? sgn(tt.net) : "–";
+    $("pt-net").className = "bigval" + (tt ? (tt.net < 0 ? " neg" : " pos") : "");
+    $("pt-act").textContent = tt ? eur.format(tt.act) : "–";
+    $("pt-pas").textContent = tt ? eur.format(tt.pas) : "–";
+    var f = $("pt-facts"); f.textContent = "";
+    if (tt) {
+      var pk = shift(month, -1), pv = ptTotals(pk), yk = shift(month, -12), yv = ptTotals(yk);
+      if (pv) { var a = el("span"); a.append(el("strong", null, sgn0(tt.net - pv.net)), " " + T("depuis {0}", monthName(pk, { month: "long" }))); f.append(a); }
+      if (yv) { var b = el("span"); b.append(el("strong", null, sgn0(tt.net - yv.net)), " " + T("en un an")); f.append(b); }
+      if (month === nowMonth) {
+        var late = patri.filter(function (p) { return !(p.compte && accOk(p.compte)) && !ptType(p.type).stable && p.valeurs[month] == null; }).length;
+        if (late) { var c = el("span"); c.append(el("strong", null, String(late)), " " + T(late > 1 ? "montants à mettre à jour ce mois-ci" : "montant à mettre à jour ce mois-ci")); f.append(c); }
+      }
+    } else f.append(el("span", null, T("Ajoute ton premier compte, placement ou bien pour voir ton patrimoine.")));
+    renderPtEvo(); renderPtRep(); renderPtList();
+  }
+
+  function renderPtEvo() {
+    var sec = $("pt-evo-sec"), box = $("pt-evo"); box.textContent = "";
+    var pts = [];
+    for (var i = 23; i >= 0; i--) { var k = shift(month, -i), t = ptTotals(k); if (t || pts.length) pts.push({ k: k, v: t ? t.net : null }); }
+    pts = pts.filter(function (x) { return x.v != null; });
+    sec.hidden = !patri.length;
+    if (pts.length < 2) { $("pt-evo-note").textContent = T("La courbe apparaîtra dès le deuxième mois noté."); return; }
+    var W = 340, H = 170, L = 8, R = 8, Tp = 14, B = 22;
+    var vs = pts.map(function (x) { return x.v; }), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs);
+    if (mn > 0 && mn < mx * 0.5) mn = 0;
+    if (mx === mn) { mx += 1; mn -= 1; }
+    var pad = (mx - mn) * 0.08; mx += pad; mn -= pad;
+    var X = function (i) { return L + i * (W - L - R) / (pts.length - 1); }, Y = function (v) { return Tp + (mx - v) / (mx - mn) * (H - Tp - B); };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "ptchart", role: "img", "aria-label": T("Évolution du patrimoine net : de {0} à {1}", sgn(pts[0].v), sgn(pts[pts.length - 1].v)) });
+    if (mn < 0 && mx > 0) svg.append(sv("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "var(--line-2)", "stroke-dasharray": "3 3" }));
+    var d = pts.map(function (x, i) { return (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(x.v).toFixed(1); }).join(" ");
+    var base = Y(Math.max(mn, Math.min(0, mx)));
+    svg.append(sv("path", { d: d + " L" + X(pts.length - 1).toFixed(1) + "," + base.toFixed(1) + " L" + X(0).toFixed(1) + "," + base.toFixed(1) + " Z", fill: "var(--accent)", opacity: ".12" }));
+    svg.append(sv("path", { d: d, fill: "none", stroke: "var(--accent)", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    pts.forEach(function (x, i) {
+      var c = sv("circle", { cx: X(i), cy: Y(x.v), r: i === pts.length - 1 ? 4.5 : 3, fill: x.v < 0 ? "var(--warn)" : "var(--accent)" });
+      c.addEventListener("mousemove", function (ev) { showTip(ev, monthName(x.k, { month: "long", year: "numeric" }), sgn(x.v)); });
+      c.addEventListener("mouseleave", hideTip);
+      svg.append(c);
+    });
+    var t0 = sv("text", { x: L, y: H - 4, "text-anchor": "start" }); t0.textContent = monthName(pts[0].k, { month: "short", year: "2-digit" });
+    var t1 = sv("text", { x: W - R, y: H - 4, "text-anchor": "end" }); t1.textContent = monthName(pts[pts.length - 1].k, { month: "short", year: "2-digit" });
+    svg.append(t0, t1);
+    box.append(svg);
+    var first = pts[0], last = pts[pts.length - 1], dv = last.v - first.v;
+    $("pt-evo-note").textContent = T("{0} depuis {1}.", sgn0(dv), monthName(first.k, { month: "long", year: "numeric" }));
+  }
+
+  function renderPtRep() {
+    var sec = $("pt-rep-sec"), box = $("pt-rep"); box.textContent = "";
+    var agg = {}, tot = 0, det = 0;
+    patri.forEach(function (p) { var x = ptVal(p, month), t = ptType(p.type); if (!x) return; if (t.dette) { det += x.v; return; } if (x.v > 0) { agg[t.id] = (agg[t.id] || 0) + x.v; tot += x.v; } });
+    sec.hidden = !(tot > 0);
+    if (!(tot > 0)) return;
+    Object.keys(agg).sort(function (a, b) { return agg[b] - agg[a]; }).forEach(function (id) {
+      var t = ptType(id), r = el("div", "mini"), tr = el("div", "track"), fi = el("i");
+      fi.style.width = Math.max(1, agg[id] / tot * 100) + "%"; fi.style.background = t.c; tr.append(fi);
+      r.append(el("span", "name", ptTypeName(t)), el("span", "amt", eur.format(agg[id]) + " · " + pct(agg[id] / tot)), tr);
+      box.append(r);
+    });
+    if (det > 0) {
+      var r = el("div", "mini"), tr = el("div", "track"), fi = el("i", "dette");
+      fi.style.width = Math.max(1, Math.min(100, det / tot * 100)) + "%"; tr.append(fi);
+      r.append(el("span", "name", T("Dettes, comparées à ce que tu possèdes")), el("span", "amt", eur.format(det) + " · " + pct(det / tot)), tr);
+      box.append(r);
+    }
+  }
+
+  function renderPtList() {
+    var list = $("pt-list"); list.textContent = "";
+    if (!patri.length) {
+      var e = el("div", "empty"); e.append(el("strong", null, T("Rien de noté pour l'instant.")), T("Touche Ajouter : un compte, un livret, un PEA, de la crypto, ta voiture ou un prêt en cours."));
+      list.append(e); return;
+    }
+    [[T("Ce que tu possèdes"), false], [T("Ce que tu dois"), true]].forEach(function (g) {
+      var items = patri.filter(function (p) { return !!ptType(p.type).dette === g[1]; });
+      if (!items.length) return;
+      items.sort(function (a, b) { var x = ptVal(a, month), y = ptVal(b, month); return (y ? y.v : -1e15) - (x ? x.v : -1e15); });
+      list.append(el("div", "ptgrp", g[0]));
+      items.forEach(function (p) {
+        var t = ptType(p.type), x = ptVal(p, month), linked = p.compte && accOk(p.compte), row = el("div", "row noico");
+        var what = el("span", "what"), nm = el("span", null, p.nom); nm.setAttribute("data-notr", ""); what.append(nm);
+        if (!linked && !t.stable && month === nowMonth && p.valeurs[month] == null) { what.append(" "); what.append(el("span", "tag", T("À mettre à jour"))); }
+        var amt = el("span", "amt", x ? (t.dette ? "−" + eur.format(Math.abs(x.v)) : sgn(x.v)) : "–");
+        if (x && (t.dette || x.v < 0)) amt.style.color = "var(--warn)";
+        var meta = ptTypeName(t) + " · " + (linked ? T("suivi par Mon compte ({0})", accName(p.compte)) : x ? (x.m === month ? T("noté en {0}", monthName(x.m, { month: "long" })) : T("dernière valeur : {0}", monthName(x.m, { month: "long", year: "numeric" }))) : T("pas encore de valeur pour ce mois"));
+        var tools = el("span", "tools");
+        if (!linked) { var up = el("button", "link", T("Mettre à jour")); up.type = "button"; up.addEventListener("click", function () { ptMaj = ptMaj === p.id ? null : p.id; render(); if (ptMaj) { var i = $("pt-maj-in"); if (i) i.focus(); } }); tools.append(up); }
+        var ed = el("button", "link", T("Modifier")); ed.type = "button"; ed.addEventListener("click", function () { openPt(p); }); tools.append(ed);
+        var del = el("button", "link" + (ptConfirm === p.id ? " danger" : ""), ptConfirm === p.id ? T("Confirmer la suppression") : T("Supprimer")); del.type = "button";
+        del.addEventListener("click", async function () {
+          clearTimeout(ptTimer);
+          if (ptConfirm !== p.id) { ptConfirm = p.id; render(); ptTimer = setTimeout(function () { ptConfirm = null; render(); }, 4000); return; }
+          ptConfirm = null;
+          try { await db.collection("patrimoine").doc(p.id).delete(); toast(T("Supprimé")); } catch (e) { toast(writeError(e)); }
+        });
+        tools.append(del);
+        row.append(what, amt, el("span", "meta", meta), tools);
+        if (ptMaj === p.id) {
+          var fm = el("form", "ptmaj"); fm.noValidate = true;
+          var inp = el("input"); inp.id = "pt-maj-in"; inp.inputMode = "decimal"; inp.autocomplete = "off";
+          inp.setAttribute("aria-label", T(t.dette ? "Reste dû en {0}" : "Valeur en {0}", monthName(month, { month: "long" })));
+          inp.placeholder = T(t.dette ? "Reste dû en {0}" : "Valeur en {0}", monthName(month, { month: "long" }));
+          if (p.valeurs[month] != null) inp.value = fmtIn(p.valeurs[month]);
+          var ok = el("button", "primary", T("Enregistrer")); ok.type = "submit";
+          var no = el("button", "ghost", T("Annuler")); no.type = "button"; no.addEventListener("click", function () { ptMaj = null; render(); });
+          fm.append(inp, ok, no);
+          fm.addEventListener("submit", async function (ev) {
+            ev.preventDefault();
+            var v = num(String(inp.value).replace("−", "-"));
+            if (String(inp.value).trim() === "" || !isFinite(v)) { toast(T("Saisis un montant, par exemple 2 500.")); return; }
+            var vals = Object.assign({}, p.valeurs); vals[month] = t.dette ? Math.abs(v) : v;
+            try { await db.collection("patrimoine").doc(p.id).set({ nom: p.nom, type: p.type, compte: p.compte || "", valeurs: vals }); ptMaj = null; render(); }
+            catch (e) { toast(writeError(e)); }
+          });
+          row.append(fm);
+        }
+        list.append(row);
+      });
+    });
+  }
+
+  function ptFormSync() {
+    var t = ptType($("pt-type").value), linkable = !!t.lien, linked = linkable && $("pt-compte").value !== "";
+    $("pt-compte-l").hidden = !linkable;
+    $("pt-val-l").hidden = linked;
+    $("pt-val-lab").textContent = T(t.dette ? "Reste dû en {0}" : "Valeur en {0}", monthName(month, { month: "long", year: "numeric" }));
+    $("pt-help").textContent = linked ? T("Le solde vient de la carte Mon compte : rien à mettre à jour ici.") : t.dette ? T("Note le capital restant dû, sur ton tableau d'amortissement ou dans l'appli de ta banque.") : t.id === "vehicule" || t.id === "immo" ? T("Une estimation suffit : ce qu'il se vendrait aujourd'hui.") : T("Le montant affiché par ta banque ou ta plateforme ce mois-ci.");
+  }
+  function openPt(p) {
+    ptEditing = p ? p.id : null;
+    var sel = $("pt-type"); sel.textContent = "";
+    PT_TYPES.forEach(function (t) { if (t.fr && INTL_ON && !(p && p.type === t.id)) return; var o = document.createElement("option"); o.value = t.id; o.textContent = ptTypeName(t) + (t.dette ? " (" + T("dette") + ")" : ""); sel.append(o); });
+    sel.value = p ? p.type : "livret";
+    var cs = $("pt-compte"); cs.textContent = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = T("Je mets le montant à jour moi-même"); cs.append(o0);
+    accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = T("Relié à Mon compte : {0}", a.nom); cs.append(o); });
+    cs.value = p && p.compte && accOk(p.compte) ? p.compte : "";
+    $("pt-nom").value = p ? p.nom : "";
+    $("pt-val").value = p && p.valeurs[month] != null ? fmtIn(p.valeurs[month]) : "";
+    $("pt-save").textContent = T(p ? "Enregistrer la modification" : "Enregistrer");
+    $("pt-msg").textContent = "";
+    ptFormSync();
+    $("pt-form").hidden = false; $("pt-open").hidden = true; $("pt-nom").focus();
+  }
+  function closePt() { ptEditing = null; $("pt-form").hidden = true; $("pt-open").hidden = false; }
+  $("pt-type").addEventListener("change", ptFormSync);
+  $("pt-compte").addEventListener("change", ptFormSync);
+  $("pt-open").addEventListener("click", function () { openPt(null); });
+  $("pt-cancel").addEventListener("click", closePt);
+  $("pt-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var nom = $("pt-nom").value.trim(), t = ptType($("pt-type").value), compte = t.lien ? $("pt-compte").value : "", raw = $("pt-val").value.trim().replace("−", "-");
+    if (!nom) { $("pt-msg").textContent = T("Donne-lui un nom."); return; }
+    var old = ptEditing && patri.filter(function (x) { return x.id === ptEditing; })[0], vals = Object.assign({}, old ? old.valeurs : {});
+    if (!compte) {
+      if (raw) { var v = num(raw); if (!isFinite(v)) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; } vals[month] = t.dette ? Math.abs(v) : v; }
+      else if (!old) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; }
+    }
+    var body = { nom: nom, type: t.id, compte: compte, valeurs: vals };
+    try {
+      if (old) await db.collection("patrimoine").doc(old.id).set(body); else await db.collection("patrimoine").add(body);
+      closePt(); render();
+    } catch (e) { $("pt-msg").textContent = writeError(e); }
+  });
+
   // ---------- Découvert : dernier solde connu, reste à combler, rattrapage depuis le 1er ----------
   // Solde connu d'un compte pour un mois : celui noté depuis la banque, sinon le solde attendu.
   function soldeConnu(k, acc, fxMonth) {
@@ -2207,6 +2484,7 @@ var LocalDB = (function () {
     if (tab === "data") { renderData(); renderLock(); renderTheme(); Region.renderCard(); }
     if (tab === "lecons") { renderLecons(); renderIk(); }
     if (tab === "bilan") renderBilan();
+    if (tab === "patri") renderPatri();
     Rappels.sync();
   }
 
@@ -4465,6 +4743,15 @@ var LocalDB = (function () {
   db.collection("banques").onSnapshot(function (snap) {
     banques = [];
     snap.docs.forEach(function (d) { var x = d.data() || {}; if (typeof x.nom === "string" && x.nom.trim()) banques.push({ id: d.id, nom: x.nom.trim(), ordre: Number(x.ordre) || 0 }); });
+    if (state === "ready") render();
+  });
+  db.collection("patrimoine").onSnapshot(function (snap) {
+    patri = [];
+    snap.docs.forEach(function (d) {
+      var x = d.data() || {}; if (typeof x.nom !== "string" || !x.nom.trim()) return;
+      var vals = {}; if (x.valeurs && typeof x.valeurs === "object") Object.keys(x.valeurs).forEach(function (m) { var v = Number(x.valeurs[m]); if (/^\d{4}-\d{2}$/.test(m) && isFinite(v)) vals[m] = v; });
+      patri.push({ id: d.id, nom: x.nom.trim(), type: String(x.type || "autre"), compte: typeof x.compte === "string" ? x.compte : "", valeurs: vals });
+    });
     if (state === "ready") render();
   });
   db.collection("objannee").onSnapshot(function (snap) {

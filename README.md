@@ -15,6 +15,7 @@ Linfa (« sève » en italien) est une application web de suivi de budget, insta
 - **Apparence** : les 6 thèmes de Ferro (Forêt par défaut, Clair, Sombre, Sable, Rose, Nuit citron) ou ses propres couleurs.
 - **PWA** : installation sur Android et iOS, fonctionne hors connexion après la première ouverture.
 - **Plusieurs comptes** : banque principale, carte Revolut, livrets… Chaque dépense, revenu, charge fixe ou virement est rattaché à un compte, et chacun a son solde attendu dans Mon compte. Un virement entre deux comptes à soi n'est saisi qu'une fois.
+- **Patrimoine** (onglet, collection `patrimoine`) : comptes, livrets, placements (PEA, assurance vie, PER… en France), crypto, or, immobilier, véhicules et prêts en cours. Patrimoine net du mois, évolution sur 24 mois, répartition, et rappel des montants à mettre à jour. Un compte courant ou un livret peut être relié à Mon compte pour se mettre à jour tout seul. Aucune connexion bancaire : tout est saisi à la main et reste sur l'appareil.
 - **Découvert** : quand le solde d'un compte (noté depuis la banque ou attendu) passe sous zéro, Mon compte affiche le découvert à combler et suit le rattrapage depuis le 1er ; un conseil le rappelle sur le Tableau. En début de mois, « Partir de ce solde » reprend le dernier solde du mois précédent.
 - **Favoris** : dans l'ajout rapide, « Garder en favori » enregistre une dépense habituelle (plein, boulangerie, coiffeur…) qu'on redonne ensuite en un geste.
 - **Raccourci** : un appui long sur l'icône de l'appli installée propose « Ajouter une dépense » (`?ajout=1`).

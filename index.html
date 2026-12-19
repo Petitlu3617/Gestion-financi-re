@@ -1408,6 +1408,8 @@ var LocalDB = (function () {
   var CUR = REGION && /^[A-Z]{3}$/.test(REGION.devise || "") ? REGION.devise : "EUR";
   try { new Intl.NumberFormat("fr-FR", { style: "currency", currency: CUR }); } catch (e) { CUR = "EUR"; }
   var INTL_ON = FR_LIKE.indexOf(PAYS) < 0;
+  // Placements : PEA et assurance vie n'existent qu'en France ; la crypto vaut partout.
+  SUBS["Placements"] = INTL_ON ? ["Crypto"] : ["PEA", "Assurance vie", "Crypto"];
   var NOTR = LANG === "fr" && !INTL_ON && CUR === "EUR";
   var INTL = {
     "Les virements vers ton livret ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.": "Les virements vers ton compte épargne ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.",

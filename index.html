@@ -193,6 +193,11 @@ button { cursor: pointer; }
 .ecart.ok { background: color-mix(in srgb, var(--pos) 12%, var(--surface)); color: var(--pos); }
 .ecart.ko { background: color-mix(in srgb, var(--imp) 12%, var(--surface)); color: var(--imp); }
 .ecart b { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.ecart.neg { background: var(--warn-soft); color: var(--warn); }
+.ecart .bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); margin-top: 8px; overflow: hidden; }
+.ecart .bar i { display: block; height: 100%; border-radius: 3px; background: currentColor; }
+.ecart .link { color: inherit; margin-top: 6px; font-weight: 600; }
+.dcv { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .vf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .vf .wide { grid-column: 1 / -1; }
 .vlist .row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1819,7 +1824,8 @@ var LocalDB = (function () {
     });
     if (!$("v-date").value || $("v-date").value.slice(0, 7) !== month) $("v-date").value = month === nowMonth ? todayKey() : month + "-01";
     var box = $("c-calc"); box.textContent = "";
-    if (c.debut == null || !isFinite(c.debut)) { box.append(el("p", "note", T("Entre le solde de ton compte au 1er {0} (sur ton relevé ou dans l'appli de ta banque), puis touche Comparer.", monthName(month, { month: "long" })))); return; }
+    var dbx = decouvBox(month, acc, fxMonth);
+    if (c.debut == null || !isFinite(c.debut)) { box.append(el("p", "note", T("Entre le solde de ton compte au 1er {0} (sur ton relevé ou dans l'appli de ta banque), puis touche Comparer.", monthName(month, { month: "long" })))); if (dbx) box.append(dbx); return; }
     var k = accCalc(month, acc, fxMonth), rec = k.rec, dep = k.dep, fx = k.fx, vir = k.vir, avm = k.avm, att = k.att;
     var g = el("div", "calc");
     function line(a, b, cls) { var x = el("span", cls, a), y = el("span", cls, b); g.append(x, y); }
@@ -1843,6 +1849,49 @@ var LocalDB = (function () {
       if (c.banque_le) msg.append(el("div", "note", T("Solde bancaire noté le {0}.", dayName(c.banque_le, { day: "numeric", month: "long" }))));
       box.append(msg);
     }
+    if (dbx) box.append(dbx);
+  }
+  // ---------- Découvert : dernier solde connu, reste à combler, rattrapage depuis le 1er ----------
+  // Solde connu d'un compte pour un mois : celui noté depuis la banque, sinon le solde attendu.
+  function soldeConnu(k, acc, fxMonth) {
+    var c = cOf(k, acc);
+    if (c.banque != null && isFinite(c.banque)) return { v: c.banque, src: "banque", le: c.banque_le || "" };
+    var att = accCalc(k, acc, fxMonth).att;
+    return att == null ? null : { v: att, src: "att", le: "" };
+  }
+  function soldeLabel(s, k) {
+    return s.src === "banque" && s.le ? dayName(s.le, { day: "numeric", month: "long" }) : T("fin {0}", monthName(k, { month: "long" }));
+  }
+  function decouvBox(k, acc, fxMonth) {
+    var c = cOf(k, acc), s = soldeConnu(k, acc, fxMonth), wrap = el("div", "dcv"), d0 = c.debut != null && isFinite(c.debut) ? c.debut : null;
+    if (s && s.v < 0) {
+      var m = el("div", "ecart neg");
+      m.append(el("b", null, T("Découvert à combler : {0}", eur.format(-s.v))));
+      m.append(el("div", null, s.src === "banque" && s.le ? T("D'après le solde de ta banque noté le {0}.", dayName(s.le, { day: "numeric", month: "long" })) : T("D'après ton solde attendu.")));
+      if (d0 != null && d0 < 0 && s.v > d0) {
+        m.append(el("div", null, T("Depuis le 1er, {0} déjà comblés sur {1}.", eur.format(s.v - d0), eur.format(-d0))));
+        var bar = el("div", "bar"), f = el("i"); f.style.width = Math.max(2, Math.min(100, (s.v - d0) / -d0 * 100)) + "%"; bar.append(f); m.append(bar);
+      }
+      wrap.append(m);
+    } else if (s && d0 != null && d0 < 0) {
+      var ok = el("div", "ecart ok");
+      ok.append(el("b", null, T("Découvert comblé")), T("Tu as commencé {0} à {1} : ton compte est revenu au-dessus de zéro.", monthName(k, { month: "long" }), "−" + eur.format(-d0)));
+      wrap.append(ok);
+    }
+    // Pas encore de solde ce mois-ci : proposer de repartir du dernier solde du mois précédent.
+    if (d0 == null && !(c.banque != null && isFinite(c.banque))) {
+      var pk = shift(k, -1), ps = soldeConnu(pk, acc);
+      if (ps) {
+        var sug = el("div", "ecart " + (ps.v < 0 ? "neg" : "ok"));
+        var lab = ps.src === "banque" && ps.le ? T("Solde de ta banque noté le {0} : {1}", dayName(ps.le, { day: "numeric", month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v))) : T("Solde attendu fin {0} : {1}", monthName(pk, { month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v)));
+        sug.append(el("div", null, lab));
+        var go = el("button", "link", T("Partir de ce solde")); go.type = "button";
+        go.addEventListener("click", function () { $("c-start").value = fmtIn(ps.v); var f = $("c-form"); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", { cancelable: true })); });
+        var gw = el("div"); gw.append(go); sug.append(gw);
+        wrap.append(sug);
+      }
+    }
+    return wrap.children.length ? wrap : null;
   }
   $("c-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
@@ -2204,6 +2253,10 @@ var LocalDB = (function () {
     renderGroups(all, total);
 
     var tips = [];
+    // Découvert du compte principal : ce mois-ci, ou à défaut le dernier solde du mois précédent.
+    var dsk = soldeConnu(month, "main", fxMonth), dpk = shift(month, -1), dps = dsk ? null : soldeConnu(dpk, "main");
+    if (dsk && dsk.v < 0) tips.push({ k: "warn", t: T("Ton compte est à découvert de {0} : comble-le en priorité, c'est l'argent le plus cher.", eur.format(-dsk.v)) });
+    else if (dps && dps.v < 0) tips.push({ k: "warn", t: T("Ton dernier solde noté ({0}) était à découvert de {1} : comble-le en priorité, c'est l'argent le plus cher.", soldeLabel(dps, dpk), eur.format(-dps.v)) });
     if (all.length) {
       var prevK2 = shift(month, -1), prevRows = monthRows(prevK2), prevTot = sum(prevRows), prevName = monthName(prevK2, { month: "long" });
       var isPlR = function (r) { return ["alcool", "plaisir", "café"].indexOf(String(r.sous || "").toLowerCase()) >= 0; };

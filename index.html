@@ -310,6 +310,16 @@ button { cursor: pointer; }
 .sheet .fields select, .cpt-in select { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; color: var(--ink); }
 .sheet .fields input { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; }
 .sheet .primary { min-height: 52px; font-size: 1rem; }
+/* Dictée */
+.dit { display: flex; flex-direction: column; gap: 6px; }
+.ditl { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; }
+.ditl input { min-height: 52px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); width: 100%; }
+.ditl button { border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+.theme .ditl button { background: var(--fl); color: var(--fl-ink); }
+.ditl svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ditl button[aria-pressed="true"], .theme .ditl button[aria-pressed="true"] { background: var(--warn); color: var(--surface); }
+@media (prefers-reduced-motion: no-preference) { .ditl button[aria-pressed="true"] { animation: ecoute 1.2s ease-in-out infinite; } }
+@keyframes ecoute { 50% { opacity: .55; } }
 /* Tri des articles du ticket */
 .tri { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
 #qa-tri-box { display: flex; flex-direction: column; gap: 8px; }
@@ -1260,7 +1270,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v32</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v33</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -1269,6 +1279,11 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
   <form class="sheet" id="qa-form" novalidate aria-labelledby="qa-title">
     <div class="grab" aria-hidden="true"></div>
     <h2 id="qa-title">Nouvelle dépense</h2>
+    <div class="dit" id="qa-dit" hidden>
+      <div class="ditl"><input id="qa-dit-t" autocomplete="off" enterkeyhint="done" maxlength="400" aria-label="Écrire ou dicter une dépense" placeholder="12,50 boulangerie hier"><button type="button" id="qa-dit-m" aria-label="Dicter une dépense" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button></div>
+      <p class="note" id="qa-dit-n" role="status"></p>
+      <button type="button" class="primary small" id="qa-dit-go" hidden></button>
+    </div>
     <div class="scan">
       <div class="scanbtns">
         <label class="scanbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photographier le ticket</span><input type="file" id="qa-photo" accept="image/*" capture="environment"></label>
@@ -2421,7 +2436,7 @@ var LocalDB = (function () {
     qaCat = ""; $("qa-cat").value = ""; $("qa-montant").value = ""; $("qa-lib").value = ""; $("qa-sub").value = ""; $("qa-msg").textContent = "";
     $("qa-fav").checked = false; renderFavs(); setQaAcc(lastAcc());
     $("qa-date").value = month === nowMonth ? todayKey() : month + "-01";
-    Devises.open();
+    Devises.open(); Dictee.ouvrir();
     $("qa").hidden = false; document.body.style.overflow = "hidden";
     setTimeout(function () { $("qa-montant").focus(); }, 120);
   }
@@ -2433,7 +2448,7 @@ var LocalDB = (function () {
       .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = tc(s); dl.appendChild(o); });
     Tri.maj();
   }
-  function closeQa() { $("qa").hidden = true; document.body.style.overflow = ""; }
+  function closeQa() { Dictee.stop(); $("qa").hidden = true; document.body.style.overflow = ""; }
   $("qa-cat").addEventListener("input", function () { setQaCat($("qa-cat").value.trim()); });
   $("fab").addEventListener("click", openQa);
   $("qa-cancel").addEventListener("click", closeQa);
@@ -3915,11 +3930,11 @@ var LocalDB = (function () {
     }
     function key(lbl) { return norm(lbl).replace(/\d+/g, " ").split(" ").filter(function (w) { return w.length >= 3; }).slice(0, 2).join(" "); }
     function learned() { return lsJson("depenses-import-regles") || {}; }
-    function guess(raw, cl) {
+    function guess(raw, cl, connu) {
       var k = key(cl), L = learned();
       if (k && L[k]) return L[k];
       var hit = null; rows.some(function (r) { if (r.libelle && key(r.libelle) && key(r.libelle) === k) { hit = r.categorie + (r.sous ? "|" + r.sous : ""); return true; } return false; });
-      if (hit) return hit;
+      if (hit || connu) return hit || "";
       var n = norm(raw);
       if (/\b(carte|cb)\b/.test(n) && /totalenerg|total energ/.test(n)) return "Carburant";
       for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(n)) return RULES[i][1];
@@ -4038,7 +4053,7 @@ var LocalDB = (function () {
       // Les meilleures correspondances d'abord : même nom, puis date la plus proche. Une dépense notée ne sert qu'une fois.
       var cand = [];
       list.forEach(function (t, i) {
-        if (!(t.montant < 0) || isTransfer(t.raw)) return;
+        if (!(t.montant < 0) || (!t.lib && isTransfer(t.raw))) return;
         rows.forEach(function (r) {
           if (Math.abs(r.montant - Math.abs(t.montant)) >= 0.005) return;
           var j = Math.abs(daysBetween(r.date, t.date)); if (j > 4) return;
@@ -4047,9 +4062,10 @@ var LocalDB = (function () {
       });
       cand.sort(function (a, b) { return a.s - b.s; }).forEach(function (c) { if (paires[c.i] || used["d" + c.r.id]) return; paires[c.i] = c; used["d" + c.r.id] = 1; });
       return list.map(function (t, i) {
-        var cl = clean(t.raw), it = { i: i, date: t.date, montant: t.montant, raw: t.raw, lib: cl, on: true, why: "", shot: t.shot, sur: t.sur !== false };
+        var cl = t.lib || clean(t.raw), it = { i: i, date: t.date, montant: t.montant, raw: t.raw, lib: cl, on: true, why: "", shot: t.shot, sur: t.sur !== false };
         var abs = Math.abs(t.montant), k = t.date.slice(0, 7);
-        if (isTransfer(t.raw)) { it.type = "vir"; }
+        if (t.lib) { it.type = t.rev ? "rev" : "dep"; it.cat = t.cat || "Autre"; it.sous = t.sous || ""; if (t.rev) it.src = guessSource(t.raw, cl); }
+        else if (isTransfer(t.raw)) { it.type = "vir"; }
         else if (t.montant < 0) { it.type = "dep"; var g = guess(t.raw, cl).split("|"); it.cat = g[0]; it.sous = g[1] || ""; }
         else { it.type = "rev"; it.src = guessSource(t.raw, cl); }
         function near(d, n) { return Math.abs(daysBetween(d, t.date)) <= n; }
@@ -4115,6 +4131,7 @@ var LocalDB = (function () {
           draw();
         });
         ctl.append(ty);
+        if (it.type === "dep" && it.sous) meta.append(" · " + tc(it.sous));
         if (it.type === "dep") ctl.append(catSelect(it));
         else if (it.type === "rev") { var src = el("input"); src.value = it.src; src.setAttribute("aria-label", "Source du revenu"); src.addEventListener("input", function () { it.src = src.value; }); ctl.append(src); }
         else ctl.style.gridTemplateColumns = "minmax(0, 1fr)";
@@ -4307,7 +4324,8 @@ var LocalDB = (function () {
     $("shot-btn").addEventListener("click", function () { $("shot-file").click(); });
     $("shot-file").addEventListener("change", function () { var f = Array.prototype.slice.call(this.files || [], 0, 12); this.value = ""; if (f.length) lireShots(f); });
 
-    function ouvrir(list) {
+    function ouvrir(list, titre) {
+      $("imp-title").textContent = titre || T("Relevé à importer");
       items = prepare(list.slice(0, 3000).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }));
       filt = "all"; document.querySelectorAll("#imp .impfilt .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.f === "all" ? "true" : "false"); });
       fillAccSel("imp-compte", selAcc); draw(); $("imp").hidden = false; document.body.style.overflow = "hidden"; $("imp-list").scrollTop = 0;
@@ -4332,7 +4350,179 @@ var LocalDB = (function () {
     $("imp-go").addEventListener("click", commit);
     $("imp-cancel").addEventListener("click", close);
     $("imp").addEventListener("click", function (ev) { if (ev.target === $("imp")) close(); });
-    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, lire: lire, ouvrir: function (lots) { ouvrir(fusion(lots)); } };
+    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, lire: lire, ouvrir: function (lots) { ouvrir(fusion(lots)); }, montrer: function (l) { ouvrir(l, "Vérifie, puis ajoute"); }, guess: function (lib, connu) { return guess(lib, lib, connu); } };
+  })();
+
+  // ---------- Dictée : une phrase devient une ou plusieurs dépenses (en français) ----------
+  var Dictee = (function () {
+    var N1 = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100, mille: 1000 };
+    var MOT = "(?:" + Object.keys(N1).sort(function (a, b) { return b.length - a.length; }).join("|") + ")";
+    function plat(t) { return Array.from(t).map(function (c) { return c.normalize("NFD")[0].toLowerCase(); }).join("").replace(/[’`]/g, "'"); }
+    function valeur(t) {
+      var tot = 0, cur = 0;
+      t.split(/[\s-]+/).forEach(function (w) { if (w === "et" || !w) return; var v = N1[w]; if (v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else if (v === 100) cur = (cur || 1) * 100; else if (v === 20 && cur % 100 === 4) cur += 76; else cur += v; });
+      return tot + cur;
+    }
+    // « douze euros cinquante » devient « 12 euros 50 » : seuls les nombres liés à un prix sont touchés.
+    function chiffres(t) {
+      var suite = MOT + "(?:(?:[\\s-]+et)?[\\s-]+" + MOT + ")*", B = "(^|[^a-z0-9])";
+      [new RegExp(B + "(" + suite + ")(?=\\s*(?:euros?|€|centimes?|balles)(?![a-z]))"), new RegExp("((?:euros?|€|balles)\\s+(?:et\\s+)?)(" + suite + ")(?![a-z])")].forEach(function (re) {
+        for (var i = 0; i < 20; i++) {
+          var m = plat(t).match(re); if (!m) break;
+          var a = m.index + m[1].length, v = valeur(m[2]); if (re.source[0] === "(" && /euro|€|balles/.test(m[1]) && (v < 5 || v > 99)) break;
+          t = t.slice(0, a) + (/euro|€|balles/.test(m[1]) && v < 10 ? "0" : "") + v + t.slice(a + m[2].length);
+        }
+      });
+      return t;
+    }
+    var PRIX = /(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.](\d{1,2}))?\s*(?:euros?|eur\b|€|balles)(?:\s*(?:et\s+)?(\d{2})(?!\d|\s*(?:euros?|€|%))(?:\s*centimes?)?)?/g, SEC = /(\d+)[,.](\d{2})(?!\d)()()/g, CENT = /()(?:^|\s)(\d{1,2}) centimes?/g;
+    function prix(p) {
+      var out = [], m; PRIX.lastIndex = 0;
+      while ((m = PRIX.exec(p))) out.push({ i: m.index, f: m.index + m[0].length, v: Number(m[1].replace(/[ .]/g, "")) + Number(((m[2] || m[3] || "0") + "0").slice(0, 2)) / 100 });
+      if (!out.length) { SEC.lastIndex = 0; while ((m = SEC.exec(p))) out.push({ i: m.index, f: m.index + m[0].length, v: Number(m[1] + "." + m[2]) }); }
+      if (!out.length) { CENT.lastIndex = 0; while ((m = CENT.exec(p))) out.push({ i: m.index, f: m.index + m[0].length, v: Number(m[2]) / 100 }); }
+      if (!out.length && (m = p.match(/^(\d{1,5}) (?=[a-z])/) || p.match(/ (\d{1,5})$/))) out.push({ i: m.index, f: m.index + m[0].length, v: Number(m[1]) }); // « 12 boulangerie »
+      return out.filter(function (x) { return x.v > 0 && x.v < 1e6; });
+    }
+    var JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+    function k(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    // Une dépense est déjà faite : « lundi » veut dire le dernier lundi.
+    function date(p) {
+      var n = new Date(), y = n.getFullYear(), mo = n.getMonth(), j = n.getDate(), m, d;
+      function rep(m, d) { return { d: k(d), i: m.index, n: m[0].length }; }
+      if ((m = p.match(/\b(avant.hier|hier|aujourd'?hui|ce matin|ce midi|ce soir|cet apres.midi|tout a l'heure)( (?:soir|matin|midi|apres.midi))?\b/))) return rep(m, new Date(y, mo, j - (/^avant/.test(m[1]) ? 2 : m[1] === "hier" ? 1 : 0)));
+      if ((m = p.match(/\bil y a (\d+|un|une|deux|trois|quatre|cinq|six) (jours?|semaines?)\b/))) return rep(m, new Date(y, mo, j - (Number(m[1]) || N1[m[1]]) * (/^s/.test(m[2]) ? 7 : 1)));
+      if ((m = p.match(new RegExp("\\b(?:(?:" + JS.join("|") + ") )?(?:le )?(\\d{1,2})(?:er)? (" + MS.join("|") + ")(?: (20\\d\\d))?\\b")))) { d = new Date(+m[3] || y, MS.indexOf(m[2]), +m[1]); if (!m[3] && d > n) d = new Date(y - 1, MS.indexOf(m[2]), +m[1]); return rep(m, d); }
+      if ((m = p.match(/\b(?:le )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/)) && +m[2] <= 12 && +m[1] <= 31) { var a = +m[3] || y; if (a < 100) a += 2000; d = new Date(a, m[2] - 1, +m[1]); if (!m[3] && d > n) d = new Date(y - 1, m[2] - 1, +m[1]); return rep(m, d); }
+      if ((m = p.match(new RegExp("\\b(?:le )?(" + JS.join("|") + ")(?: (?:dernier|passe|soir|matin|midi))?\\b")))) { var w = JS.indexOf(m[1]), e = (n.getDay() - w + 7) % 7; if (!e && /dernier|passe/.test(m[0])) e = 7; return rep(m, new Date(y, mo, j - e)); }
+      if ((m = p.match(/\ble (\d{1,2})(?!\d|[,.]\d|\s*(?:euro|€))\b/)) && +m[1] >= 1 && +m[1] <= 31) { d = new Date(y, mo, +m[1]); if (d > n) d = new Date(y, mo - 1, +m[1]); return rep(m, d); }
+      return null;
+    }
+    var REV_RE = /\b(?:j'ai recu|recu de|on m'a (?:donne|rembourse|verse|rendu)|m'a (?:donne|rembourse|verse|rendu)|j'ai gagne|j'ai touche|j'ai ete rembourse|j'ai vendu|mon salaire|salaire de|ma paie|remboursement (?:de|cpam|mutuelle))\b/;
+    // Mots de tous les jours vers la bonne catégorie ; les magasins, eux, sont reconnus comme sur un relevé.
+    var SENS = [
+      [/\b(essence|gasoil|gazole|diesel|carburant|sans plomb|plein(?: d'essence| de gasoil)?|station service)\b/, "Carburant"],
+      [/\b(peages?|autoroute)\b/, "Transport|Péages"], [/\b(parking|horodateur|stationnement)\b/, "Transport|Parking"], [/\b(billets? de train|train|tgv)\b/, "Transport|Train"], [/\b(tickets? de (?:bus|metro|tram)|bus|metro|tramway|tisseo)\b/, "Transport|Transports en commun"], [/\b(taxi|uber(?! eats)|vtc|covoiturage)\b/, "Transport"],
+      [/\b(resto|restaurant|restau|creperie|dejeuner|diner)\b/, "Loisirs|Restaurants"], [/\b(kebab|tacos|burger|mcdo|mac ?do|fast.?food|sandwich|pizzas?)\b/, "Loisirs|Fast-food"], [/\b(boulangerie|viennoiseries?|croissants?|chocolatines?|pains? au chocolat|un cafe|cafes|un the)\b/, "Loisirs|Café"], [/\b(verres?|pinte|apero|bar)\b/, "Loisirs|Alcool"], [/\b(cine|cinema|concert|theatre|musee|spectacle|sortie|boite)\b/, "Loisirs|Sorties"], [/\b(salle de sport|mma|muscu|piscine|escalade)\b/, "Loisirs|Sport"],
+      [/\b(loyer)\b/, "Logement"], [/\b(bouteilles? de gaz|gaz|propane|butane)\b/, "Gaz"], [/\b(electricite|facture d'eau)\b/, "Énergie"], [/\b(pharmacie|medecin|docteur|dentiste|medicaments?|kine|lunettes)\b/, "Santé"], [/\b(coiffeur|coupe de cheveux|barbier)\b/, "Coiffeur"], [/\b(cadeaux?)\b/, "Cadeaux"], [/\b(vetements?|chaussures?|pantalon|pull|veste|jean|t.?shirt|manteau|baskets)\b/, "Vêtements"],
+      [/\b(garage|vidange|pneus?|bricolage|outils?|reparation|plaquettes)\b/, "Entretien et bricolage"], [/\b(hotel|camping|avion|billets? d'avion|location de vacances|auberge)\b/, "Vacances"], [/\b(abonnement)\b/, "Abonnements"], [/\b(forfait|telephone|internet)\b/, "Téléphone et internet"], [/\b(assurance)\b/, "Assurances"], [/\b(impots?|amende|pv)\b/, "Impôts"], [/\b(dons?)\b/, "Dons"], [/\b(retrait|distributeur)\b/, "Espèces"], [/\b(livret|epargne|mis de cote)\b/, "Épargne"],
+      [/\b(bonbons?|sucreries?|gateaux?|chocolats?|biscuits?|glaces?|chips|sodas?|coca)\b/, "Courses|Plaisir"], [/\b(bieres?|vins?|alcool|whisky|rhum|pastis)\b/, "Courses|Alcool"], [/\b(lessive|savon|shampo\w*|dentifrice|papier toilette|produits? menagers?|eponges?)\b/, "Courses|Hygiène et entretien"],
+      [/\b(courses|supermarche|epicerie|marche|primeur|boucherie|boucher|poissonnerie|fromagerie|pain|baguettes?|fruits?|legumes?|viande|poulet|lait|oeufs|fromage|pates|riz|eau)\b/, "Courses|Nécessaire"]
+    ];
+    function categorie(lib, p) {
+      var g = Import.guess(lib, true); if (g) return g; // déjà rangé une fois : on fait pareil
+      for (var i = 0; i < SENS.length; i++) if (SENS[i][0].test(p)) return SENS[i][1] === "Courses|Nécessaire" && /\bcourses\b/.test(p) ? "Courses" : SENS[i][1];
+      g = Import.guess(lib); if (g !== "Autre") return g;
+      var c = CATS.filter(function (x) { return plat(x) === plat(lib); })[0]; if (c) return c;
+      var t = Tri.classer(lib); return t !== "Nécessaire" ? "Courses|" + t : "";
+    }
+    var DEB = /^(?:(?:et|puis|ensuite|alors|euh|donc|aussi|enfin|plus|avec|voila|bon)\s+|j'ai\s+|je\s+viens\s+de\s+|je\s+viens\s+d'|je\s+|(?:tout juste|juste)\s+|(?:re)?(?:depense|depenser|paye|payer|achete|acheter|pris|prendre|mis|mettre|fait|faire|regle|regler|claque|laisse|recu|gagne|touche|vendu|eu|ete)\s+|on m'a\s+(?:donne|rembourse|verse|rendu)\s+|(?:note|ajoute|rajoute|compte)\s+|(?:une?\s+)?depense\s+(?:de\s+)?|pour\s+|chez\s+|de\s+la\s+|de\s+l'|de\s+|du\s+|des\s+|d'|[dl]\s+|a\s+la\s+|a\s+l'|a\s+|au\s+|aux\s+|dans\s+(?:la\s+|le\s+|les\s+|un\s+|une\s+)?|en\s+|sur\s+|le\s+|la\s+|les\s+|l'|un\s+|une\s+|mon\s+|ma\s+|mes\s+|quelques\s+|[,.;:!\s-]+)/;
+    var FINM = /(?:[,.;:!\s-]+|\s+(?:et|puis|pour|de|du|des|a|au|aux|chez|en|le|la|les|un|une|dans|sur|avec|dont|ca fait|ca m'a coute|m'a coute|coute|total|par carte|en carte|en especes|en liquide|en cash|par cb|cb))$/;
+    function nettoie(t) {
+      for (var i = 0; i < 25; i++) { var p = plat(t), m = p.match(DEB); if (m && m[0].length) { if (m[0].length >= t.length) return ""; t = t.slice(m[0].length); continue; } m = p.match(FINM); if (m) { t = t.slice(0, m.index); continue; } break; }
+      return t.trim();
+    }
+    function enleve(t, i, n) { return (t.slice(0, i) + " " + t.slice(i + n)).replace(/\s+/g, " "); }
+    function un(seg, dflt) {
+      var t = seg.replace(/\s+/g, " ").trim(), pr = prix(plat(t))[0]; if (!pr) return null;
+      var x = enleve(t, pr.i, pr.f - pr.i), d = date(plat(x)); if (d) x = enleve(x, d.i, d.n);
+      var pl = plat(x), rev = REV_RE.test(plat(t)), lib = nettoie(x);
+      // « des courses chez Leclerc » : le magasin fait un meilleur nom.
+      var mg = plat(lib).match(/^(?:courses|plein|achats?|trucs?|choses?)(?: .*?)? (?:chez|a|au|aux) (?=\S)/); if (mg) lib = lib.slice(mg[0].length);
+      lib = lib.replace(/\s(?:à|a|de|pour)\s+(?=chez\s)/i, " "); if (rev) lib = lib.replace(/^(de|d')\s*/i, "");
+      lib = lib.charAt(0).toUpperCase() + lib.slice(1);
+      var c = rev ? "" : categorie(lib, pl);
+      if (!lib && c) lib = "";
+      return { montant: pr.v, lib: lib.slice(0, 80), cat: c.split("|")[0], sous: c.split("|")[1] || "", date: d ? d.d : dflt, dite: !!d, rev: rev, p: pl };
+    }
+    // « dont 6 de bonbons et trois de bière » : après « dont », un nombre seul est forcément en euros.
+    function euros(x) {
+      for (var i = 0; i < 8; i++) {
+        var m = plat(x).match(new RegExp("(^\\s*|,\\s*|\\bet\\s+)(\\d+(?:[,.]\\d{1,2})?|" + MOT + "(?:[\\s-]+" + MOT + ")*)(?=\\s+(?:de|d'|en|pour|a la|au)(?![a-z]))")); if (!m) break;
+        var a = m.index + m[1].length; x = x.slice(0, a) + (/\d/.test(m[2]) ? m[2] : valeur(m[2])) + " euros" + x.slice(a + m[2].length);
+      }
+      return x;
+    }
+    function lire(brut) {
+      var t = chiffres(String(brut || "").replace(/\s+/g, " ").trim()), out = [];
+      // Une dépense par morceau de phrase qui contient un prix.
+      var p = plat(t), cuts = [], re = /,(?!\d)\s*|;\s*|\.(?!\d)\s*|\s(?:et|puis|ensuite|plus)\s/g, m, segs = [], a = 0;
+      while ((m = re.exec(p))) { segs.push(t.slice(a, m.index)); a = m.index + m[0].length; re.lastIndex = a; } segs.push(t.slice(a));
+      var sep = [], grp = [];
+      segs.forEach(function (s) { var n = prix(plat(s)).length, der = grp[grp.length - 1]; if (/^\s*dont\b/.test(plat(s)) && der) der.t += " " + s; else if (n) { if (der && !der.n) { der.t += " " + s; der.n = n; } else grp.push({ t: s, n: n }); } else if (der) der.t += (der.n ? ", " : " ") + s; else grp.push({ t: s, n: 0 }); });
+      var parts = [];
+      grp.forEach(function (g) {
+        var dont = plat(g.t).search(/\bdont\b/), corps = dont > 0 ? g.t.slice(0, dont) : g.t, pr = prix(plat(corps));
+        if (pr.length > 1) { // « boulangerie 5 euros essence 40 euros »
+          var avant = nettoie(corps.slice(0, pr[0].i)).length > 0, b = 0;
+          pr.forEach(function (x, i) { var fin = i === pr.length - 1 ? corps.length : avant ? x.f : pr[i + 1].i; parts.push({ t: corps.slice(b, fin) }); b = fin; });
+        } else parts.push({ t: corps });
+        if (dont > 0 && parts.length) parts[parts.length - 1].dont = euros(g.t.slice(dont + 4));
+      });
+      var glob = null; parts.forEach(function (x) { var d = date(plat(x.t)); if (d && !glob) glob = d.d; });
+      var cour = glob || todayKey();
+      parts.forEach(function (x) {
+        var o = un(x.t, cour); if (!o) return; if (o.dite) cour = o.date;
+        out.push(o);
+        if (x.dont) prix(plat(x.dont)).forEach(function (q, i, l) {
+          var bout = x.dont.slice(q.i, l[i + 1] ? l[i + 1].i : undefined), e = un(bout, o.date); if (!e || e.montant >= o.montant) return;
+          o.montant = Math.round((o.montant - e.montant) * 100) / 100;
+          if (e.dite && !o.dite) { o.date = cour = e.date; o.dite = true; } // « … dont 10 de sucreries hier »
+          if (o.cat === "Courses" && (!e.cat || e.cat === "Courses")) { e.cat = "Courses"; e.sous = e.sous || Tri.classer(e.lib); if (!o.sous) o.sous = "Nécessaire"; }
+          else if (!e.cat) { e.cat = o.cat; }
+          if (o.lib) e.lib = o.lib + " : " + e.lib.toLowerCase(); out.push(e);
+        });
+      });
+      return out;
+    }
+    var liste = [], tt = null, rec = null;
+    function note(t, err) { var n = $("qa-dit-n"); n.className = err ? "msg" : "note"; n.textContent = t; }
+    function resume(o) { return [eur.format(o.montant), o.lib, o.cat ? o.cat + (o.sous ? " (" + o.sous.toLowerCase() + ")" : "") : "", o.date === todayKey() ? "" : dayName(o.date, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · "); }
+    function verifier() {
+      var l = liste.map(function (o) { return { date: o.date, montant: o.rev ? o.montant : -o.montant, raw: o.lib || o.cat || "Dépense", lib: o.lib || o.cat || "Dépense", cat: o.cat, sous: o.sous, rev: o.rev, shot: true, sur: true }; });
+      closeQa(); Import.montrer(l);
+    }
+    function appliquer(vocal) {
+      var t = $("qa-dit-t").value.trim(); liste = t ? lire(t) : []; $("qa-dit-go").hidden = true;
+      if (!t) return aide();
+      if (!liste.length) return note(vocal ? "Je n'ai pas entendu de montant. J'ai compris : « " + t + " ». Ajoute le prix." : "Ajoute un montant, par exemple 12,50.", vocal);
+      if (liste.length > 1 || liste[0].rev) {
+        note("Compris : " + liste.map(function (o) { return (o.rev ? "+" : "") + eur.format(o.montant) + (o.lib ? " " + o.lib : ""); }).join(", ") + ".");
+        $("qa-dit-go").textContent = liste.length > 1 ? "Vérifier les " + liste.length + " opérations" : "Vérifier cette rentrée d'argent"; $("qa-dit-go").hidden = false;
+        if (vocal) verifier(); return;
+      }
+      var o = liste[0]; Devises.open();
+      $("qa-montant").value = String(o.montant.toFixed(2)).replace(".", ","); $("qa-date").value = o.date; $("qa-lib").value = o.lib; $("qa-sub").value = o.sous; setQaCat(o.cat);
+      ["qa-montant", "qa-date", "qa-lib"].concat(o.cat ? ["qa-cat"] : []).forEach(function (i) { $(i).classList.add("autof"); });
+      note("Compris : " + resume(o) + ". " + (o.cat ? "Vérifie, puis enregistre." : "Choisis la catégorie, puis enregistre."));
+    }
+    function aide() { note("Tu peux aussi dire « 40 euros de courses chez Lidl dont 6 de bonbons »."); }
+    function ouvrir() {
+      $("qa-dit").hidden = LANG !== "fr"; $("qa-dit-t").value = ""; $("qa-dit-go").hidden = true; liste = []; stop(); aide();
+    }
+    function stop() { if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) {} } $("qa-dit-m").setAttribute("aria-pressed", "false"); }
+    function clavier(t) { stop(); note(t, true); $("qa-dit-t").focus(); }
+    function dicter() {
+      if (rec) { try { rec.stop(); } catch (e) { stop(); } return; }
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return clavier("Ce navigateur ne sait pas écouter. Touche le micro de ton clavier : ça marche pareil.");
+      var r = rec = new SR(), final = ""; r.lang = "fr-FR"; r.interimResults = true; r.maxAlternatives = 1;
+      r.onresult = function (ev) { if (rec !== r) return; var tout = ""; final = ""; for (var i = 0; i < ev.results.length; i++) { tout += ev.results[i][0].transcript + " "; if (ev.results[i].isFinal) final += ev.results[i][0].transcript + " "; } $("qa-dit-t").value = tout.trim(); };
+      r.onerror = function (ev) {
+        if (rec !== r) return;
+        if (ev.error === "no-speech") { stop(); note("Je n'ai rien entendu. Touche le micro et parle.", true); }
+        else if (ev.error === "not-allowed") clavier("Le micro est bloqué pour Linfa. Autorise-le dans ton navigateur, ou touche le micro de ton clavier.");
+        else if (ev.error !== "aborted") clavier("L'écoute ne marche pas dans ce navigateur. Touche le micro de ton clavier : ça marche pareil.");
+      };
+      r.onend = function () { if (rec !== r) return; stop(); if ($("qa-dit-t").value.trim()) appliquer(true); else note("Je n'ai rien entendu. Touche le micro et parle.", true); };
+      $("qa-dit-t").value = ""; $("qa-dit-go").hidden = true; $("qa-dit-t").blur(); $("qa-dit-m").setAttribute("aria-pressed", "true"); note("Je t'écoute… Dis le montant, le magasin et le jour.");
+      try { r.start(); } catch (e) { clavier("L'écoute n'a pas démarré. Touche le micro de ton clavier : ça marche pareil."); }
+    }
+    $("qa-dit-m").addEventListener("click", dicter);
+    $("qa-dit-t").addEventListener("input", function () { clearTimeout(tt); tt = setTimeout(function () { appliquer(false); }, 450); });
+    $("qa-dit-t").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(tt); appliquer(false); if (liste.length > 1) verifier(); else $("qa-dit-t").blur(); } });
+    $("qa-dit-go").addEventListener("click", verifier);
+    return { lire: lire, ouvrir: ouvrir, stop: function () { clearTimeout(tt); stop(); } };
   })();
 
   // ---------- Langue et apparence (mêmes thèmes que Ferro) ----------

@@ -309,6 +309,20 @@ button { cursor: pointer; }
 .sheet .fields select, .cpt-in select { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; color: var(--ink); }
 .sheet .fields input { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); width: 100%; }
 .sheet .primary { min-height: 52px; font-size: 1rem; }
+/* Tri des articles du ticket */
+.tri { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+#qa-tri-box { display: flex; flex-direction: column; gap: 8px; }
+#qa-tri-box[hidden] { display: none; }
+.trisum { display: flex; flex-direction: column; }
+.trisum div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+.trisum div:last-child { border-bottom: 0; }
+.trisum b { font-weight: 600; } .trisum .amt { font-weight: 700; white-space: nowrap; }
+.trisum small { grid-column: 1 / -1; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.tri summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.9rem; min-height: 32px; display: flex; align-items: center; }
+.trilist { display: flex; flex-direction: column; }
+.trilist label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.88rem; align-items: center; }
+.trilist label > span { min-width: 0; overflow-wrap: anywhere; } .trilist label > b { white-space: nowrap; }
+.trilist select { grid-column: 1 / -1; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
 /* Favoris et comptes dans l'ajout rapide */
 .favs { display: flex; flex-direction: column; gap: 6px; }
 .favlab { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -1260,6 +1274,14 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <div class="txt"><b id="qa-scanst" role="status">Lecture du ticket…</b><div class="bar" id="qa-scanbarw"><i id="qa-scanbar"></i></div><button type="button" class="lnk" id="qa-photo-del">Retirer la photo</button></div>
       </div>
     </div>
+    <div class="tri" id="qa-tri" hidden>
+      <label class="favchk"><input type="checkbox" id="qa-tri-on" checked> <b>Trier ce ticket</b></label>
+      <div id="qa-tri-box">
+        <div class="trisum" id="qa-tri-sum"></div>
+        <p class="note" id="qa-tri-note" role="status"></p>
+        <details id="qa-tri-det"><summary id="qa-tri-tit"></summary><div class="trilist" id="qa-tri-list"></div></details>
+      </div>
+    </div>
     <div class="amtin"><input id="qa-montant" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Montant"><select id="qa-dev" class="devsel" aria-label="Devise"></select></div>
     <div class="fxline" id="qa-fx" hidden><span id="qa-fx-eur"></span><label><span id="qa-fx-one">1 € =</span><input id="qa-taux" inputmode="decimal" autocomplete="off" aria-label="Taux de change"><span id="qa-fx-code"></span></label></div>
     <div class="favs" id="qa-favs" hidden><span class="favlab">Favoris</span><div class="chips" id="qa-favlist"></div></div>
@@ -1702,7 +1724,8 @@ var LocalDB = (function () {
       var mm = txt.match(MAGASINS[j][0]);
       if (mm) { res.magasin = MAGASINS[j][1] || mm[0].toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }); res.categorie = MAGASINS[j][2]; break; }
     }
-    if (CARBURANT.test(txt) && (!res.categorie || res.categorie === "Courses")) res.categorie = "Carburant";
+    // Un ticket de courses parle souvent de « litre » (lait, lessive) : il faut un vrai nom de carburant pour changer d'avis.
+    if (CARBURANT.test(txt) && (!res.categorie || (res.categorie === "Courses" && /GAZOLE|GASOIL|DIESEL|\bSP ?9[58]|SANS PLOMB|\bPOMPE\b/.test(txt)))) res.categorie = "Carburant";
     if (!res.magasin) {
       var first = lines.find(function (l) { return (l.match(/[A-Z]/g) || []).length >= 4 && !/TICKET|CAISSE|BIENVENUE|MERCI|\d{5}/.test(l); });
       if (first) res.magasin = first.slice(0, 28).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
@@ -1710,16 +1733,134 @@ var LocalDB = (function () {
     return res;
   }
 
+  // ---------- Tri du ticket : chaque article va en Nécessaire, Plaisir, Hygiène et entretien ou Alcool ----------
+  var Tri = (function () {
+    var SUBT = ["Nécessaire", "Plaisir", "Hygiène et entretien", "Alcool"];
+    // Mots des tickets français, abréviations comprises. L'ordre compte : la première liste qui correspond gagne.
+    var MOTS = [
+      ["Nécessaire", "VINAIGRE|VINAIGRETTE|LEVURE|SUCRE (POUDRE|SEMOULE|ROUX|BLANC|GLACE|VANILLE|CANNE|MORC\\w*)|SUCRE EN|FARINE|FROMAGE BLANC|(BOEUF|POULET|COQ|SAUCE|MOUTARDE|OIGNONS?|CREVETTES?|CUISSES?|MOULES|LARDONS).* (VIN|BIERE|CIDRE|COGNAC|PORTO)|GLACONS?|BONBONNE"],
+      ["Hygiène et entretien", "LESSIVE|LESS (LIQ|POUD|CAPS)\\w*|ASSOUPLISSANT|ADOUCISSANT|ADOUC|JAVEL|DETACHANT|DESINFECTANT|DEGRAISSANT|NETTOYANT|NETT\\b|LAVE ?(VITRE|SOL|LINGE|VAISSELLE)\\w*|LIQ\\w* VAIS\\w*|VAISSELLE|PASTILLES? LV|EPONGES?|SACS? POUB\\w*|POUBELLES?|ESSUIE|SOPALIN|PAPIER TOIL\\w*|PAP\\w* TOIL\\w*|PAP HYG\\w*|\\bPQ\\b|PH \\d+R|MOUCHOIRS?|KLEENEX|LOTUS(?! ?SPEC)|DENTIFRICE|DENTIF|BROSSES? A? ?DENTS?|BAIN DE BOUCHE|FIL DENTAIRE|SHAMP\\w*|SHP\\b|APRES SHAMP\\w*|GEL DOUCHE|GEL DCH|DOUCHE|SAVON|DEODORANT|DEO\\b|RASOIRS?|MOUSSE A RASER|LAMES?\\b|COTON|COTONS?.?TIGES?|SERVIETTES? HYG\\w*|TAMPONS?|PROTEGE.?SLIP|COUCHES?|LINGETTES?|CREME (MAINS|VISAGE|SOLAIRE)|LAIT CORPS|PANSEMENTS?|AMPOULES? LED|PILES? (LR|AA)\\w*|ANTI.?CALC\\w*|DESODORISANT|INSECTICIDE|SKIP|ARIEL|PERSIL (LIQ|CAPS|POUD)\\w*|OMO|LE CHAT|SOUPLINE|LENOR|PAIC|MIR\\b|FAIRY|CILLIT|AJAX|CIF|SANYTOL|DOMESTOS|HARPIC|CALGON|SIGNAL|COLGATE|SANOGYL|ELMEX|SENSODYNE|DOVE|NIVEA|AXE\\b|USHUAIA|LE PETIT MARSEILLAIS|PETIT MARS\\w*|SANEX|MENNEN|GILLETTE|WILKINSON|ALWAYS|NANA\\b|VANIA|TAMPAX|PAMPERS|HUGGIES|GARNIER|ELSEVE|HEAD.?SHOULDERS|FRANCK PROVOST|FEBREZE"],
+      ["Alcool", "BIERES?|\\bVINS?\\b|WHISKY|WHISKEY|RHUM|VODKA|GIN\\b|TEQUILA|PASTIS|RICARD|\\bPASTIS 51\\b|CHAMPAGNE|CREMANT|PROSECCO|MOUSSEUX|CIDRE|ROSE (AOP|AOC|IGP|DE|PROVENCE)|(ROUGE|BLANC) (AOP|AOC|IGP)|AOC|\\bIGP (PAYS|OC)|BORDEAUX|BDX|BOURGOGNE|COTES? DU (RHONE|ROUSS\\w*|MARM\\w*|FRONT\\w*|LUB\\w*)|COTES? DE (PROV\\w*|GASC\\w*|BLAYE|BOURG|DURAS)|CORBIERES|FRONTON|GAILLAC|MADIRAN|BUZET|CAHORS|BEAUJOLAIS|MUSCADET|SAUVIGNON|CHARDONNAY|MERLOT|MUSCAT|PORTO|MARTINI|SUZE|APEROL|SPRITZ|COGNAC|ARMAGNAC|LIQUEUR|SANGRIA|HEINEKEN|KRONENBOURG|KRO \\d*|1664|DESPERADOS|LEFFE|GRIMBERGEN|AFFLIGEM|CHOUFFE|CORONA|BUDWEISER|HOEGAARDEN|PELFORTH|KARMELIET|CHIMAY|DUVEL|PUNK IPA|\\bIPA\\b|JACK DANIEL\\w*|BALLANTINE\\w*|JOHNNIE|CLAN CAMPBELL|GET 27|JAGERMEISTER|POLIAKOV|SMIRNOFF|ABSOLUT|CAPTAIN MORGAN|HAVANA|BACARDI"],
+      ["Plaisir", "KINDER|KDR|BUENO|HARIBO|NUTELLA|FERRERO|ROCHER|MILKA|LINDT|COTE D.?OR|TOBLERONE|RAFFAELLO|M ?& ?M.?S|SNICKERS|TWIX|BOUNTY|MARS\\b|LION\\b|KIT ?KAT|MALTESERS|SMARTIES|DAIM|CRUNCH|SUCHARD|MERVEILLES|MON CHERI|OREO|GRANOLA|PRINCE\\b|PEPITO|BN\\b|LU\\b|PETIT ECOLIER|PIM.?S|MIKADO|FINGERS?|DELICHOC|SPECULOOS|LOTUS SPEC\\w*|BISCUITS?|BISC\\b|COOKIES?|GATEAUX?|GAT\\b|GAUFR\\w*|MADELEINES?|MADEL\\b|BROWNIES?|MUFFINS?|DONUTS?|BEIGNETS?|TARTES? (AU|AUX|POMM\\w*|CITR\\w*|FRAIS\\w*|CHOC\\w*)|ECLAIRS?|CROISSANTS?|PAINS? (AU )?CHOC\\w*|CHOCOLATINES?|VIENNOIS\\w*|PATISS\\w*|FLAN|CHOCOLATS?|CHOCO\\w*|CHOC\\b|TABL\\w* (NOIR|LAIT)|BONBONS?|CONFISERIES?|SUCETTES?|CHEWING\\w*|GUM\\b|HOLLYWOOD|CARAMBAR|MENTOS|TIC ?TAC|TAGADA|DRAGIBUS|CARAMELS?|GUIMAUVES?|MARSHMALL\\w*|CHAMALLOW\\w*|NOUGAT|REGLISSE|PATE A TART\\w*|GLACES?|CREME GLACEE|SORBETS?|MAGNUM|CORNETTO|HAAGEN\\w*|BEN ?(&|ET)? ?JERRY\\w*|BATONNETS?|DESSERTS?|LIEGEOIS|MOUSSE (AU )?CHOC\\w*|DANETTE|TIRAMISU|MARS GLACE|CHIPS|CRISPS|LAYS|LAY.?S|PRINGLES|VICO|BRET.?S|DORITOS|CURLY|MONSTER MUNCH|TUC\\b|BELIN|CACAHU\\w*|POPCORN|POP CORN|APERITIF|SODAS?|COCA\\w*|COCA.?COLA|PEPSI|ORANGINA|FANTA|SPRITE|OASIS|ICE ?TEA|LIPTON|SCHWEPPES|RED ?BULL|MONSTER|7 ?UP|SIROP|TEISSEIRE"]
+    ].map(function (x) { return [x[0], new RegExp("(^|[^A-Z0-9])(" + x[1] + ")(?![A-Z])")]; });
+    // Marques dont une lettre mal lue ne doit pas tout faire rater (KINOER → KINDER).
+    var FLOU = { "Plaisir": "KINDER HARIBO NUTELLA FERRERO TOBLERONE SNICKERS MALTESERS CARAMBAR GRANOLA PEPITO SPECULOOS CHOCOLAT BISCUIT BISCUITS COOKIES GATEAU GATEAUX BONBON BONBONS MADELEINES ORANGINA SCHWEPPES PRINGLES DORITOS DANETTE BROWNIE",
+      "Hygiène et entretien": "LESSIVE DENTIFRICE SHAMPOOING SHAMPOING DEODORANT ASSOUPLISSANT NETTOYANT MOUCHOIRS COLGATE LINGETTES PAMPERS VAISSELLE",
+      "Alcool": "WHISKY RICARD PASTIS CHAMPAGNE HEINEKEN DESPERADOS KRONENBOURG GRIMBERGEN CORBIERES BORDEAUX" };
+    var IGNORE = /TVA|\bT ?T ?C\b|\bH ?T\b|TAUX|RENDU|ESPECES|\bCB\b|CARTE|VISA|MASTERCARD|CONTACT|PAIEMENT|PAYE|MONNAIE|FIDELITE|CAGNOTT|EUROS? CUMULES?|AVOIR|SOLDE|POINTS?\b|NOMBRE|NB ART|ARTICLES?\b|S[O0]US.?T[O0]TAL|\bTEL\b|SIRET|CAISSI|TICKET|MERCI|DEBIT|MONTANT|ELIGIBLE/;
+    var REMISE = /REMISE|REDUC|PROMO|\bBON\b|COUPON|IMMEDIAT|OFFERT/;
+    var FIN = /NET A PAYER|A PAYER|\bT[O0]TAL\b/;
+    var PRIX = /(-\s?)?(\d{1,3})\s?[,.]\s?(\d{2})(?!\d)(\s?-)?/g;
+    function prixDe(l) {
+      var out = [], m; PRIX.lastIndex = 0;
+      while ((m = PRIX.exec(l))) out.push({ v: parseFloat(m[2] + "." + m[3]) * (m[1] || m[4] ? -1 : 1), i: m.index, f: m.index + m[0].length });
+      return out;
+    }
+    function lettres(t) { return (t.match(/[A-Z]/g) || []).length; }
+    function propre(t) { return t.replace(/^[^A-Z0-9]+/, "").replace(/^\d{6,}\s*/, "").replace(/[\s.:*_€=~-]+$/, "").replace(/\s+/g, " ").trim(); }
+    function norm(t) { return sansAccents(t).toUpperCase().replace(/[^A-Z0-9&' ]/g, " ").replace(/\s+/g, " ").trim(); }
+    // Un article se reconnaît à ses mots, sans les poids ni les quantités : « KINDER BUENO X6 » et « KINDER BUENO X2 » sont le même.
+    function cle(t) { return norm(t).split(" ").filter(function (w) { return w.length > 1 && !/\d/.test(w); }).join(" "); }
+    function articles(raw) {
+      var ls = sansAccents(raw || "").toUpperCase().replace(/[|]/g, " ").split(/\n+/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean), out = [], attente = "";
+      for (var i = 0; i < ls.length; i++) {
+        var l = ls[i];
+        if (out.length && FIN.test(l) && !/S[O0]US.?T[O0]TAL/.test(l)) break;
+        var ps = prixDe(l);
+        if (REMISE.test(l) && ps.length && !/CAGNOTT|FIDELITE/.test(l)) { if (out.length) out[out.length - 1].prix -= Math.abs(ps[ps.length - 1].v); attente = ""; continue; }
+        if (IGNORE.test(l)) { attente = ""; continue; }
+        if (!ps.length) { attente = lettres(l) >= 3 && !/\d{5}/.test(l) ? propre(l) : ""; continue; }
+        var der = ps[ps.length - 1], reste = l.slice(der.f).replace(/€|EUR\b/g, "").trim();
+        var qte = l.match(/^(\d{1,2})\s?[X*×]\s?\d{1,3}\s?[,.]\s?\d{2}/), poids = /\bKG\b|\/ ?KG|€\/K/.test(l) && lettres(l.replace(/KG|EUR|X/g, "")) < 3;
+        if (qte || poids) {
+          if (!attente) continue; // simple détail d'un article déjà compté
+          out.push({ lib: attente, prix: qte && ps.length === 1 ? Math.round(der.v * +qte[1] * 100) / 100 : der.v }); attente = ""; continue;
+        }
+        if (reste.length > 4 && lettres(reste) > 2) { attente = ""; continue; } // le prix doit être en bout de ligne
+        var lib = propre(l.slice(0, ps.length > 1 && /[X*×]/.test(l.slice(ps[0].f, der.i)) ? ps[0].i : der.i).replace(/\s\d{1,2}\s?[X*×]\s?$/, ""));
+        if (ps.length > 1) lib = propre(lib.replace(/\s\d{1,2}\s?[X*×]?\s?\d{1,3}[,.]\d{2}.*$/, ""));
+        if (lettres(lib) < 3) { if (attente) out.push({ lib: attente, prix: der.v }); attente = ""; continue; }
+        if (der.v > 0 && der.v < 500) out.push({ lib: lib, prix: der.v });
+        attente = "";
+      }
+      return out.map(function (a) { a.prix = Math.round(a.prix * 100) / 100; return a; }).filter(function (a) { return a.prix > 0; });
+    }
+    function proche(a, b) { // une seule lettre de différence, même longueur à un près
+      if (Math.abs(a.length - b.length) > 1) return false;
+      var i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+    }
+    function appris() { var d = LocalDB.get("reglages", "tri"); return d && d.mots && typeof d.mots === "object" ? d.mots : {}; }
+    function classer(lib) {
+      var k = cle(lib), m = appris(); if (k && Object.prototype.hasOwnProperty.call(m, k) && SUBT.indexOf(m[k]) >= 0) return m[k];
+      var n = norm(lib), i;
+      for (i = 0; i < MOTS.length; i++) if (MOTS[i][1].test(n)) return MOTS[i][0];
+      var ws = n.split(" ").map(function (w) { return /[A-Z]{3}/.test(w) ? w.replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B") : w; }).filter(function (w) { return w.length >= 6; });
+      for (var s in FLOU) { var ref = FLOU[s].split(" "); if (ws.some(function (w) { return ref.some(function (x) { return proche(w, x); }); })) return s; }
+      return "Nécessaire";
+    }
+    var items = [];
+    function reset() { items = []; $("qa-tri").hidden = true; $("qa-tri-on").checked = true; $("qa-tri-det").open = false; $("qa-tri-list").textContent = ""; }
+    function possible() { return items.length > 1 && canon($("qa-cat").value) === "Courses" && $("qa-dev").value === CUR && num($("qa-montant").value) > 0; }
+    // Les montants enregistrés : tout ce qui n'est pas reconnu reste dans Nécessaire, pour que le total soit toujours celui du ticket.
+    function parts() {
+      var tot = num($("qa-montant").value), agg = {}, autres = 0, som = 0;
+      items.forEach(function (a) { agg[a.sub] = Math.round(((agg[a.sub] || 0) + a.prix) * 100) / 100; som += a.prix; if (a.sub !== SUBT[0]) autres += a.prix; });
+      autres = Math.round(autres * 100) / 100; som = Math.round(som * 100) / 100;
+      var ok = autres <= tot + 0.001, nec = Math.round((tot - autres) * 100) / 100, out = [];
+      SUBT.forEach(function (s) { var v = s === SUBT[0] ? nec : agg[s] || 0; if (v > 0) out.push({ sub: s, v: v }); });
+      return { ok: ok, parts: out, ecart: Math.round((tot - som) * 100) / 100 };
+    }
+    function maj() {
+      var on = possible(); $("qa-tri").hidden = !on; if (!on) return;
+      var p = parts(), box = $("qa-tri-sum"); box.textContent = "";
+      $("qa-tri-box").hidden = !$("qa-tri-on").checked;
+      $("qa-tri-tit").textContent = T("Voir et corriger les {0} articles", items.length);
+      p.parts.forEach(function (x) {
+        var d = el("div"), noms = items.filter(function (a) { return a.sub === x.sub; }).map(function (a) { return a.lib.charAt(0) + a.lib.slice(1).toLowerCase(); });
+        d.append(el("b", null, tc(x.sub)), el("span", "amt", eur.format(x.v)));
+        if (x.sub !== SUBT[0] && noms.length) { var sm = el("small", null, noms.slice(0, 4).join(", ") + (noms.length > 4 ? "…" : "")); sm.setAttribute("data-notr", ""); d.append(sm); }
+        box.append(d);
+      });
+      var n = $("qa-tri-note");
+      n.className = p.ok && p.ecart > -0.02 ? "note" : "msg";
+      n.textContent = !p.ok ? T("Les articles lus dépassent le total : corrige le montant ou décoche le tri.")
+        : Math.abs(p.ecart) < 0.02 ? T("Les articles tombent juste avec le total.")
+        : p.ecart > 0 ? T("{0} non reconnus sur le ticket : je les laisse dans Nécessaire.", eur.format(p.ecart))
+        : T("Les articles lus font {0} de plus que le total : vérifie le montant et la liste.", eur.format(-p.ecart));
+    }
+    function montrer(text) {
+      items = articles(text).map(function (a) { a.sub = a.auto = classer(a.lib); return a; });
+      var list = $("qa-tri-list"); list.textContent = "";
+      items.forEach(function (a) {
+        var l = el("label"), nm = el("span", null, a.lib), se = el("select"); nm.setAttribute("data-notr", "");
+        SUBT.forEach(function (s) { var o = el("option", null, tc(s)); o.value = s; if (s === a.sub) o.selected = true; se.append(o); });
+        se.setAttribute("aria-label", a.lib);
+        se.addEventListener("change", function () { a.sub = se.value; maj(); });
+        l.append(nm, el("b", null, eur.format(a.prix)), se); list.append(l);
+      });
+      maj();
+    }
+    async function retenir() {
+      var chg = items.filter(function (a) { return a.sub !== a.auto && cle(a.lib); }); if (!chg.length) return;
+      var m = Object.assign({}, appris()); chg.forEach(function (a) { m[cle(a.lib)] = a.sub; });
+      await db.collection("reglages").doc("tri").set({ mots: m });
+    }
+    $("qa-tri-on").addEventListener("change", maj); $("qa-dev").addEventListener("change", maj);
+    ["qa-montant", "qa-cat"].forEach(function (k) { $(k).addEventListener("input", maj); });
+    return { articles: articles, classer: classer, reset: reset, maj: maj, montrer: montrer, retenir: retenir, parts: parts, actif: function () { return possible() && $("qa-tri-on").checked; } };
+  })();
+
   var qaPhoto = null, qaPhotoUrl = null, scanToken = 0;
   function resetScan() {
-    scanToken++; qaPhoto = null;
+    scanToken++; qaPhoto = null; Tri.reset();
     if (qaPhotoUrl) { URL.revokeObjectURL(qaPhotoUrl); qaPhotoUrl = null; }
     $("qa-scanres").hidden = true; $("qa-photo").value = ""; $("qa-photo2").value = "";
     ["qa-montant", "qa-date", "qa-lib", "qa-cat"].forEach(function (k) { $(k).classList.remove("autof"); });
   }
   async function onTicket(file) {
     if (!file) return;
-    var token = ++scanToken;
+    var token = ++scanToken; Tri.reset();
     $("qa-scanres").hidden = false; $("qa-scanst").textContent = "Préparation de la photo…"; $("qa-scanbar").style.width = "4%"; $("qa-scanbarw").hidden = false;
     var img;
     try { img = await loadImage(file); } catch (e) { $("qa-scanst").textContent = "Cette image ne peut pas être ouverte."; $("qa-scanbarw").hidden = true; return; }
@@ -1744,6 +1885,7 @@ var LocalDB = (function () {
     if (t.date) { $("qa-date").value = t.date; $("qa-date").classList.add("autof"); done.push(T("la date")); }
     if (t.magasin && !$("qa-lib").value.trim()) { $("qa-lib").value = t.magasin; $("qa-lib").classList.add("autof"); done.push(T("le magasin")); }
     if (t.categorie && !$("qa-cat").value.trim()) { setQaCat(t.categorie); $("qa-cat").classList.add("autof"); }
+    Tri.montrer(text);
     if (navigator.vibrate) navigator.vibrate(15);
     $("qa-scanst").textContent = t.montant
       ? (t.magasin ? T("Trouvé : {0} chez {1}. Vérifie avant d'enregistrer.", eur.format(t.montant), t.magasin) : T("Trouvé : {0}. Vérifie avant d'enregistrer.", eur.format(t.montant)))
@@ -2255,6 +2397,7 @@ var LocalDB = (function () {
     var dl = $("qa-sublist"), seen = {}; dl.textContent = "";
     (c === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[c] || []).concat(rows.filter(function (r) { return r.categorie === c && r.sous; }).map(function (r) { return r.sous; }))
       .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = tc(s); dl.appendChild(o); });
+    Tri.maj();
   }
   function closeQa() { $("qa").hidden = true; document.body.style.overflow = ""; }
   $("qa-cat").addEventListener("input", function () { setQaCat($("qa-cat").value.trim()); });
@@ -2279,14 +2422,25 @@ var LocalDB = (function () {
     if (multi()) ls("depenses-dernier-compte", qaAcc);
     var keepFav = $("qa-fav").checked;
     if (dev !== CUR) { body.devise = dev; body.montant_devise = md; body.taux = tx; Devises.remember(dev, tx); }
-    var blob = qaPhoto;
+    var blob = qaPhoto, lots = Tri.actif() ? Tri.parts() : null;
+    if (lots && !lots.ok) { $("qa-msg").textContent = T("Les articles lus dépassent le total : corrige le montant ou décoche le tri."); return; }
+    if (lots) lots = lots.parts.sort(function (a, b) { return b.v - a.v; });
     try {
+      if (lots) {
+        // Une dépense par sorte d'achat ; la photo reste avec la plus grosse.
+        body.montant = lots[0].v; body.sous_categorie = lots[0].sub; keepFav = false;
+      }
       if (blob) body.photo = true;
       var newId = await db.collection("depenses").add(body);
       if (blob) { try { await Photos.put(newId, blob); } catch (e) { delete body.photo; await db.collection("depenses").doc(newId).set(body); toast("Dépense enregistrée, mais la photo n'a pas pu être gardée."); } }
+      if (lots) {
+        try { if (lots.length > 1) await db.collection("depenses").addMany(lots.slice(1).map(function (x) { var b = Object.assign({}, body, { montant: x.v, sous_categorie: x.sub }); delete b.photo; return b; })); }
+        catch (e) { await db.collection("depenses").doc(newId).delete(); Photos.del(newId).catch(function () {}); throw e; }
+        try { await Tri.retenir(); } catch (e) {}
+      }
       if (navigator.vibrate) navigator.vibrate(12);
       if (keepFav) await saveFav(body, dev === CUR ? montant : 0);
-      closeQa(); month = date.slice(0, 7); render(); toast(T("Dépense enregistrée · {0}", eur.format(montant)) + (dev !== CUR ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
+      closeQa(); month = date.slice(0, 7); render(); toast((lots && lots.length > 1 ? T("Ticket trié en {0} dépenses · {1}", lots.length, eur.format(montant)) : T("Dépense enregistrée · {0}", eur.format(montant))) + (dev !== CUR ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
     } catch (e) { $("qa-msg").textContent = writeError(e); }
   });
 

@@ -1861,7 +1861,9 @@ var LocalDB = (function () {
     $("qa-scanres").hidden = true; $("qa-photo").value = ""; $("qa-photo2").value = "";
     ["qa-montant", "qa-date", "qa-lib", "qa-cat"].forEach(function (k) { $(k).classList.remove("autof"); });
   }
-  async function onTicket(file) {
+  // Une capture de l'appli de la banque choisie à la place d'un ticket : on ouvre directement l'import des opérations.
+  function versBanque(liste) { closeQa(); resetScan(); Import.ouvrir(liste); toast(T("Capture de ta banque reconnue : vérifie les opérations.")); }
+  async function onTicket(file, galerie) {
     if (!file) return;
     var token = ++scanToken; Tri.reset();
     $("qa-scanres").hidden = false; $("qa-scanst").textContent = "Préparation de la photo…"; $("qa-scanbar").style.width = "4%"; $("qa-scanbarw").hidden = false;
@@ -1874,8 +1876,13 @@ var LocalDB = (function () {
     if (token !== scanToken) return;
     $("qa-scanst").textContent = "Lecture du ticket…"; $("qa-scanbar").style.width = "10%";
     ocrProgress = function (p) { if (token === scanToken) $("qa-scanbar").style.width = Math.round(10 + p * 90) + "%"; };
-    var text;
-    try { var w = await getWorker(); var r = await w.recognize(forOcr(img)); text = r.data.text; }
+    var text, ops = null;
+    try {
+      var haute = img.naturalHeight / img.naturalWidth >= 1.6;
+      if (galerie && haute) { ops = await Import.lire(img); if (token !== scanToken) return; if (ops.banque) return versBanque(ops); }
+      var w = await getWorker(), fo = forOcr(img), r = await w.recognize(fo); text = r.data.text;
+      if (!ops && token === scanToken && Import.mots(r.data.words || [], fo.width, function () { return ""; }).banque) { ops = await Import.lire(img); if (token !== scanToken) return; if (ops.banque) return versBanque(ops); }
+    }
     catch (e) {
       if (token !== scanToken) return;
       $("qa-scanst").textContent = navigator.onLine === false ? "Lecture impossible hors connexion : la photo est gardée, tape le montant." : "La lecture n'a pas marché : la photo est gardée, tape le montant.";
@@ -1895,7 +1902,7 @@ var LocalDB = (function () {
       : T("Je n'ai pas trouvé le montant : tape-le.") + (done.length ? " " + T("J'ai rempli {0}.", done.join(" " + T("et") + " ")) : "");
   }
   $("qa-photo").addEventListener("change", function () { onTicket(this.files && this.files[0]); });
-  $("qa-photo2").addEventListener("change", function () { onTicket(this.files && this.files[0]); });
+  $("qa-photo2").addEventListener("change", function () { onTicket(this.files && this.files[0], true); });
   $("qa-photo-del").addEventListener("click", resetScan);
   $("qa-thumb").addEventListener("click", function () { if (qaPhotoUrl) openViewer(qaPhotoUrl); });
   ["qa-montant", "qa-date", "qa-lib", "qa-cat"].forEach(function (k) { $(k).addEventListener("input", function () { this.classList.remove("autof"); }); });
@@ -4210,11 +4217,16 @@ var LocalDB = (function () {
         out.push({ off: hautPage && !d, date: d ? d.d : hautPage ? rs.filter(function (q) { return q.titre; })[0].titre : todayKey(), sur: !!d, v: r.m.v, s: r.m.s, vert: vert(r.m.box), raw: nom, tout: tout });
       });
       var moins = out.some(function (x) { return x.s && x.s !== "+"; });
-      return out.map(function (x) {
+      var signes = out.filter(function (x) { return x.s; }).length, texte = rs.map(function (r) { return r.up; }).join(" ");
+      // Vraie liste d'opérations ou ticket de caisse ? Une banque met des signes, et une capture commence par l'heure du téléphone.
+      var banque = out.length > 0 && !/\bTVA\b|\bTTC\b|\bCAISSE\b|SIRET|NET A PAYER|TOTAL A PAYER/.test(texte) && (signes >= out.length / 2 && (aTete || out.some(function (x) { return x.sur; })) || !!rs[0] && /^\D{0,4}([01]?\d|2[0-3])[:.]\d{2}\b/.test(rs[0].up) && (aTete || signes > 0));
+      out = out.map(function (x) {
         // Sans signe : rentrée si c'est écrit en vert ou si le texte le dit ; sinon, sur une appli qui affiche les « - », un signe a pu être mal lu.
         var plus = x.s === "+" || (!x.s && (x.vert === "vert" || (moins && x.vert === "vive") || /VIR\w* (RECU|\/? ?DE |INST\w* RECU)|SALAIRE|REMBOURS|VERSEMENT RECU|\bCAF\b|CPAM|FRANCE TRAVAIL/.test(x.tout) || (moins && /VIREMENT RECU|AVOIR/.test(x.tout))));
         return { date: x.date, montant: plus ? x.v : -x.v, raw: x.raw, shot: true, sur: x.sur, off: x.off };
       });
+      out.banque = banque;
+      return out;
     }
     function otee(t, dt) { var i = sansAccents(t).toUpperCase().indexOf(dt); return i < 0 ? t : (t.slice(0, i) + " " + t.slice(i + dt.length)).replace(/\s+/g, " ").replace(/^[\s·•|,-]+|[\s·•|,-]+$/g, "").trim(); }
     // Deux captures qui se chevauchent montrent les mêmes lignes : on ne les compte qu'une fois.
@@ -4233,6 +4245,10 @@ var LocalDB = (function () {
       // Date perdue sur une capture mais lue sur une autre : on garde la bonne.
       return out.filter(function (t) { return t.sur || !out.some(function (o) { return o !== t && o.sur && o.montant === t.montant && key(clean(o.raw)) === key(clean(t.raw)); }); });
     }
+    async function lire(img) {
+      var im = prepShot(img), w = await getWorker(), res = await w.recognize(im.lire);
+      return depuisMots(res.data.words || [], im.src.width, function (b) { return teinte(im.src, b); });
+    }
     async function lireShots(files) {
       var msg = $("imp-msg"), lots = [], n = files.length;
       msg.className = "note"; $("shot-btn").disabled = true;
@@ -4240,8 +4256,7 @@ var LocalDB = (function () {
         for (var i = 0; i < n; i++) {
           msg.textContent = T("Lecture de la capture {0} sur {1}…", i + 1, n);
           ocrProgress = function () {};
-          var im = prepShot(await loadImage(files[i])), w = await getWorker(), res = await w.recognize(im.lire);
-          lots.push(depuisMots(res.data.words || [], im.src.width, function (b) { return teinte(im.src, b); }));
+          lots.push(await lire(await loadImage(files[i])));
         }
       } catch (e) {
         msg.className = "msg"; msg.textContent = navigator.onLine === false ? T("Lecture impossible hors connexion : réessaie avec internet.") : T("La lecture n'a pas marché : réessaie avec une autre capture."); return;
@@ -4278,7 +4293,7 @@ var LocalDB = (function () {
     $("imp-go").addEventListener("click", commit);
     $("imp-cancel").addEventListener("click", close);
     $("imp").addEventListener("click", function (ev) { if (ev.target === $("imp")) close(); });
-    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, prep: prepShot, vert: teinte };
+    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, lire: lire, ouvrir: function (l) { ouvrir(fusion([l])); } };
   })();
 
   // ---------- Langue et apparence (mêmes thèmes que Ferro) ----------

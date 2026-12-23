@@ -1280,7 +1280,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v34</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v35</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -4111,7 +4111,13 @@ var LocalDB = (function () {
     }
 
     // --- Affichage ---
+    var dictee = false;
     function summary() {
+      if (dictee) {
+        var ok = items.filter(function (x) { return x.on; }), dep = 0, rev = 0; ok.forEach(function (x) { if (x.montant < 0) dep -= x.montant; else rev += x.montant; });
+        $("imp-sum").textContent = [dep ? "Dépensé : " + eur.format(dep) : "", rev ? "Reçu : " + eur.format(rev) : ""].filter(Boolean).join(" · ") + (ok.length < items.length ? " · " + (items.length - ok.length) + " non cochée" + (items.length - ok.length > 1 ? "s" : "") : "");
+        $("imp-go").textContent = !ok.length ? "Rien à ajouter" : ok.length > 1 ? "Ajouter les " + ok.length + " opérations" : rev ? "Ajouter cette rentrée d'argent" : "Ajouter cette dépense"; $("imp-go").disabled = !ok.length; return;
+      }
       var on = items.filter(function (x) { return x.on; }), dates = items.map(function (x) { return x.date; }).sort();
       $("imp-sum").textContent = T("{0} opérations du {1} au {2} · {3} à importer · {4} écartées (déjà notées, charges fixes ou décochées). Vérifie les catégories avant d'importer.", items.length, dayName(dates[0], { day: "numeric", month: "short", year: "numeric" }), dayName(dates[dates.length - 1], { day: "numeric", month: "short", year: "numeric" }), on.length, items.length - on.length);
       $("imp-go").textContent = on.length ? T(on.length > 1 ? "Importer {0} opérations" : "Importer {0} opération", on.length) : T("Rien à importer");
@@ -4178,7 +4184,7 @@ var LocalDB = (function () {
         var last = on.map(function (x) { return x.date; }).sort().pop();
         close(); if (last) month = last.slice(0, 7);
         $("imp-msg").className = "ok-msg"; $("imp-msg").textContent = T("{0} dépenses, {1} revenus et {2} virements ajoutés.", deps.length, rvs.length, vs.length);
-        toast(T("Relevé importé : {0} opérations", on.length)); render();
+        toast(dictee ? (on.length > 1 ? on.length + " opérations ajoutées" : "C'est noté") : T("Relevé importé : {0} opérations", on.length)); render();
       } catch (e) { toast(writeError(e)); }
     }
     // --- Captures d'écran d'une appli de banque ---
@@ -4339,7 +4345,7 @@ var LocalDB = (function () {
     $("shot-file").addEventListener("change", function () { var f = Array.prototype.slice.call(this.files || [], 0, 12); this.value = ""; if (f.length) lireShots(f); });
 
     function ouvrir(list, titre) {
-      $("imp-title").textContent = titre || T("Relevé à importer");
+      $("imp-title").textContent = titre || T("Relevé à importer"); dictee = !!titre; document.querySelector("#imp .impfilt").hidden = dictee;
       items = prepare(list.slice(0, 3000).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }));
       filt = "all"; document.querySelectorAll("#imp .impfilt .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.f === "all" ? "true" : "false"); });
       fillAccSel("imp-compte", selAcc); draw(); $("imp").hidden = false; document.body.style.overflow = "hidden"; $("imp-list").scrollTop = 0;
@@ -4457,13 +4463,32 @@ var LocalDB = (function () {
       }
       return x;
     }
+    // Ce que la dictée entend de travers. « dont 6 de bonbons » devient souvent « dans 6 », « donc 6 », « don si »…
+    var FAUX = { si: 6, sis: 6, cis: 6, scie: 6, ci: 6, dis: 10, dit: 10, cette: 7, set: 7, sette: 7, vin: 20, vain: 20, vins: 20, saint: 5, sain: 5, sein: 5, "d'eux": 2, eux: 2, "d'e": 2, oui: 8, wit: 8, cat: 4, catre: 4, troie: 3, trop: 3 };
+    var MAGS = [["lidle|lydl|lydle|lidel|l'idole|l'idle|little|liddell?|lid", "Lidl"], ["le clerc|leclair|le clair|leclere", "Leclerc"], ["inter marche|inter marcher|intermarcher", "Intermarché"], ["au champ|au chant|aux champs|ochan|auchamp", "Auchan"], ["aldie|al di|haldi", "Aldi"], ["car four|carre four", "Carrefour"], ["mac do|macdo|mc do|mac donald'?s?", "McDo"], ["tisse haut|tisse o|tisseau|tisse au|tisse eau", "Tisséo"], ["super eu|super hue", "Super U"], ["iper u|hyper hue", "Hyper U"]];
+    function oreille(t) {
+      function change(re, f) { for (var i = 0; i < 6; i++) { var m = plat(t).match(re); if (!m) return; var x = f(m); if (x === null) return; t = t.slice(0, m.index) + x + t.slice(m.index + m[0].length); } }
+      var Q = "(?:\\d+(?:[,.]\\d{1,2})?|" + MOT + "(?:[\\s-]+" + MOT + ")*|" + Object.keys(FAUX).join("|") + ")", APRES = "\\s*(?:€|euros?)?\\s+(?:de\\s|d'|en\\s|pour\\s)";
+      if (prix(plat(chiffres(t))).length) {
+        change(new RegExp("\\b(?:dans|don|dons|donc|dent|dents|d'on|d'ont|dond|dom|d'en|d'un|tant|dont que)\\s+(?=" + Q + APRES + ")"), function () { return "dont "; });
+        change(new RegExp("\\bdont\\s+(" + Object.keys(FAUX).join("|") + ")(?=" + APRES + ")"), function (m) { return "dont " + FAUX[m[1]]; });
+      }
+      MAGS.forEach(function (g) { change(new RegExp("(^|\\s)(chez|a|au|€|euros?)\\s+(" + g[0] + ")(?![a-z])"), function (m) { return t.slice(m.index, m.index + m[1].length + m[2].length) + " " + g[1]; }); });
+      return t;
+    }
+    // « … dont 6 de bonbons et 4 de lessive » : le 4 fait encore partie du total. « … et 45 euros d'essence » est un autre achat.
+    function suiteDont(avant, s) {
+      var p = plat(avant), i = p.search(/\bdont\b/); if (i < 0) return false;
+      var tot = prix(p.slice(0, i))[0], o = un(s, todayKey()); if (!tot || !o || o.montant >= tot.v || /\b(chez|a|au)\s/.test(plat(s))) return false;
+      return !/€|euro|balles/.test(plat(s)) || o.cat === "Courses";
+    }
     function lire(brut) {
-      var t = chiffres(String(brut || "").replace(/\s+/g, " ").trim()), out = [];
+      var t = chiffres(oreille(String(brut || "").replace(/\s+/g, " ").trim())), out = [];
       // Une dépense par morceau de phrase qui contient un prix.
       var p = plat(t), cuts = [], re = /,(?!\d)\s*|;\s*|\.(?!\d)\s*|\s(?:et|puis|ensuite|plus)\s/g, m, segs = [], a = 0;
       while ((m = re.exec(p))) { segs.push(t.slice(a, m.index)); a = m.index + m[0].length; re.lastIndex = a; } segs.push(t.slice(a));
       var sep = [], grp = [];
-      segs.forEach(function (s) { var n = prix(plat(s)).length, der = grp[grp.length - 1]; if (/^\s*dont\b/.test(plat(s)) && der) der.t += " " + s; else if (n) { if (der && !der.n) { der.t += " " + s; der.n = n; } else grp.push({ t: s, n: n }); } else if (der) der.t += (der.n ? ", " : " ") + s; else grp.push({ t: s, n: 0 }); });
+      segs.forEach(function (s) { var n = prix(plat(s)).length, der = grp[grp.length - 1]; if (/^\s*dont\b/.test(plat(s)) && der) der.t += " " + s; else if (n && der && suiteDont(der.t, s)) der.t += ", " + s; else if (n) { if (der && !der.n) { der.t += " " + s; der.n = n; } else grp.push({ t: s, n: n }); } else if (der) der.t += (der.n ? ", " : " ") + s; else grp.push({ t: s, n: 0 }); });
       var parts = [];
       grp.forEach(function (g) {
         var dont = plat(g.t).search(/\bdont\b/), corps = dont > 0 ? g.t.slice(0, dont) : g.t, pr = prix(plat(corps));

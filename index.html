@@ -4008,6 +4008,12 @@ var LocalDB = (function () {
         function near(d, n) { return Math.abs(daysBetween(d, t.date)) <= n; }
         if (it.type === "dep") {
           var dup = rows.filter(function (r) { return !used["d" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 4); })[0];
+          if (!dup) { // un ticket trié donne plusieurs dépenses (même jour, même magasin) pour une seule ligne à la banque
+            var lots = {};
+            rows.forEach(function (r) { if (!used["d" + r.id] && r.categorie === "Courses" && near(r.date, 4)) { var g2 = r.date + "|" + lower(r.libelle) + "|" + r.compte; (lots[g2] = lots[g2] || []).push(r); } });
+            var gk = Object.keys(lots).filter(function (x) { return lots[x].length > 1 && Math.abs(sum(lots[x]) - abs) < 0.005; })[0];
+            if (gk) { lots[gk].forEach(function (r) { used["d" + r.id] = 1; }); dup = lots[gk][0]; }
+          }
           if (dup) { used["d" + dup.id] = 1; it.on = false; it.why = T("Déjà notée le {0}", dayName(dup.date, { day: "numeric", month: "short" })); }
           else {
             var fx = fixesFor(k).filter(function (f) { return !used["f" + f.id + k] && Math.abs(f.montant - abs) < 0.005; })[0];

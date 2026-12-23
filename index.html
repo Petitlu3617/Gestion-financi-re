@@ -148,6 +148,7 @@ button { cursor: pointer; }
 .legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
 
 /* Formulaires et listes */
+.primary:disabled { opacity: .45; cursor: default; }
 .primary { border: 0; border-radius: 12px; min-height: 44px; padding: 10px 16px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .ghost { border: 1px solid var(--line-2); border-radius: 12px; min-height: 44px; padding: 10px 16px; background: var(--surface); font-weight: 600; }
 .small { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
@@ -1259,7 +1260,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v31</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v32</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -4030,8 +4031,21 @@ var LocalDB = (function () {
     }
 
     // --- Préparation : doublons, charges fixes, catégories ---
+    // Deux noms se ressemblent s'ils partagent un vrai mot (« Tisséo » et « TISSEO TOULOUSE »).
+    function memeNom(a, b) { var x = norm(a).split(" "), y = norm(b).split(" "); return x.some(function (w) { return w.length >= 4 && y.indexOf(w) >= 0; }); }
     function prepare(list) {
-      var used = {};
+      var used = {}, paires = {};
+      // Les meilleures correspondances d'abord : même nom, puis date la plus proche. Une dépense notée ne sert qu'une fois.
+      var cand = [];
+      list.forEach(function (t, i) {
+        if (!(t.montant < 0) || isTransfer(t.raw)) return;
+        rows.forEach(function (r) {
+          if (Math.abs(r.montant - Math.abs(t.montant)) >= 0.005) return;
+          var j = Math.abs(daysBetween(r.date, t.date)); if (j > 4) return;
+          var nom = memeNom(r.libelle, t.raw); cand.push({ i: i, r: r, j: j, nom: nom, s: j + (nom ? 0 : 3) });
+        });
+      });
+      cand.sort(function (a, b) { return a.s - b.s; }).forEach(function (c) { if (paires[c.i] || used["d" + c.r.id]) return; paires[c.i] = c; used["d" + c.r.id] = 1; });
       return list.map(function (t, i) {
         var cl = clean(t.raw), it = { i: i, date: t.date, montant: t.montant, raw: t.raw, lib: cl, on: true, why: "", shot: t.shot, sur: t.sur !== false };
         var abs = Math.abs(t.montant), k = t.date.slice(0, 7);
@@ -4040,14 +4054,16 @@ var LocalDB = (function () {
         else { it.type = "rev"; it.src = guessSource(t.raw, cl); }
         function near(d, n) { return Math.abs(daysBetween(d, t.date)) <= n; }
         if (it.type === "dep") {
-          var dup = rows.filter(function (r) { return !used["d" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 4); })[0];
+          var pr = paires[i], dup = pr && pr.r;
           if (!dup) { // un ticket trié donne plusieurs dépenses (même jour, même magasin) pour une seule ligne à la banque
             var lots = {};
             rows.forEach(function (r) { if (!used["d" + r.id] && r.categorie === "Courses" && near(r.date, 4)) { var g2 = r.date + "|" + lower(r.libelle) + "|" + r.compte; (lots[g2] = lots[g2] || []).push(r); } });
             var gk = Object.keys(lots).filter(function (x) { return lots[x].length > 1 && Math.abs(sum(lots[x]) - abs) < 0.005; })[0];
             if (gk) { lots[gk].forEach(function (r) { used["d" + r.id] = 1; }); dup = lots[gk][0]; }
           }
-          if (dup) { used["d" + dup.id] = 1; it.on = false; it.why = T("Déjà notée le {0}", dayName(dup.date, { day: "numeric", month: "short" })); }
+          if (dup) { used["d" + dup.id] = 1; it.on = false; var jd = dayName(dup.date, { day: "numeric", month: "short" });
+            // Même montant mais autre nom et autre jour : c'est peut-être un achat différent, on le dit.
+            it.why = pr && pr.j > 0 && !pr.nom && dup.libelle ? T("Peut-être déjà notée : {0}, le {1}", dup.libelle.slice(0, 30), jd) : T("Déjà notée le {0}", jd); }
           else {
             var fx = fixesFor(k).filter(function (f) { return !used["f" + f.id + k] && Math.abs(f.montant - abs) < 0.005; })[0];
             if (fx) { used["f" + fx.id + k] = 1; it.on = false; it.why = T("Charge fixe « {0} »", fx.libelle); }

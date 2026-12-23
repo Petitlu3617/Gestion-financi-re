@@ -1,5 +1,5 @@
 /* Linfa : fonctionne hors connexion après la première ouverture */
-const CACHE = 'depenses-cache-v30';
+const CACHE = 'depenses-cache-v31';
 const APP = ['./', './index.html', './manifest.webmanifest', './privacy.html', './icons/shortcut-add-96.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (!mine && !font) return;
   if (mine && r.mode === 'navigate') {
     // Réseau d'abord pour avoir la dernière version, cache si hors connexion.
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return res; })
+    e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return res; })
       .catch(() => caches.match('./index.html')));
     return;
   }

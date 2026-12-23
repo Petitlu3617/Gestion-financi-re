@@ -4112,6 +4112,8 @@ var LocalDB = (function () {
     var RE_D2 = new RegExp("(?:\\b(?:" + JOURS + ")\\b[.,]?\\s*)?\\b(\\d{1,2})[\\/.](\\d{1,2})(?:[\\/.](20\\d{2}|\\d{2}))?\\b(?![,.]?\\d)");
     var RE_D3 = /\b(AVANT.?HIER|AUJOURD.{0,2}HUI|HIER|TODAY|YESTERDAY)\b/;
     var RE_M = /([+\-−–—]\s?)?(?:€\s?)?((?:\d{1,3}(?:[ .\u202f]\d{3})+|\d{1,6})[,.]{1,2}\d{2})(?!\d)\s?(€|EUR\b|E\b|£)?/g;
+    // Montant rond, écrit sans centimes (« -4 € ») : il faut alors le signe € pour ne pas prendre n'importe quel nombre.
+    var RE_R = /([+\-−–—]\s?)?((?:\d{1,3}(?:[ .\u202f]\d{3})+|\d{1,6}))\s?(€|EUR\b|£)/g;
     function maj(t) { return sansAccents(t).toUpperCase().replace(/[’`´]/g, "'").replace(/\s+/g, " ").trim(); }
     function isoD(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
     // Date écrite dans un texte ; sans année, on prend la plus récente qui ne soit pas dans le futur.
@@ -4172,13 +4174,14 @@ var LocalDB = (function () {
         var txt = "", pos = []; r.w.forEach(function (w) { if (txt) txt += " "; pos.push([txt.length, w]); txt += w.t; });
         var up = sansAccents(txt).toUpperCase(), m, last = null; RE_M.lastIndex = 0;
         if (up.length === txt.length) while ((m = RE_M.exec(up))) if (!/%/.test(up.slice(m.index + m[0].length, m.index + m[0].length + 2))) last = m;
+        if (!last && up.length === txt.length) { RE_R.lastIndex = 0; while ((m = RE_R.exec(up))) if (!/[\d,.:\/]/.test(up.charAt(m.index - 1))) last = m; }
         r.txt = txt; r.up = maj(txt);
         if (last) {
           var im = last.index, fm = im + last[0].length, mw = pos.filter(function (p) { return p[0] < fm && p[0] + p[1].t.length > im; }).map(function (p) { return p[1]; });
           var bx = { x0: mw[0].x0, x1: mw[mw.length - 1].x1, y0: Math.min.apply(null, mw.map(function (w) { return w.y0; })), y1: Math.max.apply(null, mw.map(function (w) { return w.y1; })) };
           var apres = up.slice(fm).replace(/[^A-Z0-9]/g, "");
           if (bx.x1 > W * 0.6 && apres.length < 3 && (last[3] || last[1] || !/\d{2}[\/.]\d{2}/.test(last[0]))) {
-            r.m = { v: parseNum(last[2].replace(/[,.]{2}/, ",")), s: (last[1] || "").trim(), box: bx, h: bx.y1 - bx.y0, eur: !!last[3] }; r.lib = txt.slice(0, im).trim();
+            r.m = { v: /[,.]\d{2}$/.test(last[2]) ? parseNum(last[2].replace(/[,.]{2}/, ",")) : Number(last[2].replace(/\D/g, "")), s: (last[1] || "").trim(), box: bx, h: bx.y1 - bx.y0, eur: !!last[3] }; r.lib = txt.slice(0, im).trim();
           }
         }
         var lt = maj(r.m ? r.lib : txt), dd = dateDans(lt);

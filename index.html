@@ -312,8 +312,18 @@ button { cursor: pointer; }
 .sheet .primary { min-height: 52px; font-size: 1rem; }
 /* Dictée */
 .dit { display: flex; flex-direction: column; gap: 6px; }
-.ditl { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; }
-.ditl input { min-height: 52px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); width: 100%; }
+.ditl { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; gap: 8px; }
+.ditl button span { display: none; }
+/* Dans les autres langues, la phrase n'est pas comprise : il reste un grand bouton photo. */
+.ditl.photo { grid-template-columns: minmax(0, 1fr); } .ditl.photo input, .ditl.photo #qa-dit-m { display: none; }
+.ditl.photo #qa-cam { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; font-weight: 700; } .ditl.photo #qa-cam span { display: inline; }
+.camm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.camm label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-height: 96px; padding: 12px 8px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--accent-soft); color: var(--accent); cursor: pointer; position: relative; }
+.camm label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.camm svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.camm b { display: block; font-size: 0.95rem; font-weight: 700; } .camm small { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+.camm input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ditl input { min-height: 52px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); width: 100%; }
 .ditl button { border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
 .theme .ditl button { background: var(--fl); color: var(--fl-ink); }
 .ditl svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1270,7 +1280,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v33</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v34</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -1279,16 +1289,20 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
   <form class="sheet" id="qa-form" novalidate aria-labelledby="qa-title">
     <div class="grab" aria-hidden="true"></div>
     <h2 id="qa-title">Nouvelle dépense</h2>
-    <div class="dit" id="qa-dit" hidden>
-      <div class="ditl"><input id="qa-dit-t" autocomplete="off" enterkeyhint="done" maxlength="400" aria-label="Écrire ou dicter une dépense" placeholder="12,50 boulangerie hier"><button type="button" id="qa-dit-m" aria-label="Dicter une dépense" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button></div>
+    <div class="dit" id="qa-dit">
+      <div class="ditl" id="qa-ditl">
+        <input id="qa-dit-t" autocomplete="off" enterkeyhint="done" maxlength="400" aria-label="Écrire ou dicter une dépense" placeholder="12,50 boulangerie hier">
+        <button type="button" id="qa-cam" aria-label="Photo ou images" aria-expanded="false" aria-controls="qa-cam-m"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Photo ou images</span></button>
+        <button type="button" id="qa-dit-m" aria-label="Dicter une dépense" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
+      </div>
+      <div class="camm" id="qa-cam-m" hidden>
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span><b>Photographier le ticket</b></span><input type="file" id="qa-photo" accept="image/*" capture="environment"></label>
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4.500 3.500 3 3-2.500 4.500 4"/></svg><span><b>Choisir des images</b><small>Ticket ou captures de ta banque</small></span><input type="file" id="qa-photo2" accept="image/*" multiple></label>
+      </div>
       <p class="note" id="qa-dit-n" role="status"></p>
       <button type="button" class="primary small" id="qa-dit-go" hidden></button>
     </div>
     <div class="scan">
-      <div class="scanbtns">
-        <label class="scanbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photographier le ticket</span><input type="file" id="qa-photo" accept="image/*" capture="environment"></label>
-        <label class="scanalt">ou choisir des images : ticket ou captures de ta banque<input type="file" id="qa-photo2" accept="image/*" multiple></label>
-      </div>
       <div class="scanres" id="qa-scanres" hidden>
         <img id="qa-thumb" alt="Photo du ticket, touche pour l'agrandir">
         <div class="txt"><b id="qa-scanst" role="status">Lecture du ticket…</b><div class="bar" id="qa-scanbarw"><i id="qa-scanbar"></i></div><button type="button" class="lnk" id="qa-photo-del">Retirer la photo</button></div>
@@ -4496,13 +4510,17 @@ var LocalDB = (function () {
       ["qa-montant", "qa-date", "qa-lib"].concat(o.cat ? ["qa-cat"] : []).forEach(function (i) { $(i).classList.add("autof"); });
       note("Compris : " + resume(o) + ". " + (o.cat ? "Vérifie, puis enregistre." : "Choisis la catégorie, puis enregistre."));
     }
-    function aide() { note("Tu peux aussi dire « 40 euros de courses chez Lidl dont 6 de bonbons »."); }
+    function aide() { if (LANG !== "fr") return note(""); note("Tu peux aussi dire « 40 euros de courses chez Lidl dont 6 de bonbons »."); }
     function ouvrir() {
-      $("qa-dit").hidden = LANG !== "fr"; $("qa-dit-t").value = ""; $("qa-dit-go").hidden = true; liste = []; stop(); aide();
+      $("qa-ditl").classList.toggle("photo", LANG !== "fr"); camera(false); $("qa-dit-t").value = ""; $("qa-dit-go").hidden = true; liste = []; stop(); aide();
     }
+    function camera(o) { $("qa-cam-m").hidden = !o; $("qa-cam").setAttribute("aria-expanded", o ? "true" : "false"); $("qa-dit-n").hidden = o; }
+    $("qa-cam").addEventListener("click", function () { stop(); camera($("qa-cam-m").hidden); });
+    ["qa-photo", "qa-photo2"].forEach(function (i) { $(i).addEventListener("change", function () { if (this.files && this.files.length) { camera(false); note(""); } }); });
     function stop() { if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) {} } $("qa-dit-m").setAttribute("aria-pressed", "false"); }
     function clavier(t) { stop(); note(t, true); $("qa-dit-t").focus(); }
     function dicter() {
+      camera(false);
       if (rec) { try { rec.stop(); } catch (e) { stop(); } return; }
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return clavier("Ce navigateur ne sait pas écouter. Touche le micro de ton clavier : ça marche pareil.");

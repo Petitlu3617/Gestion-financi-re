@@ -3853,7 +3853,7 @@ var LocalDB = (function () {
       [/pharmac|docteur|\bdr\b|medecin|dentist|kine|osteo|opticien|laborat|cpam|mutuelle|hopital|clinique|doctolib/, "Santé"],
       [/mc ?donald|mcdo|burger king|\bkfc\b|quick\b|subway|five guys|o'?tacos|domino|pizza hut|deliveroo|uber ?eats|just ?eat/, "Loisirs|Fast-food"],
       [/restaurant|resto\b|brasserie|bistro|creperie|sushi|pizzeria|traiteur/, "Loisirs|Restaurants"],
-      [/boulang|patisser|cafe\b|starbucks|columbus|paul\b/, "Loisirs|Café"],
+      [/boulang|patisser|mie de pain|mie caline|marie blachere|cafe\b|starbucks|columbus|paul\b/, "Loisirs|Café"],
       [/\bbar\b|pub\b|cave\b|nicolas\b|v and b|biere/, "Loisirs|Alcool"],
       [/cinema|pathe|gaumont|ugc|fnac spectacle|ticketmaster|decathlon|intersport|go sport|basic fit|fitness|salle de sport|keep cool|musee|concert|bowling/, "Loisirs"],
       [/zara|h ?& ?m\b|kiabi|primark|jules|celio|uniqlo|vinted|shein|zalando|bershka|pull ?& ?bear|galeries lafayette|chaussure/, "Vêtements"],
@@ -4029,6 +4029,7 @@ var LocalDB = (function () {
           var dv = virs.filter(function (v) { return !used["v" + v.id] && Math.abs(v.montant - t.montant) < 0.005 && near(v.date, 4); })[0];
           if (dv) { used["v" + dv.id] = 1; it.on = false; it.why = T("Virement déjà noté"); }
         }
+        if (t.off) it.on = false;
         return it;
       });
     }
@@ -4137,14 +4138,15 @@ var LocalDB = (function () {
       x.putImageData(o, 0, 0);
       return { lire: g, src: src };
     }
-    // Un montant écrit en vert est de l'argent qui rentre, même sans signe « + ».
-    function estVert(src, w) {
+    // Couleur du montant : vert = argent qui rentre ; une autre couleur vive (bleu chez certaines banques) sert aussi à ça, le rouge non.
+    function teinte(src, w) {
       var W = src.width, a = src.data, r = 0, g = 0, b = 0, n = 0, bg = (Math.max(0, w.y0 - 2) * W + Math.max(0, w.x0 - 3)) * 4;
       for (var y = w.y0; y < w.y1; y += 2) for (var x = w.x0; x < w.x1; x += 2) {
         var i = (y * W + x) * 4; if (Math.abs(a[i] - a[bg]) + Math.abs(a[i + 1] - a[bg + 1]) + Math.abs(a[i + 2] - a[bg + 2]) < 180) continue;
         r += a[i]; g += a[i + 1]; b += a[i + 2]; n++;
       }
-      return n > 8 && g / n > r / n + 28 && g / n > b / n + 8;
+      if (n < 9) return ""; r /= n; g /= n; b /= n;
+      return g > r + 28 && g > b + 8 ? "vert" : Math.max(g, b) > r + 70 ? "vive" : "";
     }
     // Les mots lus sont regroupés en rangées selon leur hauteur sur l'écran : le nom et son montant sont souvent lus séparément.
     function rangees(words) {
@@ -4161,8 +4163,8 @@ var LocalDB = (function () {
       rs.forEach(function (r) { r.w.sort(function (a, b) { return a.x0 - b.x0; }); });
       return rs.sort(function (a, b) { return a.c - b.c; });
     }
-    var HORS = /SOLDE|DISPONIBLE|ENCOURS|PLAFOND|DECOUVERT|\bTOTAL\b(?! ?(ENERG|ACCESS|STATION|RELAIS))|BUDGET|RESTE A|BALANCE|DEPENSES? (DU|DE|CE)|REVENUS? (DU|DE|CE)|ENTREES|SORTIES/;
-    var REFUS = /REFUSE|ANNULE|REJETE|ECHOUE|DECLINED|CANCEL/;
+    var HORS = /SOLDE|DISPONIBLE|ENCOURS|PLAFOND|DECOUVERT|\bTOTAL\b(?! ?(ENERG|ACCESS|STATION|RELAIS))|BUDGET|RESTE A|BALANCE|DEPENSES? (DU|DE|CE)|REVENUS? (DU|DE|CE)|ENTREES|SORTIES|MOUVEMENTS? A VENIR|OPERATIONS? A VENIR/;
+    var REFUS = /INSUFFISANT|REFUSE|ANNULE|REJETE|ECHOUE|DECLINED|CANCEL/;
     function depuisMots(words, W, vert) {
       var rs = rangees(words), sommets = [], tete = null, aTete = false;
       rs.forEach(function (r) {
@@ -4181,7 +4183,7 @@ var LocalDB = (function () {
         }
         var lt = maj(r.m ? r.lib : txt), dd = dateDans(lt);
         // Une rangée qui ne contient qu'une date est un titre de jour (certaines banques y ajoutent le total du jour).
-        if (dd && lt.replace(dd.txt, "").replace(/[^A-Z0-9]/g, "").length <= 3) { r.titre = dd.d; r.m = null; }
+        if (dd && lt.replace(dd.txt, "").replace(/[+\-−–]?\s?\d[\d .]*\s?(€|EUR\b)/, "").replace(/[^A-Z0-9]/g, "").length <= 3) { r.titre = dd.d; r.m = null; }
         else if (dd) r.date = dd;
       });
       aTete = rs.some(function (r) { return r.titre; });
@@ -4190,8 +4192,7 @@ var LocalDB = (function () {
         var haut = k ? (ms[k - 1].c + r.c) / 2 : r.c - r.h * 3.2, bas = k < ms.length - 1 ? (r.c + ms[k + 1].c) / 2 : r.c + r.h * 3.2, jour = null;
         haut = Math.max(haut, r.c - r.h * 3.2); bas = Math.min(bas, r.c + r.h * 3.2);
         rs.forEach(function (q) { if (q.titre && q.c < r.c) { jour = q.titre; if (q.c > haut) haut = q.c + 1; } else if (q.titre && q.c > r.c && q.c < bas) bas = q.c - 1; });
-        if (aTete && !jour) return; // au-dessus du premier jour : le solde, pas une opération
-        var pres = rs.filter(function (q) { return q !== r && !q.m && !q.titre && q.c > haut && q.c < bas && /[A-Z]{2}/.test(q.up); });
+                var pres = rs.filter(function (q) { return q !== r && !q.m && !q.titre && q.c > haut && q.c < bas && /[A-Z]{2}/.test(q.up); });
         var nom = /[A-Za-zÀ-ÿ]{2}/.test(r.lib) ? r.lib : "", autres = pres.map(function (q) { return q.txt; });
         var d = jour ? { d: jour } : r.date || (pres.filter(function (q) { return q.date; })[0] || {}).date || null;
         if (nom && r.date) nom = maj(nom) === r.date.txt ? "" : otee(nom, r.date.txt);
@@ -4200,13 +4201,16 @@ var LocalDB = (function () {
         var tout = maj([r.lib, nom].concat(autres).join(" "));
         if (!nom || HORS.test(maj(nom)) || HORS.test(maj(r.lib)) || REFUS.test(tout)) return;
         if (!d && /^(MON |MES )?(COMPTES?|LIVRET|LDDS|PEL|PEA|ASSURANCE VIE|CARTES?)\b/.test(maj(nom))) return;
-        out.push({ date: d ? d.d : todayKey(), sur: !!d, v: r.m.v, s: r.m.s, vert: vert(r.m.box), raw: nom, tout: tout });
+        // Au-dessus du premier jour affiché : une opération dont la date a défilé hors de l'écran, ou un solde. On la montre, décochée.
+        var hautPage = aTete && !jour;
+        nom = nom.replace(/\s*\/\s?(MOTIF|REF|RE|R|M|MO|MOT|MOTI)?\b.{0,24}$/i, function (x) { return /^\s*\/\s?DE\b/i.test(x) ? x.replace(/(.)\s*\/\s?[A-Z]{0,4}$/i, "$1") : ""; }).replace(/\s+(à|a|de)$/i, "").trim() || nom;
+        out.push({ off: hautPage && !d, date: d ? d.d : hautPage ? rs.filter(function (q) { return q.titre; })[0].titre : todayKey(), sur: !!d, v: r.m.v, s: r.m.s, vert: vert(r.m.box), raw: nom, tout: tout });
       });
       var moins = out.some(function (x) { return x.s && x.s !== "+"; });
       return out.map(function (x) {
         // Sans signe : rentrée si c'est écrit en vert ou si le texte le dit ; sinon, sur une appli qui affiche les « - », un signe a pu être mal lu.
-        var plus = x.s === "+" || (!x.s && (x.vert || /VIR\w* (RECU|DE |INST\w* RECU)|SALAIRE|REMBOURS|VERSEMENT RECU|\bCAF\b|CPAM|FRANCE TRAVAIL/.test(x.tout) || (moins && /VIREMENT RECU|AVOIR/.test(x.tout))));
-        return { date: x.date, montant: plus ? x.v : -x.v, raw: x.raw, shot: true, sur: x.sur };
+        var plus = x.s === "+" || (!x.s && (x.vert === "vert" || (moins && x.vert === "vive") || /VIR\w* (RECU|\/? ?DE |INST\w* RECU)|SALAIRE|REMBOURS|VERSEMENT RECU|\bCAF\b|CPAM|FRANCE TRAVAIL/.test(x.tout) || (moins && /VIREMENT RECU|AVOIR/.test(x.tout))));
+        return { date: x.date, montant: plus ? x.v : -x.v, raw: x.raw, shot: true, sur: x.sur, off: x.off };
       });
     }
     function otee(t, dt) { var i = sansAccents(t).toUpperCase().indexOf(dt); return i < 0 ? t : (t.slice(0, i) + " " + t.slice(i + dt.length)).replace(/\s+/g, " ").replace(/^[\s·•|,-]+|[\s·•|,-]+$/g, "").trim(); }
@@ -4223,7 +4227,8 @@ var LocalDB = (function () {
           else { t.bord = bord; out.push(t); }
         });
       });
-      return out;
+      // Date perdue sur une capture mais lue sur une autre : on garde la bonne.
+      return out.filter(function (t) { return t.sur || !out.some(function (o) { return o !== t && o.sur && o.montant === t.montant && key(clean(o.raw)) === key(clean(t.raw)); }); });
     }
     async function lireShots(files) {
       var msg = $("imp-msg"), lots = [], n = files.length;
@@ -4233,7 +4238,7 @@ var LocalDB = (function () {
           msg.textContent = T("Lecture de la capture {0} sur {1}…", i + 1, n);
           ocrProgress = function () {};
           var im = prepShot(await loadImage(files[i])), w = await getWorker(), res = await w.recognize(im.lire);
-          lots.push(depuisMots(res.data.words || [], im.src.width, function (b) { return estVert(im.src, b); }));
+          lots.push(depuisMots(res.data.words || [], im.src.width, function (b) { return teinte(im.src, b); }));
         }
       } catch (e) {
         msg.className = "msg"; msg.textContent = navigator.onLine === false ? T("Lecture impossible hors connexion : réessaie avec internet.") : T("La lecture n'a pas marché : réessaie avec une autre capture."); return;
@@ -4270,7 +4275,7 @@ var LocalDB = (function () {
     $("imp-go").addEventListener("click", commit);
     $("imp-cancel").addEventListener("click", close);
     $("imp").addEventListener("click", function (ev) { if (ev.target === $("imp")) close(); });
-    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, prep: prepShot, vert: estVert };
+    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, prep: prepShot, vert: teinte };
   })();
 
   // ---------- Langue et apparence (mêmes thèmes que Ferro) ----------

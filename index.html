@@ -1330,7 +1330,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v42</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v43</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1526,6 +1526,63 @@ var LocalDB = (function () {
     fac: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h5"/>',
     aut: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
+  // Une icône par catégorie ; une catégorie inventée garde une étiquette plutôt que trois points.
+  var CAT_ICO = {
+    "Logement": ICON_PATHS.log, "Courses": ICON_PATHS.cou, "Entretien et bricolage": ICON_PATHS.veh, "Loisirs": ICON_PATHS.loi,
+    "Carburant": '<path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M3.500 20h12M5 11h9"/><path d="M14 13h2a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 0 3 0V9l-3-3"/>',
+    "Gaz": '<path d="M12 3c.5 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.300-4 2.500-5 .3 1.500 1 2.300 2 2.500C10.500 8.500 10.500 5.500 12 3z"/>',
+    "Énergie": '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+    "Transport": '<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 20l1.500-3M16 20l-1.500-3M8.500 14h.01M15.500 14h.01"/>',
+    "Assurances": '<path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z"/><path d="M8.800 12l2.300 2.300 4.200-4.600"/>',
+    "Abonnements": '<path d="M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5"/>',
+    "Téléphone et internet": '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 17.500h2"/>',
+    "Santé": '<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.300 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/><path d="M12 10.500v5M9.500 13h5"/>',
+    "Crédits": '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 14.500h3"/>',
+    "Impôts": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.500 13.500l5-5M9.700 8.700h.01M14.300 13.300h.01"/>',
+    "Vacances": '<path d="M12 21V12M4 12a8 8 0 0 1 16 0z"/><path d="M12 4V2.500M8 21h8"/>',
+    "Vêtements": '<path d="M8.500 4L3 7l2 4.500 2.500-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z"/>',
+    "Coiffeur": '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.600 8l11.400 9M8.600 16L20 7"/>',
+    "Cadeaux": '<path d="M4 9h16v4H4zM5.500 13v7.500h13V13M12 9v11.500"/><path d="M12 9S11 4 8.300 4a2.500 2.500 0 0 0 0 5zM12 9s1-5 3.700-5a2.500 2.500 0 0 1 0 5z"/>',
+    "Dons": '<path d="M12 12.500S7.500 10 7.500 6.700A2.500 2.500 0 0 1 12 5.200a2.500 2.500 0 0 1 4.500 1.500c0 3.300-4.500 5.800-4.500 5.800z"/><path d="M3 15h4l3 1.500h3.500a1.500 1.500 0 0 1 0 3H10M14.500 17.500l4.500-2a1.500 1.500 0 0 1 1.300 2.700L14 21H8l-5-1.500"/>',
+    "Épargne": ICON_PATHS.epa, "Placements": '<path d="M4 4v16h16"/><path d="M7.500 15l4-4.500 3 2.500L20 7M16 7h4v4"/>',
+    "Espèces": '<rect x="3" y="6.500" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6.500 12h.01M17.500 12h.01"/>'
+  };
+  var ETIQUETTE = '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><path d="M8.300 8.300h.01"/>';
+  // Le bon nom de catégorie malgré un singulier, une majuscule, un accent oublié ou un mot voisin.
+  function cleCat(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().split(/\s+/).map(function (m) { return m.replace(/s$/, ""); }).join(" "); }
+  var PROCHES = { investissement: "Placements", bourse: "Placements", telephone: "Téléphone et internet", telephonie: "Téléphone et internet", internet: "Téléphone et internet", electricite: "Énergie",
+    essence: "Carburant", gasoil: "Carburant", alimentation: "Courses", nourriture: "Courses", supermarche: "Courses", pret: "Crédits", taxe: "Impôts", bricolage: "Entretien et bricolage", entretien: "Entretien et bricolage", donation: "Dons" };
+  CATS.forEach(function (c) { PROCHES[cleCat(c)] = c; });
+  function normCat(s) { s = String(s || "").trim(); var k = cleCat(s); return Object.prototype.hasOwnProperty.call(PROCHES, k) ? PROCHES[k] : s; }
+  // Plus précis que la catégorie : la sous-catégorie d'abord, puis le nom de la dépense.
+  var FIN_ICO = [
+    [/\b(bouygues|orange|sfr|free|sosh|red|telecom|forfait|mobile|telephone)\b/, CAT_ICO["Téléphone et internet"], /^(Abonnements|Téléphone et internet)$/],
+    [/\b(box|fibre|internet|wifi)\b/, '<path d="M3 9.500a13 13 0 0 1 18 0M6 13a8.700 8.700 0 0 1 12 0M9 16.300a4.400 4.400 0 0 1 6 0M12 19.500h.01"/>', /^(Abonnements|Téléphone et internet)$/],
+    [/\b(trading ?view|bourse|trading)\b/, CAT_ICO["Placements"], /^Abonnements$/],
+    [/\b(anthropic|claude|chatgpt|openai|gemini|mistral|copilot|applis?|logiciels?)\b/, '<path d="M11 4l1.800 5.200L18 11l-5.200 1.800L11 18l-1.800-5.200L4 11l5.200-1.800z"/><path d="M18.500 15.500v5M16 18h5"/>', /^Abonnements$/],
+    [/\b(sport|gym|fitness|basic fit|musculation|mma|escalade)\b/, '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>', /^(Abonnements|Loisirs)$/],
+    [/\b(streaming|netflix|disney|prime|canal|youtube|cinema|molotov|crunchyroll)\b/, '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.500 9l4.500 3-4.500 3z"/>', /^(Abonnements|Loisirs)$/],
+    [/\b(musique|spotify|deezer|qobuz|concerts?)\b/, '<path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>', /^(Abonnements|Loisirs)$/],
+    [/\b(jeux?|playstation|xbox|nintendo|steam)\b/, '<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.500v4M6 12.500h4M15.500 11.500h.01M17.500 13.500h.01"/>', /^(Abonnements|Loisirs)$/],
+    [/\b(presse|journal|magazine|livres?)\b/, '<path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/>', /^(Abonnements|Loisirs)$/],
+    [/\b(animaux|animal|amis|spa|chiens?|chats?|refuge|veterinaire)\b/, '<circle cx="6" cy="11" r="1.700"/><circle cx="9.700" cy="6.700" r="1.700"/><circle cx="14.300" cy="6.700" r="1.700"/><circle cx="18" cy="11" r="1.700"/><path d="M12 11.500c-2.500 0-5 3.300-5 5.500 0 1.500 1.200 2.300 2.500 2.300 1 0 1.600-.5 2.500-.5s1.500.5 2.500.5c1.300 0 2.500-.8 2.500-2.300 0-2.200-2.500-5.500-5-5.500z"/>', /^(Dons|Autre|Assurances|Santé)$/],
+    [/\b(auto|voiture|vehicule|camping|scenic|ducato|moto)\b/, ICON_PATHS.tra, /^(Assurances|Crédits)$/],
+    [/\b(habitation|logement|maison|appartement)\b/, ICON_PATHS.log, /^Assurances$/],
+    [/\b(eau)\b/, '<path d="M12 3.500c3 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 3-6.500 6-10.500z"/>', /^Logement$/],
+    [/\b(restaurants?|resto|fast-food)\b/, '<path d="M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21v-7h-3V8c0-3 1.500-5 3-5z"/>', /^Loisirs$/],
+    [/\b(cafe|bar)\b/, '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.500a2.500 2.500 0 0 1 0 5H17M8 3v2.500M12.500 3v2.500"/>', /^Loisirs$/],
+    [/\b(vols?|avion)\b/, '<path d="M10.500 13.500L4 11l1.500-1.500 6 .5L16 5.500c1-1 2.700-1.300 3.300-.8s.2 2.300-.8 3.300L14 12.500l.5 6L13 20z"/>', /^Vacances$/]
+  ];
+  function catIco(cat, sous, lib) {
+    var g = groupOf(cat), e = icoEl(g, true), d = null;
+    [sous, lib].forEach(function (t) {
+      if (d || !t) return; t = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      FIN_ICO.some(function (x) { if (!x[2].test(cat) || !x[0].test(t)) return false; d = x[1]; return true; });
+    });
+    e.firstChild.innerHTML = d || CAT_ICO[cat] || ETIQUETTE;
+    if (g.id === "aut" && CAT_ICO[cat]) e.style.color = g.color;
+    return e;
+  }
   function icoEl(g, small) {
     var span = document.createElement("span");
     span.className = "ico" + (small ? " sm" : "");
@@ -1570,7 +1627,8 @@ var LocalDB = (function () {
   }
   // Catégories : stockées en français, affichées dans la langue choisie.
   function tc(c) { return c ? T(c) : c; }
-  function canon(s) { s = String(s || "").trim(); if (/^investissements?$/i.test(s)) return "Placements"; if (LANG === "fr" || !s) return s; var k = REV[s.toLowerCase()]; return k || s; }
+  function canon(s) { s = String(s || "").trim(); if (LANG === "fr" || !s) return s; var k = REV[s.toLowerCase()]; return k || s; }
+  function canonCat(s) { return normCat(canon(s)); }
   function trSeg(t) { var k = (INTL_ON && INTL[t]) || t, d = LANG !== "fr" && DICT[k]; return d || (k !== t ? k : null); }
   function tr(s) {
     var t = s.trim(); if (!t || !/[A-Za-zÀ-ÿ]/.test(t)) return s;
@@ -1710,9 +1768,9 @@ var LocalDB = (function () {
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
       l.id = (inp.id || "gp-cat") + "-l"; l.hidden = true; l.setAttribute("role", "group"); b.setAttribute("aria-controls", l.id);
       lab.replaceChild(box, inp); box.append(inp, b); lab.after(l);
-      function liste() { return catId ? listeSubs(canon($(catId).value)) : listeCats(); }
+      function liste() { return catId ? listeSubs(canonCat($(catId).value)) : listeCats(); }
       function remplir(filtre) {
-        var q = plat(filtre || ""), cur = canon(inp.value), ch = liste().filter(function (c) { return !q || plat(tc(c)).indexOf(q) >= 0; });
+        var q = plat(filtre || ""), cur = (catId ? canon : canonCat)(inp.value), ch = liste().filter(function (c) { return !q || plat(tc(c)).indexOf(q) >= 0; });
         l.textContent = "";
         ch.forEach(function (c) {
           var x = el("button", "chip", tc(c)); x.type = "button"; x.setAttribute("data-notr", ""); x.setAttribute("aria-pressed", c === cur ? "true" : "false");
@@ -1744,7 +1802,7 @@ var LocalDB = (function () {
     return {
       fermer: fermer, poser: poser,
       // Après un bouton de catégorie : propose les sous-catégories s'il y en a.
-      sous: function (id) { var p = tous.filter(function (x) { return x.inp.id === id; })[0]; if (listeSubs(canon($("qa-cat").value)).length) p.ouvrir(); else p.fermer(); }
+      sous: function (id) { var p = tous.filter(function (x) { return x.inp.id === id; })[0]; if (listeSubs(canonCat($("qa-cat").value)).length) p.ouvrir(); else p.fermer(); }
     };
   })();
   POSTES.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.name; $("bl-poste").appendChild(o); });
@@ -2023,7 +2081,7 @@ var LocalDB = (function () {
     }
     var items = [];
     function reset() { items = []; $("qa-tri").hidden = true; $("qa-tri-on").checked = true; $("qa-tri-det").open = false; $("qa-tri-list").textContent = ""; }
-    function possible() { return items.length > 1 && canon($("qa-cat").value) === "Courses" && $("qa-dev").value === CUR && num($("qa-montant").value) > 0; }
+    function possible() { return items.length > 1 && canonCat($("qa-cat").value) === "Courses" && $("qa-dev").value === CUR && num($("qa-montant").value) > 0; }
     // Les montants enregistrés : tout ce qui n'est pas reconnu reste dans Nécessaire, pour que le total soit toujours celui du ticket.
     function parts() {
       var tot = num($("qa-montant").value), agg = {}, autres = 0, som = 0;
@@ -2630,7 +2688,7 @@ var LocalDB = (function () {
     var box = $("qa-chips"); box.textContent = "";
     top.forEach(function (c) {
       var b = el("button", "chip"); b.type = "button"; b.setAttribute("aria-pressed", "false");
-      b.dataset.c = c; b.append(icoEl(groupOf(c), true), tc(c));
+      b.dataset.c = c; b.append(catIco(c), tc(c));
       b.addEventListener("click", function () { if (qaCat !== c) $("qa-sub").value = ""; setQaCat(c); Choix.sous("qa-sub"); });
       box.append(b);
     });
@@ -2643,7 +2701,7 @@ var LocalDB = (function () {
     if (sansClavier !== true) setTimeout(function () { $("qa-montant").focus(); }, 120);
   }
   function setQaCat(c) {
-    c = canon(c); qaCat = c; if (canon($("qa-cat").value) !== c) $("qa-cat").value = tc(c);
+    c = canonCat(c); qaCat = c; if (canonCat($("qa-cat").value) !== c) $("qa-cat").value = tc(c);
     document.querySelectorAll("#qa-chips .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.c === c ? "true" : "false"); });
     Tri.maj();
   }
@@ -2698,7 +2756,7 @@ var LocalDB = (function () {
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("qa").hidden) closeQa(); });
   $("qa-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var montant = num($("qa-montant").value), cat = canon($("qa-cat").value), date = $("qa-date").value, dev = $("qa-dev").value, md = montant, tx = 0;
+    var montant = num($("qa-montant").value), cat = canonCat($("qa-cat").value), date = $("qa-date").value, dev = $("qa-dev").value, md = montant, tx = 0;
     if (!(montant > 0)) { $("qa-msg").textContent = "Saisis un montant, par exemple 12,50."; $("qa-montant").focus(); return; }
     if (dev !== CUR) {
       tx = num($("qa-taux").value);
@@ -2736,7 +2794,7 @@ var LocalDB = (function () {
   });
 
   $("f-cat").addEventListener("input", function () {
-    if (!editing && !impTouched) $("f-imp").checked = IMP_CATS.indexOf(canon($("f-cat").value)) >= 0;
+    if (!editing && !impTouched) $("f-imp").checked = IMP_CATS.indexOf(canonCat($("f-cat").value)) >= 0;
   });
   $("f-imp").addEventListener("change", function () { impTouched = true; });
 
@@ -3110,7 +3168,7 @@ var LocalDB = (function () {
         var catLabel = tc(r.categorie) + (r.sous ? " · " + tc(r.sous) : "") + (r.devise ? " · " + fmtDev(r.montant_devise, r.devise) : "") + (multi() ? " · " + accName(accOf(r)) : "");
         var what = el("span", "what", r.libelle || catLabel);
         if (r.imprevu) what.append(el("span", "tag", "Imprévu"));
-        row.append(icoEl(groupOf(r.categorie), true), what, el("span", "amt", eur.format(r.montant)), el("span", "meta", r.libelle ? catLabel : ""), tools);
+        row.append(catIco(r.categorie, r.sous, r.libelle), what, el("span", "amt", eur.format(r.montant)), el("span", "meta", r.libelle ? catLabel : ""), tools);
         day.append(row);
       });
       list.append(day);
@@ -3135,7 +3193,7 @@ var LocalDB = (function () {
   $("form").addEventListener("submit", async function (ev) {
     ev.preventDefault(); if (busy) return;
     var date = $("f-date").value, montant = num($("f-montant").value);
-    var categorie = canon($("f-cat").value), libelle = $("f-lib").value.trim(), sous = canon($("f-sub").value);
+    var categorie = canonCat($("f-cat").value), libelle = $("f-lib").value.trim(), sous = canon($("f-sub").value);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("msg").textContent = "Choisis une date."; return; }
     if (!(montant > 0)) { $("msg").textContent = "Saisis un montant supérieur à zéro, par exemple 12,50."; return; }
     if (!categorie) { $("msg").textContent = "Indique une catégorie."; return; }
@@ -3229,7 +3287,7 @@ var LocalDB = (function () {
       stop.type = "button"; stop.addEventListener("click", function () { stopFx(f); });
       tools.append(ed, stop);
       var when = T(freqTxt(f.freq)) + (f.jour ? ", " + T("le {0}", f.jour === 1 && LANG === "fr" ? "1er" : f.jour) : "");
-      row.append(icoEl(groupOf(f.categorie), true), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", tc(f.categorie) + (f.sous ? " · " + tc(f.sous) : "") + " · " + when + " · " + T("depuis {0}", monthName(f.debut, { month: "long", year: "numeric" })) + (multi() ? " · " + accName(accOf(f)) : "")), tools);
+      row.append(catIco(f.categorie, f.sous, f.libelle), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", tc(f.categorie) + (f.sous ? " · " + tc(f.sous) : "") + " · " + when + " · " + T("depuis {0}", monthName(f.debut, { month: "long", year: "numeric" })) + (multi() ? " · " + accName(accOf(f)) : "")), tools);
       list.append(row);
     });
   }
@@ -3272,7 +3330,7 @@ var LocalDB = (function () {
   function closeFx() { fxEditing = null; $("fx-form").hidden = true; $("fx-open").hidden = false; }
   $("fx-form").addEventListener("submit", async function (ev) {
     ev.preventDefault(); if (busy) return;
-    var libelle = $("fx-lib").value.trim(), categorie = canon($("fx-cat").value), montant = num($("fx-montant").value);
+    var libelle = $("fx-lib").value.trim(), categorie = canonCat($("fx-cat").value), montant = num($("fx-montant").value);
     if (!libelle) { $("fx-msg").textContent = "Indique un libellé."; return; }
     if (!(montant > 0)) { $("fx-msg").textContent = "Saisis un montant supérieur à zéro."; return; }
     if (!categorie) { $("fx-msg").textContent = "Indique une catégorie."; return; }
@@ -3627,7 +3685,7 @@ var LocalDB = (function () {
   });
   $("pf-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var c = canon($("pf-cat").value), m = num($("pf-montant").value);
+    var c = canonCat($("pf-cat").value), m = num($("pf-montant").value);
     if (!c) { $("pf-msg").textContent = "Choisis une catégorie."; return; }
     if (!(m > 0)) { $("pf-msg").textContent = "Saisis un plafond, par exemple 300."; return; }
     var same = plafs.filter(function (p) { return lower(p.categorie) === lower(c) && p.id !== pfEditing; })[0];
@@ -4070,7 +4128,7 @@ var LocalDB = (function () {
       fin(f, T("Enregistrer"), async function (msg) {
         var e = euros(), l = g.membres.map(function (m) { return m.id; }).filter(function (i) { return pour[i]; });
         if (!(num(mt.value) > 0)) { msg(T("Saisis un montant, par exemple 12,50.")); return mt.focus(); } if (!(e > 0)) { msg(T("Indique le taux de change.")); return ft.focus(); } if (!l.length) return msg(T("Choisis au moins une personne.")); if (!/^\d{4}-\d{2}-\d{2}$/.test(da.value)) return msg(T("Choisis une date."));
-        var x = { id: d ? d.id : id(), date: da.value, montant: e, lib: li.value.trim(), par: payeur, pour: l, cat: canon(ca.value.trim()) || "Autre", sous: cs, budget: bc.checked, dev: dv.value === CUR ? "" : dv.value, mdev: dv.value === CUR ? 0 : num(mt.value), taux: dv.value === CUR ? 0 : num4(ft.value) };
+        var x = { id: d ? d.id : id(), date: da.value, montant: e, lib: li.value.trim(), par: payeur, pour: l, cat: canonCat(ca.value.trim()) || "Autre", sous: cs, budget: bc.checked, dev: dv.value === CUR ? "" : dv.value, mdev: dv.value === CUR ? 0 : num(mt.value), taux: dv.value === CUR ? 0 : num4(ft.value) };
         var n = clone(par(g.id) || g); n.deps = n.deps.filter(function (y) { return y.id !== x.id; }).concat(x);
         try { await poser(n); await maPart(n, x); ferme(); } catch (er) { msg(writeError(er)); }
       });
@@ -5552,7 +5610,7 @@ var LocalDB = (function () {
         f.style.width = Math.min(100, x.share * 100) + "%"; f.style.background = groupOf(x.c).color; t.append(f);
         var sub = el("div", "sub"); sub.append(el("span", null, T("{0} des dépenses", pct(x.share))));
         if (x.pv !== null) { var d = x.pv > 0 ? deltaTxt(pctDelta(x.v, x.pv), false) : el("span", "dlt", T("nouveau")); var w = el("span"); w.append(d, " " + T("vs {0}", prevY)); sub.append(w); }
-        var nm = el("span", "name wi"); nm.append(icoEl(groupOf(x.c), true), el("span", null, tc(x.c)));
+        var nm = el("span", "name wi"); nm.append(catIco(x.c), el("span", null, tc(x.c)));
         row.append(nm, am, t, sub); box.append(row);
       });
   }
@@ -5617,7 +5675,7 @@ var LocalDB = (function () {
   $("oa-cancel").addEventListener("click", function () { formObj(null); });
   $("oa-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var t = $("oa-type").value, c = num($("oa-cible").value), cat = canon($("oa-cat").value);
+    var t = $("oa-type").value, c = num($("oa-cible").value), cat = canonCat($("oa-cat").value);
     if (!(c > 0)) { $("oa-msg").textContent = "Indique un objectif chiffré."; return; }
     if (t === "taux" && c > 100) { $("oa-msg").textContent = "Le taux doit être entre 1 et 100 %."; return; }
     if (t === "vert" && (c > 12 || Math.round(c) !== c)) { $("oa-msg").textContent = "Indique un nombre de mois entre 1 et 12."; return; }
@@ -5741,7 +5799,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {}, m = Number(x.montant);
       if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(x.date) || !isFinite(m)) return;
-      var r = { id: d.id, date: x.date.slice(0, 10), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), libelle: String(x.libelle || ""), imprevu: x.imprevu === true, photo: x.photo === true, compte: typeof x.compte === "string" ? x.compte : "" };
+      var r = { id: d.id, date: x.date.slice(0, 10), montant: m, categorie: normCat(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), libelle: String(x.libelle || ""), imprevu: x.imprevu === true, photo: x.photo === true, compte: typeof x.compte === "string" ? x.compte : "" };
       if (typeof x.devise === "string" && /^[A-Z]{3}$/.test(x.devise) && isFinite(Number(x.montant_devise))) { r.devise = x.devise; r.montant_devise = Number(x.montant_devise); r.taux = Number(x.taux) || 0; }
       rows.push(r);
     });
@@ -5753,7 +5811,7 @@ var LocalDB = (function () {
       var x = d.data() || {}, m = Number(x.montant);
       if (typeof x.debut !== "string" || !/^\d{4}-\d{2}$/.test(x.debut) || !isFinite(m)) return;
       var fq = [1, 3, 12, 24].indexOf(Number(x.freq)) >= 0 ? Number(x.freq) : 1, jo = Math.round(Number(x.jour));
-      fixes.push({ id: d.id, libelle: String(x.libelle || ""), montant: m, categorie: String(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), debut: x.debut, fin: typeof x.fin === "string" && /^\d{4}-\d{2}$/.test(x.fin) ? x.fin : "", freq: fq, jour: jo >= 1 && jo <= 31 ? jo : 0, compte: typeof x.compte === "string" ? x.compte : "" });
+      fixes.push({ id: d.id, libelle: String(x.libelle || ""), montant: m, categorie: normCat(x.categorie || "Autre"), sous: String(x.sous_categorie || "").trim(), debut: x.debut, fin: typeof x.fin === "string" && /^\d{4}-\d{2}$/.test(x.fin) ? x.fin : "", freq: fq, jour: jo >= 1 && jo <= 31 ? jo : 0, compte: typeof x.compte === "string" ? x.compte : "" });
     });
     if (state === "ready") render();
   });
@@ -5790,7 +5848,7 @@ var LocalDB = (function () {
   });
   db.collection("plafonds").onSnapshot(function (snap) {
     plafs = [];
-    snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.categorie === "string" && x.categorie.trim() && isFinite(m) && m > 0) plafs.push({ id: d.id, categorie: x.categorie.trim(), montant: m }); });
+    snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.categorie === "string" && x.categorie.trim() && isFinite(m) && m > 0) plafs.push({ id: d.id, categorie: normCat(x.categorie), montant: m }); });
     plafs.sort(function (a, b) { return a.categorie.localeCompare(b.categorie, "fr"); });
     if (state === "ready") render();
   });
@@ -5834,7 +5892,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {}, c = Number(x.cible);
       if (!/^\d{4}$/.test(String(x.annee)) || ["epa", "taux", "cat", "vert"].indexOf(x.type) < 0 || !(c > 0)) return;
-      objAn.push({ id: d.id, annee: String(x.annee), type: x.type, categorie: String(x.categorie || ""), cible: c, ordre: Number(x.ordre) || 0 });
+      objAn.push({ id: d.id, annee: String(x.annee), type: x.type, categorie: normCat(x.categorie), cible: c, ordre: Number(x.ordre) || 0 });
     });
     objAn.sort(function (a, b) { return a.ordre - b.ordre; });
     if (state === "ready") render();
@@ -5849,7 +5907,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {};
       if (typeof x.categorie !== "string" || !x.categorie) return;
-      favoris.push({ id: d.id, categorie: x.categorie, sous: String(x.sous_categorie || ""), libelle: String(x.libelle || ""), montant: Number(x.montant) > 0 ? Number(x.montant) : 0, compte: typeof x.compte === "string" ? x.compte : "", ordre: Number(x.ordre) || 0 });
+      favoris.push({ id: d.id, categorie: normCat(x.categorie), sous: String(x.sous_categorie || ""), libelle: String(x.libelle || ""), montant: Number(x.montant) > 0 ? Number(x.montant) : 0, compte: typeof x.compte === "string" ? x.compte : "", ordre: Number(x.ordre) || 0 });
     });
     favoris.sort(function (a, b) { return a.ordre - b.ordre; });
     if (state === "ready" && !$("qa").hidden) renderFavs();

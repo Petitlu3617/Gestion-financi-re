@@ -1,5 +1,5 @@
 /* Linfa : fonctionne hors connexion après la première ouverture */
-const CACHE = 'depenses-cache-v38';
+const CACHE = 'depenses-cache-v39';
 const APP = ['./', './index.html', './manifest.webmanifest', './privacy.html', './icons/shortcut-add-96.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

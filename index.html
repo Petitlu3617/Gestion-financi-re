@@ -64,7 +64,7 @@ button { cursor: pointer; }
 .tabedit[hidden] { display: none; }
 .tabedit p { margin: 0; }
 .tabedit .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-body:has(.tabs.editing) .fab, body:has([data-panel="saisie"]:not([hidden]) > #grp:not([hidden])) .fab { display: none; }
+body:has(.tabs.editing) .fab, body:has([data-panel="stats"]:not([hidden])) .fab, body:has([data-panel="saisie"]:not([hidden]) > #grp:not([hidden])) .fab { display: none; }
 @media (max-width: 400px) { .tabs { gap: 0; padding: 3px; } .tabs button { font-size: 0.64rem; letter-spacing: -.01em; padding-inline: 0; } }
 @media (max-width: 345px) { .tabs button { font-size: 0.57rem; } }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -108,7 +108,19 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .retour { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
 .plusd { align-self: stretch; min-height: 52px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; gap: 10px; }
 .plusd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } .plusd[aria-expanded="true"] svg { transform: rotate(180deg); }
-#dashplus, #budplus { display: flex; flex-direction: column; gap: 16px; } #dashplus[hidden], #budplus[hidden] { display: none; }
+#budplus, .stv { display: flex; flex-direction: column; gap: 16px; } #budplus[hidden], .stv[hidden] { display: none; }
+.stseg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.stseg button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-weight: 700; } .stseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); } .theme .stseg button[aria-pressed="true"] { background: var(--fl) border-box; color: var(--fl-ink); }
+.kpis.st4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root { --crev: #0f7a5a; --cdep: #ee8130; } :root.braise, :root.espace { --crev: #23a08f; --cdep: #e07b2c; }
+.crev { background: var(--crev); } .cdep { background: var(--cdep); }
+.ch2 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); position: relative; padding: 4px 0 0 34px; }
+.ch2 .grid { position: absolute; left: 34px; right: 0; height: 0; border-top: 1px solid var(--line); pointer-events: none; } .ch2 .grid small { position: absolute; right: calc(100% + 6px); bottom: -7px; white-space: nowrap; font-size: .66rem; color: var(--muted); }
+.ch2 button { position: relative; border: 0; background: none; padding: 0; min-width: 0; font: inherit; border-radius: 8px; } .ch2 button[aria-pressed="true"] { background: var(--accent-soft); } .ch2 button:disabled { opacity: .45; }
+.ch2 .pl { height: 150px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid var(--line-2); } .ch2 .pl i { width: min(38%, 12px); border-radius: 4px 4px 0 0; }
+.ch2 .lb { display: block; padding: 6px 0; font-size: .7rem; color: var(--muted); white-space: nowrap; } .ch2 button[aria-pressed="true"] .lb { color: var(--ink); font-weight: 700; }
+.chsel { border-radius: 14px; background: var(--bg); padding: 12px 14px; display: grid; gap: 6px; } .chsel:empty { display: none; } .chsel .t { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .chsel p { margin: 0; display: flex; justify-content: space-between; gap: 12px; } .chsel p span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); } .chsel p i { width: 10px; height: 10px; border-radius: 3px; } .chsel p b { font-variant-numeric: tabular-nums; }
+.chtab table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 8px; } .chtab th { color: var(--muted); font-weight: 600; } .chtab th, .chtab td { text-align: right; padding: 7px 0 7px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; } .chtab :is(th, td):first-child { text-align: left; padding-left: 0; } .chtab .neg { color: var(--warn); }
 .stat .lab { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
 .stat .lab i { width: 8px; height: 8px; border-radius: 50%; }
 .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -133,7 +145,6 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .detl dt { color: var(--muted); min-width: 0; }
 .detl dd { margin: 0; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .detl .impfact dd { color: var(--imp); }
-#detsec .note:empty { display: none; }
 
 /* Flux */
 .flow { width: 100%; height: auto; display: block; overflow: visible; }
@@ -180,14 +191,6 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .item .d { color: var(--muted); font-size: 0.76rem; }
 
 /* Douze mois */
-.chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
-.col { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; min-width: 0; }
-.col .plot { position: relative; width: 100%; height: 120px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line-2); }
-.col .bar { width: 100%; background: var(--line-2); border-radius: 4px 4px 0 0; }
-.col.on .bar { background: var(--accent); }
-.col .rev { position: absolute; left: -1px; right: -1px; height: 2px; background: var(--pos); border-radius: 1px; }
-.col .lab { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
-.col.on .lab { color: var(--ink); font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
@@ -605,7 +608,9 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" role="tab" data-tab="dash" aria-selected="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Tableau</button>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Tableau</button>
+    <button type="button" role="tab" data-tab="stats" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.900A9 9 0 0 1 20.100 8H16z"/></svg>Stats</button>
     <button type="button" role="tab" data-tab="budget" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budget</button>
     <button type="button" role="tab" data-tab="patri" aria-selected="false">
@@ -720,70 +725,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="minis" id="plafdash"></div>
     </section>
 
-    <button type="button" class="plusd" id="dashtog" aria-expanded="false" aria-controls="dashplus"><span id="dashtog-t">Voir plus de détails</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div id="dashplus" hidden>
-    <section class="card" id="projdash-sec" hidden>
-      <h2>Objectifs d'épargne</h2>
-      <div class="minis" id="projdash"></div>
-    </section>
-
-    <section class="card" id="flowsec">
-      <h2>Flux du mois</h2>
-      <p class="note" id="flownote"></p>
-      <div id="flowbox"></div>
-    </section>
-
-    <section class="card" id="catsec">
-      <h2>Répartition</h2>
-      <div class="split">
-        <div class="donutbox" id="donut"></div>
-        <div class="groups" id="groups"></div>
-      </div>
-    </section>
-
-    <section class="card" id="detsec" hidden>
-      <h2>Détails du mois</h2>
-      <dl class="detl" id="facts"></dl>
-      <p class="note" id="det-part"></p>
-      <p class="note" id="det-rav"></p>
-    </section>
-
-    <section class="card" id="tipsec" hidden>
-      <h2>Conseils du mois</h2>
-      <div class="tips" id="tips"></div>
-    </section>
-
-    <section class="card" id="plsec" hidden>
-      <h2>Petits plaisirs</h2>
-      <p class="big" id="pl-total"></p>
-      <p class="facts" id="pl-facts"></p>
-      <div class="minis" id="pl-subs"></div>
-      <p class="note">Additionne les sous-catégories Alcool, Plaisir (sucreries) et Café, en courses comme en sorties.</p>
-    </section>
-
-    <section class="card" id="vacsec" hidden>
-      <h2 id="vac-title">Vacances</h2>
-      <p class="big" id="vac-total"></p>
-      <p class="facts" id="vac-facts"></p>
-      <div class="minis" id="vac-subs"></div>
-    </section>
-
-    <section class="card">
-      <h2>Douze mois</h2>
-      <div class="legend"><span><i style="background:var(--accent-soft)"></i>Sorties</span><span><i style="background:var(--ink);height:2px"></i>Revenus</span></div>
-      <div class="chart" id="chart"></div>
-      <p class="note" id="chartnote"></p>
-    </section>
-
-    <!-- Tout en bas : la motivation du long terme, le guide explique comment elle grandit -->
-    <section class="card" id="plantsec" hidden>
-      <h2>Ta pousse</h2>
-      <div class="plant">
-        <div class="plantbox" id="plant-svg" aria-hidden="true"></div>
-        <div class="planttxt"><b id="plant-stage"></b><p class="note" id="plant-txt"></p><p class="facts" id="plant-facts"></p></div>
-        </div>
-  </div>
-    </section>
   </div>
 
   <!-- ================= SAISIE ================= -->
@@ -962,14 +903,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 
     <button type="button" class="plusd" id="budtog" aria-expanded="false" aria-controls="budplus"><span id="budtog-t">Voir plus de détails</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div id="budplus" hidden>
-    <section class="card" id="annsec" hidden>
-      <h2>Tes charges sur un an</h2>
-      <p class="big" id="ann-total"></p>
-      <p class="facts" id="ann-facts"></p>
-      <div class="minis" id="ann-list"></div>
-      <p class="note">Une charge prélevée chaque trimestre ou chaque année compte pour son vrai coût annuel. Repasse la liste une fois par an : chaque abonnement coupé est une économie qui se répète.</p>
-    </section>
-
     <section class="card">
       <h2>Postes</h2>
       <p class="note">Touche « Ajouter une ligne » dans un poste pour prévoir un montant mensuel. La barre montre le réel du mois par rapport au prévu.</p>
@@ -1022,8 +955,41 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
   </div>
 
 
-  <!-- ================= BILAN DE L'ANNÉE ================= -->
-  <div data-panel="bilan" class="wrap" style="padding:0;gap:16px" hidden>
+  <!-- ================= STATISTIQUES : tous les graphiques au même endroit ================= -->
+  <div data-panel="stats" class="wrap" style="padding:0;gap:16px" hidden>
+    <div class="stseg" role="group" aria-label="Période"><button type="button" id="st-m">Le mois</button><button type="button" id="st-a">L'année</button></div>
+    <div class="stv" id="st-mois">
+    <section class="card hero" id="st-hero">
+      <p class="lab" id="st-lab"></p>
+      <p class="bigval" id="st-tot">–</p>
+      <p class="ravline" id="st-cmp"></p>
+      <div class="kpis st4" id="facts"></div>
+    </section>
+    <section class="card" id="catsec">
+      <h2>Où part ton argent</h2>
+      <div class="split">
+        <div class="donutbox" id="donut"></div>
+        <div class="groups" id="groups"></div>
+      </div>
+    </section>
+    <section class="card" id="plsec" hidden>
+      <h2>Petits plaisirs</h2>
+      <p class="big" id="pl-total"></p>
+      <p class="facts" id="pl-facts"></p>
+      <div class="minis" id="pl-subs"></div>
+      <p class="note">Additionne les sous-catégories Alcool, Plaisir (sucreries) et Café, en courses comme en sorties.</p>
+    </section>
+    <section class="card" id="flowsec">
+      <h2>Flux du mois</h2>
+      <p class="note" id="flownote"></p>
+      <div id="flowbox"></div>
+    </section>
+    <section class="card" id="tipsec" hidden>
+      <h2>Conseils du mois</h2>
+      <div class="tips" id="tips"></div>
+    </section>
+    </div>
+    <div class="stv" id="st-an" hidden>
     <section class="card">
       <h2 id="bl-title">Bilan de l'année</h2>
       <div class="chips" id="bl-years" role="group" aria-label="Année"></div>
@@ -1031,19 +997,36 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="kpis bl-kpis" id="bl-kpis"></div>
       <p class="facts" id="bl-facts"></p>
     </section>
-
-    <section class="card">
-      <h2>Année après année</h2>
-      <p class="note">Moyennes par mois : elles restent comparables même quand les revenus changent d'une année à l'autre.</p>
-      <div id="bl-evo"></div>
+    <section class="card" id="chsec">
+      <h2>Mois par mois</h2>
+      <div class="legend" id="chleg"><span><i class="crev"></i>Revenus</span><span><i class="cdep"></i>Sorties</span></div>
+      <div class="ch2" id="chart"></div>
+      <div class="chsel" id="chsel"></div>
+      <details id="chdet"><summary class="note" style="cursor:pointer">Voir les chiffres</summary><div class="chtab" id="chtab"></div></details>
     </section>
-
     <section class="card">
       <h2>Où est parti l'argent</h2>
       <p class="note" id="bl-catnote"></p>
       <div class="minis" id="bl-cats"></div>
     </section>
-
+    <section class="card" id="vacsec" hidden>
+      <h2 id="vac-title">Vacances</h2>
+      <p class="big" id="vac-total"></p>
+      <p class="facts" id="vac-facts"></p>
+      <div class="minis" id="vac-subs"></div>
+    </section>
+    <section class="card" id="annsec" hidden>
+      <h2>Tes charges sur un an</h2>
+      <p class="big" id="ann-total"></p>
+      <p class="facts" id="ann-facts"></p>
+      <div class="minis" id="ann-list"></div>
+      <p class="note">Une charge prélevée chaque trimestre ou chaque année compte pour son vrai coût annuel. Repasse la liste une fois par an : chaque abonnement coupé est une économie qui se répète.</p>
+    </section>
+    <section class="card">
+      <h2>Année après année</h2>
+      <p class="note">Moyennes par mois : elles restent comparables même quand les revenus changent d'une année à l'autre.</p>
+      <div id="bl-evo"></div>
+    </section>
     <section class="card">
       <div class="head"><h2 id="bl-obj-t">Objectifs de l'année</h2><button type="button" class="primary" id="oa-open">Ajouter</button></div>
       <p class="note">Ils repartent de zéro chaque 1er janvier. Tes charges fixes, elles, continuent d'une année à l'autre.</p>
@@ -1065,7 +1048,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="minis" id="bl-objs" style="gap:14px"></div>
       <button type="button" class="ghost small" id="oa-copy" hidden style="align-self:flex-start"></button>
     </section>
-
     <section class="card">
       <div class="head"><h2>Objectif final</h2><button type="button" class="ghost small" id="of-open">Modifier</button></div>
       <p class="note">Ton grand objectif d'épargne, sur plusieurs années. Linfa additionne tout ce que tu mets de côté (catégories Épargne et Placements) et calcule le temps qu'il reste à ce rythme.</p>
@@ -1082,12 +1064,19 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </form>
       <div id="bl-final"></div>
     </section>
-
     <section class="card" id="bl-frz-sec" hidden>
       <h2>Bilan figé</h2>
       <p class="note" id="bl-frz"></p>
       <button type="button" class="ghost small" id="bl-refrz" style="align-self:flex-start">Recalculer avec les données actuelles</button>
     </section>
+    <section class="card" id="plantsec" hidden>
+      <h2>Ta pousse</h2>
+      <div class="plant">
+        <div class="plantbox" id="plant-svg" aria-hidden="true"></div>
+        <div class="planttxt"><b id="plant-stage"></b><p class="note" id="plant-txt"></p><p class="facts" id="plant-facts"></p></div>
+      </div>
+    </section>
+    </div>
   </div>
 
   <!-- ================= MODE D'EMPLOI ================= -->
@@ -1335,7 +1324,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v39</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v40</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1696,12 +1685,14 @@ var LocalDB = (function () {
   });
 
   // ---------- Onglets ----------
+  var statVue = "mois", chK = null;
   function setTab(t) {
+    if (t === "bilan") { statVue = "an"; t = "stats"; } // l'ancien bilan est la vue « L'année » des statistiques
     tab = t;
     try { sessionStorage.setItem("depenses-tab", t); } catch (e) {}
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === (t === "saisie" ? "dash" : t) ? "true" : "false"); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
-    $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide" || t === "bilan";
+    $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide" || (t === "stats" && statVue === "an");
     window.scrollTo(0, 0);
     render(); Menu.poser();
   }
@@ -2122,7 +2113,7 @@ var LocalDB = (function () {
     { id: "petites", t: "Les petites dépenses qui coûtent cher", d: "2 min",
       p: [["{0} par jour de café ou de sucreries, c'est environ {1} par mois et plus de {2} par an.", 3, 90, 1000],
           "Le but n'est pas de tout supprimer, mais de choisir : garde les plaisirs qui comptent vraiment pour toi et coupe ceux que tu fais par habitude."],
-      a: "Sur le Tableau, regarde la carte des petits plaisirs du mois et choisis une seule habitude à réduire de moitié." },
+      a: "Dans Stats, regarde la carte des petits plaisirs du mois et choisis une seule habitude à réduire de moitié." },
     { id: "attendre", t: "La règle des 48 heures", d: "1 min",
       p: [["Pour tout achat plaisir non prévu au-dessus de {0}, attends 48 heures avant de payer.", 50],
           "Si l'envie est toujours là après deux jours, achète sans culpabiliser. Le plus souvent, elle sera passée : c'est autant d'économisé."],
@@ -2621,9 +2612,8 @@ var LocalDB = (function () {
   // Le bouton « retour » du téléphone ramène au Tableau au lieu de fermer Linfa.
   $("sa-back").addEventListener("click", function () { if (history.state && history.state.saisie) history.back(); else setTab("dash"); });
   window.addEventListener("popstate", function (e) { if (tab !== "saisie") return; if (e.state && e.state.saisie) Partage.fermer(); else { Partage.fermer(); setTab("dash"); } });
-  function detailsDash(o) { $("dashplus").hidden = !o; $("dashtog").setAttribute("aria-expanded", o ? "true" : "false"); $("dashtog-t").textContent = T(o ? "Voir moins" : "Voir plus de détails"); }
-  $("dashtog").addEventListener("click", function () { var o = $("dashplus").hidden; detailsDash(o); ls("linfa-details", o ? "1" : "0"); if (o) render(); });
-  detailsDash(ls("linfa-details") === "1");
+  function vueStats(v) { statVue = v; setTab("stats"); }
+  $("st-m").addEventListener("click", function () { vueStats("mois"); }); $("st-a").addEventListener("click", function () { blYear = blYear || month.slice(0, 4); vueStats("an"); });
   function detailsBud(o) { $("budplus").hidden = !o; $("budtog").setAttribute("aria-expanded", o ? "true" : "false"); $("budtog-t").textContent = T(o ? "Voir moins" : "Voir plus de détails"); }
   $("budtog").addEventListener("click", function () { var o = $("budplus").hidden; detailsBud(o); ls("linfa-details-b", o ? "1" : "0"); });
   detailsBud(ls("linfa-details-b") === "1");
@@ -2737,7 +2727,7 @@ var LocalDB = (function () {
     if (rest > 0.005) right.push({ id: "rest", name: "Restant", v: rest, color: "var(--pos)" });
     var tot = Math.max(total, revTotal);
     if (tot <= 0) return;
-    var W = 360, nodeW = 10, gap = 6, xL = 96, xR = 236, minH = 3;
+    var W = 360, nodeW = 10, gap = 6, xL = 106, xR = 244, minH = 3;
     var H = Math.max(200, Math.max(right.length, left.length) * 34);
     function layout(list) {
       var usable = H - gap * (list.length - 1), y = 0, extra = 0;
@@ -2766,7 +2756,7 @@ var LocalDB = (function () {
     });
     function label(x, y, anchor, name, v, strong) {
       var t = sv("text", { x: x, y: y, "text-anchor": anchor, "font-size": "11" }); t.style.fill = "var(--ink)";
-      var t1 = sv("tspan", { x: x, dy: "0", "font-weight": strong ? "700" : "600" }); t1.textContent = name.length > 17 ? name.slice(0, 16) + "…" : name;
+      var t1 = sv("tspan", { x: x, dy: "0", "font-weight": strong ? "700" : "600" }); var mx = anchor === "end" ? 14 : 17; t1.textContent = name.length > mx ? name.slice(0, mx - 1).trim() + "…" : name;
       var t2 = sv("tspan", { x: x, dy: "13", "font-size": "10.5" }); t2.textContent = eur0.format(v); t2.style.fill = "var(--muted)";
       t.append(t1, t2); return t;
     }
@@ -2887,12 +2877,15 @@ var LocalDB = (function () {
     var mine = all.filter(function (r) { return !r.fixe; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.montant - a.montant; });
     var total = sum(all), mrevs = monthRevs(month), revTotal = sum(mrevs), rest = Math.round((revTotal - total) * 100) / 100;
     var fxMonth = fixesFor(month);
-    if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderBilanCta(); renderRav(); renderEch(); renderPlafDash(); renderProjDash(); renderBkWarn(); }
+    if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderBilanCta(); renderRav(); renderEch(); renderPlafDash(); renderBkWarn(); }
     if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); renderAv(); Partage.render(); }
-    if (tab === "budget") { renderBudget(all, revTotal); renderPlaf(); renderProj(); renderAnn(); }
+    if (tab === "budget") { renderBudget(all, revTotal); renderPlaf(); renderProj(); }
     if (tab === "data") { renderData(); renderLock(); renderTheme(); Region.renderCard(); }
     if (tab === "lecons") { renderLecons(); renderIk(); }
-    if (tab === "bilan") renderBilan();
+    if (tab === "stats") {
+      var an = statVue === "an"; $("st-mois").hidden = an; $("st-an").hidden = !an; $("st-m").setAttribute("aria-pressed", !an); $("st-a").setAttribute("aria-pressed", an);
+      renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); if (an) { renderBilan(); renderMois(blYear); renderAnn(); }
+    }
     if (tab === "patri") renderPatri();
     Rappels.sync();
   }
@@ -2920,25 +2913,20 @@ var LocalDB = (function () {
         var sp = el("span"), dot = el("i"); dot.style.background = p.c; sp.append(dot, p.n + " ", el("b", null, Math.round(p.v / base * 100) + " %")); lg.append(sp);
       });
       sb.append(bar, lg);
-      $("det-part").textContent = T("Besoins") + " / " + T("Envies") + " / " + T("Épargne") + " : " + T(surRev ? "Part des revenus du mois" : (revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")) + " · " + T("objectif") + " " + objectifs.b + " / " + objectifs.e + " / " + objectifs.s;
+      if (!surRev) sb.append(el("p", "note", T(revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")));
       sb.style.display = "flex"; sb.style.flexDirection = "column"; sb.style.gap = "6px";
     }
-    // Le reste des chiffres vit dans sa propre carte, plus bas : le haut ne garde que l'essentiel.
-    var facts = $("facts"); facts.textContent = ""; $("detsec").hidden = !all.length; if (!(total > 0)) $("det-part").textContent = "";
+    // Statistiques du mois
+    var facts = $("facts"), cmp = $("st-cmp"); facts.textContent = ""; cmp.textContent = "";
+    $("st-lab").textContent = T("Dépensé en {0}", monthName(month, { month: "long", year: "numeric" })); $("st-tot").textContent = eur.format(total);
     if (all.length) {
-      var p = month.split("-").map(Number);
-      var days = month === nowMonth ? new Date().getDate() : new Date(p[0], p[1], 0).getDate();
-      var ligne = function (n, v, c) { var d = el("div", c || null); d.append(el("dt", null, n), el("dd", null, v)); facts.append(d); };
-      ligne(T("Dépenses notées"), String(mine.length));
-      ligne(T("Dépense moyenne par jour"), eur.format(total / days));
-      var fxTot = sum(fxMonth);
-      if (fxTot > 0) ligne(T("Charges fixes"), eur0.format(fxTot));
-      var epa = sum(all.filter(function (r) { return groupOf(r.categorie).id === "epa"; }));
-      if (epa > 0) ligne(T("Mis de côté"), eur0.format(epa));
-      var imp = sum(all.filter(function (r) { return r.imprevu; }));
-      if (imp > 0) ligne(T("Imprévus"), eur0.format(imp), "impfact");
-      var prevK = shift(month, -1), prev = monthTotal(prevK);
-      if (prev > 0) { var diff = total - prev; ligne(T("Dépenses par rapport à {0}", monthName(prevK, { month: "long" })), (diff >= 0 ? "+" : "−") + eur0.format(Math.abs(diff))); }
+      var p = month.split("-").map(Number), jourJ = new Date().getDate(), days = month === nowMonth ? jourJ : new Date(p[0], p[1], 0).getDate();
+      var tuile = function (n, v, c) { var d = el("div", "kpi"), l = el("div", "lab"), i = el("i"); i.style.background = c; l.append(i, T(n)); d.append(l, el("div", "val", v)); facts.append(d); };
+      tuile("Moyenne par jour", eur0.format(total / days), "var(--accent)"); tuile("Charges fixes", eur0.format(sum(fxMonth)), "var(--besoin, #3f5a48)");
+      tuile("Imprévus", eur0.format(sum(all.filter(function (r) { return r.imprevu; }))), "var(--imp)"); tuile("Mis de côté", eur0.format(sum(all.filter(function (r) { return groupOf(r.categorie).id === "epa"; }))), "var(--pos)");
+      // Un mois en cours se compare au même jour du mois d'avant, sinon il paraît toujours moins cher.
+      var pk = shift(month, -1), avant = sum(monthRows(pk).filter(function (r) { return r.fixe || month !== nowMonth || Number(r.date.slice(8)) <= jourJ; }));
+      if (avant > 0) { var df = total - avant, nm = monthName(pk, { month: "long" }), quand = month === nowMonth; cmp.append(el("span", "perday" + (df > 0 ? " neg" : ""), T(quand ? (df > 0 ? "{0} de plus qu'en {1}, à date" : "{0} de moins qu'en {1}, à date") : df > 0 ? "{0} de plus qu'en {1}" : "{0} de moins qu'en {1}", eur0.format(Math.abs(df)), nm))); }
     }
     renderFlow(all, mrevs, total, revTotal);
     renderGroups(all, total);
@@ -3005,28 +2993,28 @@ var LocalDB = (function () {
       miniBars($("vac-subs"), vs, vTot);
     }
 
-    var end = month > nowMonth ? month : nowMonth;
-    if (month < shift(end, -11)) end = month;
-    var keys = []; for (var i = 11; i >= 0; i--) keys.push(shift(end, -i));
-    var byMonth = {}, byRev = {};
-    keys.forEach(function (k) { byMonth[k] = monthTotal(k); byRev[k] = sum(monthRevs(k)); });
-    var max = Math.max.apply(null, keys.map(function (k) { return Math.max(byMonth[k], byRev[k]); }));
-    var chart = $("chart"); chart.textContent = "";
-    keys.forEach(function (k) {
-      var v = byMonth[k], rv = byRev[k];
-      var b = el("button", "col" + (k === month ? " on" : "")); b.type = "button";
-      b.setAttribute("aria-label", monthName(k, { month: "long", year: "numeric" }) + " : " + T("{0} de sorties", eur0.format(v)) + (rv > 0 ? ", " + T("{0} de revenus", eur0.format(rv)) : ""));
-      var plot = el("span", "plot"), bar = el("span", "bar");
-      bar.style.height = v > 0 && max > 0 ? Math.max(2, v / max * 100) + "%" : "0";
-      plot.append(bar);
-      if (rv > 0 && max > 0) { var rl = el("span", "rev"); rl.style.bottom = (rv / max * 100) + "%"; plot.append(rl); }
-      b.append(plot, el("span", "lab", monthName(k, { month: "short" }).replace(".", "").slice(0, 4)));
-      b.addEventListener("click", function () { go(k); });
-      b.addEventListener("mousemove", function (ev) { showTip(ev, monthName(k, { month: "long", year: "numeric" }), T("Sorties {0}", eur0.format(v)) + (rv > 0 ? " · " + T("revenus {0}", eur0.format(rv)) : "")); });
-      b.addEventListener("mouseleave", hideTip);
-      chart.append(b);
+  }
+
+  // ---------- Mois par mois : revenus et sorties côte à côte ----------
+  function renderMois(y) {
+    var l = []; for (var m = 1; m <= 12; m++) { var k = y + "-" + pad(m); l.push({ k: k, r: sum(monthRevs(k)), d: k > nowMonth ? 0 : monthTotal(k) }); }
+    var max = Math.max.apply(null, l.map(function (x) { return Math.max(x.r, x.d); })), box = $("chart"); box.textContent = "";
+    $("chsec").hidden = !(max > 0); if (!(max > 0)) return;
+    var pas = Math.pow(10, Math.floor(Math.log10(max))); pas = [1, 2, 2.5, 5, 10].map(function (x) { return x * pas; }).filter(function (x) { return max / x <= 4; })[0]; var haut = Math.ceil(max / pas) * pas;
+    for (var g = pas; g <= haut + 0.01; g += pas) { var gl = el("span", "grid"); gl.style.top = (4 + 150 * (1 - g / haut)) + "px"; gl.append(el("small", null, nf0(g))); box.append(gl); }
+    if (!chK || chK.slice(0, 4) !== String(y)) { var plein = l.filter(function (x) { return x.r || x.d; }); chK = (plein.filter(function (x) { return x.k === nowMonth; })[0] || plein[plein.length - 1]).k; }
+    l.forEach(function (x) {
+      var b = el("button"), pl = el("span", "pl"), nom = monthName(x.k, { month: "long", year: "numeric" }); b.type = "button"; b.disabled = !(x.r || x.d); b.setAttribute("aria-pressed", x.k === chK ? "true" : "false");
+      b.setAttribute("aria-label", nom + " : " + T("{0} de revenus", eur0.format(x.r)) + ", " + T("{0} de sorties", eur0.format(x.d))); b.title = nom + " · +" + eur0.format(x.r) + " · −" + eur0.format(x.d);
+      [["crev", x.r], ["cdep", x.d]].forEach(function (a) { var i = el("i", a[0]); i.style.height = a[1] > 0 ? Math.max(2, a[1] / haut * 150) + "px" : "0"; pl.append(i); });
+      b.append(pl, el("span", "lb", monthName(x.k, { month: "narrow" }))); b.addEventListener("click", function () { chK = x.k; renderMois(y); }); box.append(b);
     });
-    $("chartnote").textContent = max > 0 ? "Barres : sorties du mois. Trait blanc : revenus. Touche une barre pour ouvrir ce mois." : "Les barres apparaîtront avec les premières dépenses.";
+    var c = l.filter(function (x) { return x.k === chK; })[0], s2 = $("chsel"), t = el("div", "t"), v = el("button", "link", T("Voir ce mois")); s2.textContent = ""; v.type = "button"; v.addEventListener("click", function () { month = chK; hlGroup = null; vueStats("mois"); });
+    t.append(el("b", null, monthName(chK, { month: "long" }).replace(/^./, function (z) { return z.toUpperCase(); })), v); s2.append(t);
+    [["crev", "Revenus", c.r], ["cdep", "Sorties", c.d], ["", "Reste", c.r - c.d]].forEach(function (a) { var p = el("p"), sp = el("span"); if (a[0]) sp.append(el("i", a[0])); sp.append(T(a[1])); p.append(sp, el("b", null, (a[2] < 0 ? "−" : "") + eur.format(Math.abs(a[2])))); s2.append(p); });
+    var tb = el("table"), h = el("tr"); ["Mois", "Revenus", "Sorties", "Reste"].forEach(function (x) { h.append(el("th", null, T(x))); }); tb.append(h);
+    l.filter(function (x) { return x.r || x.d; }).forEach(function (x) { var tr = el("tr"), e = Math.round(x.r - x.d); tr.append(el("td", null, monthName(x.k, { month: "short" })), el("td", null, eur0.format(x.r)), el("td", null, eur0.format(x.d)), el("td", e < 0 ? "neg" : null, (e < 0 ? "−" : "") + eur0.format(Math.abs(e)))); tb.append(tr); });
+    $("chtab").textContent = ""; $("chtab").append(tb);
   }
 
   // ---------- Saisie : dépenses ----------
@@ -3475,7 +3463,7 @@ var LocalDB = (function () {
     var n = shift(k, 1); return n + "-" + pad(Math.min(paieJour, daysIn(n)));
   }
   function renderRav() {
-    var lab = $("v-rest-lab"), box = $("rav"), info = []; box.textContent = ""; $("det-rav").textContent = "";
+    var lab = $("v-rest-lab"), box = $("rav"); box.textContent = "";
     if (month !== nowMonth) { lab.textContent = T("Restant en {0}", monthName(month, { month: "long", year: "numeric" })); box.hidden = true; return; }
     var today = todayKey(), pay = nextPayday(today), days = Math.max(1, daysBetween(today, pay));
     var c = comptes[nowMonth] || {}, hasStart = c.debut != null && isFinite(c.debut);
@@ -3498,9 +3486,7 @@ var LocalDB = (function () {
     box.hidden = false;
     var pd = el("span", "perday" + (rav < 0 ? " neg" : ""), rav > 0 ? T("{0} par jour", eur.format(perDay)) : T("Plus rien à dépenser"));
     box.append(pd);
-    if (soon > 0) info.push(T("après {0} de charges avant la paie", eur0.format(soon)));
-    info.push(T(hasStart ? "d'après ton solde du 1er" : "d'après tes revenus notés"));
-    $("det-rav").textContent = T("Reste à vivre") + " : " + info.join(", ") + ".";
+    if (soon > 0) box.append(el("span", null, T("après {0} de charges avant la paie", eur0.format(soon))));
   }
   $("paie-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
@@ -3734,11 +3720,6 @@ var LocalDB = (function () {
     var box = $("pjlist"); box.textContent = "";
     $("pj-n").hidden = projets.length > 0; if (!projets.length) return;
     projets.forEach(function (p) { box.append(projRow(p, true)); });
-  }
-  function renderProjDash() {
-    $("projdash-sec").hidden = !projets.length || month !== nowMonth;
-    var box = $("projdash"); box.textContent = "";
-    projets.forEach(function (p) { box.append(projRow(p, false)); });
   }
   function openPj(p) {
     pjEditing = p ? p.id : null;

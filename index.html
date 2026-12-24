@@ -463,6 +463,10 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .ravline .perday.neg { background: var(--warn-soft); color: var(--warn); }
 
 /* Plafonds et objectifs */
+.obch, .obg { display: flex; flex-direction: column; gap: 10px; }
+.obg { padding-top: 12px; border-top: 1px solid var(--line); }
+.obch[hidden], .obg[hidden] { display: none; }
+.obg > .lab { margin: 0; font-weight: 700; }
 .pf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 0.92rem; }
 .pf .name { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .pf .amt { font-weight: 600; white-space: nowrap; text-align: right; }
@@ -487,6 +491,16 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .ech .what { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .ech .amt { font-weight: 700; white-space: nowrap; }
 .ech .meta { grid-column: 2 / -1; color: var(--muted); font-size: 0.82rem; }
+.pk { position: relative; display: block; }
+.form .pk input, .sheet .pk input { width: 100%; padding-inline-end: 52px; }
+.pk button { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); display: grid; place-items: center; }
+.pk button svg { width: 18px; height: 18px; transition: transform .15s; }
+.pk button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.pkl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; max-height: 292px; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); }
+.pkl[hidden] { display: none; }
+.pkl .chip { min-height: 40px; padding: 7px 13px; color: var(--ink); }
+.pkl .chip[aria-pressed="true"] { color: var(--accent-ink); }
+.pkl .note { flex-basis: 100%; margin: 0; }
 .fxpre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .fxpre .chip { padding: 5px 11px; font-size: 0.82rem; }
 
@@ -738,13 +752,11 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <form class="form" id="form" hidden novalidate>
         <label>Date<input type="date" id="f-date" required></label>
         <label>Montant (€)<input type="text" id="f-montant" inputmode="decimal" placeholder="12,50" autocomplete="off" required></label>
-        <label>Catégorie<input type="text" id="f-cat" list="catlist" placeholder="Courses" autocomplete="off" required></label>
-        <label>Sous-catégorie<input type="text" id="f-sub" list="sublist" placeholder="Facultatif" autocomplete="off" maxlength="60"></label>
+        <label>Catégorie<input type="text" id="f-cat" placeholder="Courses" autocomplete="off" required></label>
+        <label>Sous-catégorie<input type="text" id="f-sub" placeholder="Facultatif" autocomplete="off" maxlength="60"></label>
         <label class="wide">Libellé<input type="text" id="f-lib" placeholder="Boulangerie, plein d'essence…" autocomplete="off" maxlength="120"></label>
         <label class="wide" id="f-compte-l" hidden>Compte<select id="f-compte"></select></label>
         <label class="wide chk"><input type="checkbox" id="f-imp"> Dépense imprévue</label>
-        <datalist id="catlist"></datalist>
-        <datalist id="sublist"></datalist>
         <div class="actions">
           <button type="submit" class="primary" id="save">Enregistrer</button>
           <button type="button" class="ghost" id="cancel">Annuler</button>
@@ -785,7 +797,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <div class="wide fxpre" id="fx-pre"><span class="note">Échéances courantes :</span></div>
         <label class="wide">Libellé<input type="text" id="fx-lib" placeholder="Loyer" autocomplete="off" maxlength="120" required></label>
         <label><span id="fx-mlab">Montant mensuel (€)</span><input type="text" id="fx-montant" inputmode="decimal" placeholder="500,00" autocomplete="off" required></label>
-        <label>Catégorie<input type="text" id="fx-cat" list="catlist" placeholder="Logement" autocomplete="off" required></label>
+        <label>Catégorie<input type="text" id="fx-cat" placeholder="Logement" autocomplete="off" required></label>
+        <label>Sous-catégorie<input type="text" id="fx-sub" placeholder="Facultatif" autocomplete="off" maxlength="60"></label>
         <label>Fréquence<select id="fx-freq"><option value="1">Chaque mois</option><option value="3">Tous les 3 mois</option><option value="12">Chaque année</option><option value="24">Tous les 2 ans</option></select></label>
         <label>Jour du prélèvement<input type="number" id="fx-jour" min="1" max="31" inputmode="numeric" placeholder="ex. 5"></label>
         <label class="wide" id="fx-compte-l" hidden>Compte<select id="fx-compte"></select></label>
@@ -832,10 +845,10 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <div class="kpi"><div class="lab"><i style="background:var(--warn)"></i>Sorties</div><div class="val" id="m-out">–</div></div>
         <div class="kpi" id="m-restk"><div class="lab"><i style="background:var(--accent)"></i>Reste</div><div class="val" id="m-rest">–</div></div>
       </div>
-      <p class="lab" id="obj-title" style="margin:6px 0 0;font-weight:700">Objectif 50/30/20</p>
+      <p class="lab" id="obj-title" style="margin:6px 0 0;font-weight:700">Répartition 50/30/20</p>
       <div id="objs"></div>
       <details>
-        <summary class="note" style="cursor:pointer">Changer les objectifs</summary>
+        <summary class="note" style="cursor:pointer">Changer les pourcentages</summary>
         <form id="obj-form" novalidate style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
           <p class="note" id="obj-desc">Besoins au plus 50 %, envies au plus 30 %, épargne au moins 20 % des revenus. Le reste non affecté compte dans les envies.</p>
           <div class="seg3">
@@ -844,7 +857,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
             <label>Épargne (%)<input type="number" id="o-s" min="0" max="100" inputmode="numeric"></label>
           </div>
           <p class="note" id="obj-sum" role="status"></p>
-          <button type="submit" class="primary" id="obj-save">Valider les objectifs</button>
+          <button type="submit" class="primary" id="obj-save">Valider</button>
         </form>
       </details>
     </section>
@@ -859,14 +872,20 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Ton budget type, le même chaque mois. Les montants réels du mois affiché sont comparés au prévu.</p>
     </section>
 
-    <section class="card" id="plafcard">
+    <section class="card" id="objcard">
       <div class="head">
-        <h2>Plafonds par catégorie</h2>
-        <button type="button" class="primary" id="pf-open">Ajouter</button>
+        <h2>Mes objectifs</h2>
+        <button type="button" class="primary" id="ob-add" aria-expanded="false" aria-controls="ob-choix">Ajouter</button>
       </div>
-      <p class="note" id="pf-n">Un maximum à ne pas dépasser chaque mois pour une catégorie. Tu es prévenu à 80 % et à 100 %.</p>
+      <p class="note" id="ob-n">Tout ce que tu veux atteindre ou limiter, au même endroit.</p>
+      <div class="obch" id="ob-choix" hidden>
+        <button type="button" class="ajb" id="pf-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0M12 15l4-5M4 19h16"/></svg><span><b>Limiter une catégorie</b><small>Un maximum par mois, alerte à 80 %</small></span></button>
+        <button type="button" class="ajb" id="pj-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg><span><b>Épargner pour un projet</b><small>Voyage, voiture, imprévus…</small></span></button>
+        <button type="button" class="ajb" id="oa-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg><span><b>Un objectif sur l'année</b><small>Repart de zéro chaque 1er janvier</small></span></button>
+        <button type="button" class="ajb" id="of-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg><span><b>Un grand objectif final</b><small>Sur plusieurs années, avec le temps restant</small></span></button>
+      </div>
       <form class="form" id="pf-form" hidden novalidate>
-        <label>Catégorie<input type="text" id="pf-cat" list="catlist" placeholder="Courses" autocomplete="off" required></label>
+        <label>Catégorie<input type="text" id="pf-cat" placeholder="Courses" autocomplete="off" required></label>
         <label>Plafond mensuel (€)<input type="text" id="pf-montant" inputmode="decimal" placeholder="300,00" autocomplete="off" required></label>
         <div class="actions">
           <button type="submit" class="primary" id="pf-save">Enregistrer</button>
@@ -875,16 +894,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
           <span class="msg" id="pf-msg" role="status"></span>
         </div>
       </form>
-      <div class="minis" id="pflist"></div>
-    </section>
-
-    <section class="card" id="projcard">
-      <div class="head">
-        <h2>Objectifs d'épargne</h2>
-        <button type="button" class="primary" id="pj-open">Ajouter</button>
-      </div>
-      <p class="note" id="pj-n">Un projet, un montant à atteindre. Les versements notés en catégorie Épargne avec le nom du projet (en sous-catégorie ou en libellé) le remplissent.</p>
       <form class="form" id="pj-form" hidden novalidate>
+        <p class="note wide">Les versements notés en catégorie Épargne avec le nom du projet (en sous-catégorie ou en libellé) le remplissent.</p>
         <label class="wide">Nom du projet<input type="text" id="pj-nom" placeholder="Voyage, fonds d'urgence, voiture…" autocomplete="off" maxlength="60" required></label>
         <label>Montant visé (€)<input type="text" id="pj-cible" inputmode="decimal" placeholder="2 000" autocomplete="off" required></label>
         <label>Déjà de côté (€)<input type="text" id="pj-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
@@ -896,7 +907,38 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
           <span class="msg" id="pj-msg" role="status"></span>
         </div>
       </form>
-      <div class="minis" id="pjlist" style="gap:14px"></div>
+      <form class="form" id="oa-form" hidden novalidate>
+        <div class="chips wide" id="oa-years" role="group" aria-label="Année"></div>
+        <label class="wide">Objectif<select id="oa-type">
+          <option value="epa">Mettre de côté un montant sur l'année</option>
+          <option value="taux">Atteindre un taux d'épargne</option>
+          <option value="cat">Ne pas dépasser un montant dans une catégorie</option>
+          <option value="vert">Terminer des mois dans le vert</option>
+        </select></label>
+        <label id="oa-cat-l" hidden>Catégorie<input type="text" id="oa-cat" placeholder="Vacances" autocomplete="off"></label>
+        <label><span id="oa-lab">Montant sur l'année (€)</span><input type="text" id="oa-cible" inputmode="decimal" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit" class="primary">Enregistrer</button>
+          <button type="button" class="ghost" id="oa-cancel">Annuler</button>
+          <span class="msg" id="oa-msg" role="status"></span>
+        </div>
+      </form>
+      <form class="form" id="of-form" hidden novalidate>
+        <p class="note wide">Linfa additionne tout ce que tu mets de côté (catégories Épargne et Placements) et calcule le temps qu'il reste à ce rythme.</p>
+        <label class="wide">Nom<input type="text" id="of-nom" placeholder="ex. Apport pour une maison" maxlength="60" autocomplete="off"></label>
+        <label>Montant visé (€)<input type="text" id="of-cible" inputmode="decimal" placeholder="20 000" autocomplete="off"></label>
+        <label>Déjà de côté aujourd'hui (€)<input type="text" id="of-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit" class="primary">Enregistrer</button>
+          <button type="button" class="ghost" id="of-cancel">Annuler</button>
+          <button type="button" class="ghost danger-btn" id="of-del" hidden>Supprimer</button>
+          <span class="msg" id="of-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="obg" id="ob-pf"><p class="lab">Limites du mois</p><div class="minis" id="pflist" style="gap:14px"></div></div>
+      <div class="obg" id="ob-pj"><p class="lab">Projets</p><div class="minis" id="pjlist" style="gap:14px"></div></div>
+      <div class="obg" id="ob-oa"><p class="lab" id="bl-obj-t"></p><div class="chips" id="ob-years" role="group" aria-label="Année"></div><div class="minis" id="bl-objs" style="gap:14px"></div><button type="button" class="ghost small" id="oa-copy" hidden style="align-self:flex-start"></button></div>
+      <div class="obg" id="ob-of"><p class="lab">Objectif final</p><div id="bl-final"></div></div>
     </section>
 
     <button type="button" class="ajb" id="b-bilan" style="background:var(--surface);box-shadow:var(--shadow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg><span><b>Bilan de l'année</b><small>L'année comparée à la précédente</small></span></button>
@@ -1027,43 +1069,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Moyennes par mois : elles restent comparables même quand les revenus changent d'une année à l'autre.</p>
       <div id="bl-evo"></div>
     </section>
-    <section class="card">
-      <div class="head"><h2 id="bl-obj-t">Objectifs de l'année</h2><button type="button" class="primary" id="oa-open">Ajouter</button></div>
-      <p class="note">Ils repartent de zéro chaque 1er janvier. Tes charges fixes, elles, continuent d'une année à l'autre.</p>
-      <form class="form" id="oa-form" hidden novalidate>
-        <label class="wide">Objectif<select id="oa-type">
-          <option value="epa">Mettre de côté un montant sur l'année</option>
-          <option value="taux">Atteindre un taux d'épargne</option>
-          <option value="cat">Ne pas dépasser un montant dans une catégorie</option>
-          <option value="vert">Terminer des mois dans le vert</option>
-        </select></label>
-        <label id="oa-cat-l" hidden>Catégorie<input type="text" id="oa-cat" list="catlist" placeholder="Vacances" autocomplete="off"></label>
-        <label><span id="oa-lab">Montant sur l'année (€)</span><input type="text" id="oa-cible" inputmode="decimal" autocomplete="off"></label>
-        <div class="actions">
-          <button type="submit" class="primary">Enregistrer</button>
-          <button type="button" class="ghost" id="oa-cancel">Annuler</button>
-          <span class="msg" id="oa-msg" role="status"></span>
-        </div>
-      </form>
-      <div class="minis" id="bl-objs" style="gap:14px"></div>
-      <button type="button" class="ghost small" id="oa-copy" hidden style="align-self:flex-start"></button>
-    </section>
-    <section class="card">
-      <div class="head"><h2>Objectif final</h2><button type="button" class="ghost small" id="of-open">Modifier</button></div>
-      <p class="note">Ton grand objectif d'épargne, sur plusieurs années. Linfa additionne tout ce que tu mets de côté (catégories Épargne et Placements) et calcule le temps qu'il reste à ce rythme.</p>
-      <form class="form" id="of-form" hidden novalidate>
-        <label class="wide">Nom<input type="text" id="of-nom" placeholder="ex. Apport pour une maison" maxlength="60" autocomplete="off"></label>
-        <label>Montant visé (€)<input type="text" id="of-cible" inputmode="decimal" placeholder="20 000" autocomplete="off"></label>
-        <label>Déjà de côté aujourd'hui (€)<input type="text" id="of-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
-        <div class="actions">
-          <button type="submit" class="primary">Enregistrer</button>
-          <button type="button" class="ghost" id="of-cancel">Annuler</button>
-          <button type="button" class="ghost danger-btn" id="of-del" hidden>Supprimer</button>
-          <span class="msg" id="of-msg" role="status"></span>
-        </div>
-      </form>
-      <div id="bl-final"></div>
-    </section>
     <section class="card" id="bl-frz-sec" hidden>
       <h2>Bilan figé</h2>
       <p class="note" id="bl-frz"></p>
@@ -1125,7 +1130,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <ul>
         <li>Prévois un montant par poste : chaque mois, Linfa compare le réel au prévu.</li>
         <li>La règle 50/30/20 répartit tes revenus entre besoins, envies et épargne. Tu peux changer les pourcentages.</li>
-        <li>Les plafonds par catégorie te préviennent à 80 % et à 100 %.</li>
+        <li>Tous tes objectifs sont dans la carte « Mes objectifs » : limite par catégorie, projet, objectif de l'année et objectif final.</li>
+        <li>Les limites par catégorie te préviennent à 80 % et à 100 % : elles s'affichent alors aussi sur le Tableau.</li>
         <li>Les objectifs d'épargne se remplissent avec les dépenses de catégorie Épargne qui portent le nom du projet.</li>
       </ul>
     </section>
@@ -1324,7 +1330,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v41</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v42</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1381,12 +1387,11 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <div class="chips" id="qa-chips" role="group" aria-label="Catégorie"></div>
     <div class="chips accs" id="qa-accs" role="group" aria-label="Compte" hidden></div>
     <div class="fields">
-      <label class="wide">Catégorie<input id="qa-cat" list="catlist" placeholder="Choisis un bouton ou tape une catégorie" autocomplete="off"></label>
+      <label class="wide">Catégorie<input id="qa-cat" placeholder="Choisis un bouton ou tape une catégorie" autocomplete="off"></label>
       <label>Date<input type="date" id="qa-date"></label>
-      <label>Sous-catégorie<input id="qa-sub" list="qa-sublist" placeholder="Facultatif" autocomplete="off" maxlength="60"></label>
+      <label>Sous-catégorie<input id="qa-sub" placeholder="Facultatif" autocomplete="off" maxlength="60"></label>
       <label class="wide">Libellé<input id="qa-lib" placeholder="Boulangerie, plein d'essence…" autocomplete="off" maxlength="120"></label>
     </div>
-    <datalist id="qa-sublist"></datalist>
     <label class="favchk"><input type="checkbox" id="qa-fav"> Garder en favori</label>
     <span class="msg" id="qa-msg" role="status"></span>
     <button type="submit" class="primary">Enregistrer la dépense</button>
@@ -1565,7 +1570,7 @@ var LocalDB = (function () {
   }
   // Catégories : stockées en français, affichées dans la langue choisie.
   function tc(c) { return c ? T(c) : c; }
-  function canon(s) { s = String(s || "").trim(); if (LANG === "fr" || !s) return s; var k = REV[s.toLowerCase()]; return k || s; }
+  function canon(s) { s = String(s || "").trim(); if (/^investissements?$/i.test(s)) return "Placements"; if (LANG === "fr" || !s) return s; var k = REV[s.toLowerCase()]; return k || s; }
   function trSeg(t) { var k = (INTL_ON && INTL[t]) || t, d = LANG !== "fr" && DICT[k]; return d || (k !== t ? k : null); }
   function tr(s) {
     var t = s.trim(); if (!t || !/[A-Za-zÀ-ÿ]/.test(t)) return s;
@@ -1620,6 +1625,27 @@ var LocalDB = (function () {
   // Épargne et placements : les livrets et enveloppes françaises ne s'affichent qu'en France ; la crypto vaut partout.
   SUBS["Placements"] = INTL_ON ? ["Crypto"] : ["PEA", "PEA-PME", "Assurance vie", "PER", "Compte-titres", "Épargne salariale (PEE)", "SCPI", "Crypto"];
   if (!INTL_ON) SUBS["Épargne"] = ["Livret A", "LDDS", "LEP", "Livret Jeune", "Livret bancaire", "CEL", "PEL", "Compte à terme"].concat(SUBS["Épargne"]);
+  // Sous-catégories proposées pour chaque catégorie ; celles que l'on tape soi-même s'y ajoutent.
+  var SUBS_PLUS = {
+    "Logement": ["Loyer", "Crédit immobilier", "Charges du logement", "Eau", "Meubles", "Travaux"],
+    "Carburant": ["Essence", "Diesel", "Recharge électrique"],
+    "Gaz": ["Bouteille de gaz", "Gaz de ville"],
+    "Énergie": ["Électricité", "Bois et granulés", "Fioul"],
+    "Transport": ["Taxi et VTC", "Covoiturage"],
+    "Entretien et bricolage": ["Vidange et révision", "Pneus", "Réparation", INTL_ON ? "Contrôle du véhicule" : "Contrôle technique", "Entretien chaudière", "Outillage"],
+    "Assurances": ["Assurance auto", "Assurance habitation", "Assurance emprunteur", "Assurance animaux"],
+    "Abonnements": ["Streaming", "Musique", "Salle de sport", "Applis et logiciels", "Jeux vidéo", "Presse"],
+    "Téléphone et internet": ["Forfait mobile", "Box internet", "Appareils"],
+    "Santé": [INTL_ON ? "Assurance santé" : "Mutuelle", "Médecin", "Pharmacie", "Dentiste", "Lunettes"],
+    "Crédits": ["Crédit auto", "Crédit à la consommation", "Prêt étudiant"],
+    "Impôts": ["Impôt sur le revenu", INTL_ON ? "Impôts locaux" : "Taxe foncière", "Amendes"],
+    "Loisirs": ["Cinéma et concerts", "Livres"],
+    "Vêtements": ["Habits", "Chaussures", "Accessoires"],
+    "Cadeaux": ["Anniversaire", "Noël", "Mariage"],
+    "Dons": ["Associations", "Proches"],
+    "Autre": ["Animaux", "Enfants", "Démarches"]
+  };
+  Object.keys(SUBS_PLUS).forEach(function (c) { SUBS[c] = (SUBS[c] || []).concat(SUBS_PLUS[c]); });
   var NOTR = LANG === "fr" && !INTL_ON && CUR === "EUR";
   var INTL = {
     "Les virements vers ton livret ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.": "Les virements vers ton compte épargne ou depuis un autre compte à toi : ils changent ton solde, mais ce ne sont ni des revenus ni des dépenses.",
@@ -1659,7 +1685,7 @@ var LocalDB = (function () {
   function frDate(d) { return LANG === "fr" && d.slice(8) === "01" ? "1er " + monthName(d.slice(0, 7), { month: "long" }) : dayName(d, { day: "numeric", month: "long" }); }
 
   var db = LocalDB, rows = [], fixes = [], revs = [], blines = [], objectifs = { b: 50, e: 30, s: 20 }, revMode = "recu", virs = [], comptes = {}, state = "loading";
-  var objAn = [], bilans = {}, objFinal = null, blYear = null;
+  var objAn = [], bilans = {}, objFinal = null, blYear = null, objY = null;
   var plafs = [], projets = [], avances = [], paieJour = 0, banques = [], favoris = [], selAcc = "main", qaAcc = "main", onUnlock = null;
   var openG = {}, openSub = {}, hlGroup = null, tab = "dash";
   var fxEditing = null, fxConfirm = null, fxTimer = null, rvEditing = null, rvConfirm = null, rvTimer = null, blEditing = null, blPoste = "obl";
@@ -1667,7 +1693,60 @@ var LocalDB = (function () {
   var editing = null, confirmId = null, confirmTimer = null, busy = false, impTouched = false;
   try { var lastTab = sessionStorage.getItem("depenses-tab"); if (lastTab) tab = lastTab; } catch (e) {}
 
-  function fillCatList() { $("catlist").textContent = ""; CATS.forEach(function (c) { var o = document.createElement("option"); o.value = tc(c); $("catlist").appendChild(o); }); }
+  // Champs catégorie et sous-catégorie : la flèche ouvre toute la liste, et l'on peut toujours taper autre chose.
+  function uniq(l) { var vu = {}; return l.filter(function (x) { var k = x && x.toLowerCase(); if (!k || vu[k]) return false; vu[k] = 1; return true; }); }
+  function listeCats() { return uniq(CATS.concat(rows.concat(fixes).map(function (r) { return r.categorie; }))); }
+  function listeSubs(c) {
+    return uniq((c === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[c] || [])
+      .concat(rows.concat(fixes).filter(function (r) { return r.categorie === c && r.sous; }).map(function (r) { return r.sous; })));
+  }
+  var Choix = (function () {
+    var tous = [];
+    function plat(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    function fermer(sauf) { tous.forEach(function (p) { if (p !== sauf) p.fermer(); }); }
+    function poser(id, catId) {
+      var inp = typeof id === "string" ? $(id) : id, lab = inp.closest("label"), box = el("span", "pk"), b = el("button"), l = el("div", "pkl"), sub = null, p = {};
+      b.type = "button"; b.setAttribute("aria-label", catId ? "Voir les sous-catégories" : "Voir les catégories"); b.setAttribute("aria-expanded", "false");
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      l.id = (inp.id || "gp-cat") + "-l"; l.hidden = true; l.setAttribute("role", "group"); b.setAttribute("aria-controls", l.id);
+      lab.replaceChild(box, inp); box.append(inp, b); lab.after(l);
+      function liste() { return catId ? listeSubs(canon($(catId).value)) : listeCats(); }
+      function remplir(filtre) {
+        var q = plat(filtre || ""), cur = canon(inp.value), ch = liste().filter(function (c) { return !q || plat(tc(c)).indexOf(q) >= 0; });
+        l.textContent = "";
+        ch.forEach(function (c) {
+          var x = el("button", "chip", tc(c)); x.type = "button"; x.setAttribute("data-notr", ""); x.setAttribute("aria-pressed", c === cur ? "true" : "false");
+          x.addEventListener("click", function () { prendre(c === cur && catId ? "" : c); }); l.append(x);
+        });
+        if (!ch.length && !q) l.append(el("p", "note", catId && !$(catId).value.trim() ? "Choisis d'abord une catégorie." : "Pas encore de proposition : tape la tienne, elle sera gardée."));
+        return ch.length;
+      }
+      function prendre(c) {
+        var avant = canon(inp.value); inp.value = tc(c); p.fermer();
+        if (sub && avant !== c) sub.inp.value = "";
+        inp.dispatchEvent(new Event("input", { bubbles: true })); p.fermer();
+        // La catégorie choisie, ses sous-catégories s'ouvrent toutes seules.
+        if (sub && listeSubs(c).length) sub.ouvrir();
+      }
+      p.inp = inp;
+      p.fermer = function () { l.hidden = true; b.setAttribute("aria-expanded", "false"); };
+      p.ouvrir = function () { fermer(p); remplir(); l.hidden = false; l.scrollTop = 0; b.setAttribute("aria-expanded", "true"); l.scrollIntoView({ block: "nearest" }); };
+      p.lier = function (x) { sub = x; };
+      b.addEventListener("click", function (e) { e.preventDefault(); if (l.hidden) { inp.blur(); p.ouvrir(); } else p.fermer(); });
+      inp.addEventListener("input", function (e) {
+        if (!e.isTrusted) return;
+        if (sub) sub.fermer();
+        if (inp.value.trim() && remplir(inp.value.trim())) { fermer(p); l.hidden = false; b.setAttribute("aria-expanded", "true"); } else p.fermer();
+      });
+      tous = tous.filter(function (x) { return x.inp.isConnected; }); tous.push(p); return p;
+    }
+    [["f-cat", "f-sub"], ["fx-cat", "fx-sub"], ["qa-cat", "qa-sub"], ["pf-cat"], ["oa-cat"]].forEach(function (x) { var c = poser(x[0]); if (x[1]) c.lier(poser(x[1], x[0])); });
+    return {
+      fermer: fermer, poser: poser,
+      // Après un bouton de catégorie : propose les sous-catégories s'il y en a.
+      sous: function (id) { var p = tous.filter(function (x) { return x.inp.id === id; })[0]; if (listeSubs(canon($("qa-cat").value)).length) p.ouvrir(); else p.fermer(); }
+    };
+  })();
   POSTES.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.name; $("bl-poste").appendChild(o); });
 
   function toast(t) { var x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { x.hidden = true; }, 2600); }
@@ -2552,11 +2631,11 @@ var LocalDB = (function () {
     top.forEach(function (c) {
       var b = el("button", "chip"); b.type = "button"; b.setAttribute("aria-pressed", "false");
       b.dataset.c = c; b.append(icoEl(groupOf(c), true), tc(c));
-      b.addEventListener("click", function () { setQaCat(c); });
+      b.addEventListener("click", function () { if (qaCat !== c) $("qa-sub").value = ""; setQaCat(c); Choix.sous("qa-sub"); });
       box.append(b);
     });
     resetScan();
-    qaCat = ""; $("qa-cat").value = ""; $("qa-montant").value = ""; $("qa-lib").value = ""; $("qa-sub").value = ""; $("qa-msg").textContent = "";
+    qaCat = ""; $("qa-cat").value = ""; $("qa-montant").value = ""; $("qa-lib").value = ""; $("qa-sub").value = ""; Choix.fermer(); $("qa-msg").textContent = "";
     $("qa-fav").checked = false; renderFavs(); setQaAcc(lastAcc());
     $("qa-date").value = month === nowMonth ? todayKey() : month + "-01";
     Devises.open(); Dictee.ouvrir();
@@ -2566,9 +2645,6 @@ var LocalDB = (function () {
   function setQaCat(c) {
     c = canon(c); qaCat = c; if (canon($("qa-cat").value) !== c) $("qa-cat").value = tc(c);
     document.querySelectorAll("#qa-chips .chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.c === c ? "true" : "false"); });
-    var dl = $("qa-sublist"), seen = {}; dl.textContent = "";
-    (c === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[c] || []).concat(rows.filter(function (r) { return r.categorie === c && r.sous; }).map(function (r) { return r.sous; }))
-      .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = tc(s); dl.appendChild(o); });
     Tri.maj();
   }
   function closeQa() { Dictee.stop(); $("qa").hidden = true; document.body.style.overflow = ""; }
@@ -2659,14 +2735,7 @@ var LocalDB = (function () {
     } catch (e) { $("qa-msg").textContent = writeError(e); }
   });
 
-  function fillSubs() {
-    var cat = canon($("f-cat").value), seen = {}, list = $("sublist");
-    list.textContent = "";
-    (cat === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[cat] || []).concat(rows.filter(function (r) { return r.categorie === cat && r.sous; }).map(function (r) { return r.sous; }))
-      .forEach(function (s) { if (seen[s]) return; seen[s] = 1; var o = document.createElement("option"); o.value = tc(s); list.appendChild(o); });
-  }
   $("f-cat").addEventListener("input", function () {
-    fillSubs();
     if (!editing && !impTouched) $("f-imp").checked = IMP_CATS.indexOf(canon($("f-cat").value)) >= 0;
   });
   $("f-imp").addEventListener("change", function () { impTouched = true; });
@@ -2879,7 +2948,7 @@ var LocalDB = (function () {
     var fxMonth = fixesFor(month);
     if (tab === "dash") { renderDash(all, mine, total, mrevs, revTotal, rest, fxMonth); renderBilanCta(); renderRav(); renderEch(); renderPlafDash(); renderBkWarn(); }
     if (tab === "saisie") { renderList(mine); renderRevs(mrevs); renderFixes(fxMonth); renderAv(); Partage.render(); }
-    if (tab === "budget") { renderBudget(all, revTotal); renderPlaf(); renderProj(); }
+    if (tab === "budget") { renderBudget(all, revTotal); renderObjectifs(); }
     if (tab === "data") { renderData(); renderLock(); renderTheme(); Region.renderCard(); }
     if (tab === "lecons") { renderLecons(); renderIk(); }
     if (tab === "stats") {
@@ -3053,7 +3122,7 @@ var LocalDB = (function () {
     $("f-date").value = r ? r.date : (month === nowMonth ? todayKey() : month + "-01");
     $("f-montant").value = r ? String(r.montant).replace(".", ",") : "";
     $("f-cat").value = r ? tc(r.categorie) : ""; $("f-sub").value = r ? tc(r.sous) : "";
-    $("f-imp").checked = r ? r.imprevu : false; fillSubs();
+    $("f-imp").checked = r ? r.imprevu : false; Choix.fermer();
     $("f-lib").value = r ? r.libelle : "";
     fillAccSel("f-compte", r ? accOf(r) : lastAcc());
     $("save").textContent = r ? "Enregistrer la modification" : "Enregistrer"; $("msg").textContent = "";
@@ -3160,7 +3229,7 @@ var LocalDB = (function () {
       stop.type = "button"; stop.addEventListener("click", function () { stopFx(f); });
       tools.append(ed, stop);
       var when = T(freqTxt(f.freq)) + (f.jour ? ", " + T("le {0}", f.jour === 1 && LANG === "fr" ? "1er" : f.jour) : "");
-      row.append(icoEl(groupOf(f.categorie), true), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", tc(f.categorie) + " · " + when + " · " + T("depuis {0}", monthName(f.debut, { month: "long", year: "numeric" })) + (multi() ? " · " + accName(accOf(f)) : "")), tools);
+      row.append(icoEl(groupOf(f.categorie), true), what, el("span", "amt", eur.format(f.montant)), el("span", "meta", tc(f.categorie) + (f.sous ? " · " + tc(f.sous) : "") + " · " + when + " · " + T("depuis {0}", monthName(f.debut, { month: "long", year: "numeric" })) + (multi() ? " · " + accName(accOf(f)) : "")), tools);
       list.append(row);
     });
   }
@@ -3180,7 +3249,7 @@ var LocalDB = (function () {
   FX_PRE.forEach(function (p) {
     var b = el("button", "chip", p.l); b.type = "button";
     b.addEventListener("click", function () {
-      $("fx-lib").value = T(p.l); $("fx-cat").value = tc(p.c); $("fx-freq").value = String(p.f); if (p.j) $("fx-jour").value = p.j; fxHelp();
+      $("fx-lib").value = T(p.l); $("fx-cat").value = tc(p.c); $("fx-sub").value = (SUBS[p.c] || []).indexOf(p.l) >= 0 ? tc(p.l) : ""; Choix.fermer(); $("fx-freq").value = String(p.f); if (p.j) $("fx-jour").value = p.j; fxHelp();
       $("fx-montant").focus();
     });
     $("fx-pre").append(b);
@@ -3194,7 +3263,7 @@ var LocalDB = (function () {
   $("fx-freq").addEventListener("change", fxHelp);
   function openFx(f) {
     fxEditing = f ? f.id : null;
-    $("fx-lib").value = f ? f.libelle : ""; $("fx-montant").value = f ? String(f.montant).replace(".", ",") : ""; $("fx-cat").value = f ? tc(f.categorie) : "";
+    $("fx-lib").value = f ? f.libelle : ""; $("fx-montant").value = f ? String(f.montant).replace(".", ",") : ""; $("fx-cat").value = f ? tc(f.categorie) : ""; $("fx-sub").value = f ? tc(f.sous) : ""; Choix.fermer();
     $("fx-freq").value = String(f ? f.freq || 1 : 1); $("fx-jour").value = f && f.jour ? f.jour : "";
     $("fx-pre").hidden = !!f; fxHelp(); fillAccSel("fx-compte", f ? accOf(f) : "main");
     $("fx-save").textContent = f ? "Enregistrer la modification" : "Enregistrer"; $("fx-msg").textContent = "";
@@ -3212,7 +3281,7 @@ var LocalDB = (function () {
     busy = true; $("fx-save").disabled = true;
     try {
       var col = db.collection("fixes"), f = fxEditing && fixes.find(function (x) { return x.id === fxEditing; });
-      var vals = { libelle: libelle, montant: montant, categorie: categorie, freq: freq, jour: jour, compte: accVal("fx-compte", f) };
+      var vals = { libelle: libelle, montant: montant, categorie: categorie, sous_categorie: canon($("fx-sub").value), freq: freq, jour: jour, compte: accVal("fx-compte", f) };
       if (!f) await col.add(fxBody({ sous: "", debut: month, fin: "" }, vals));
       else if (f.debut >= month) await col.doc(f.id).set(fxBody(f, vals));
       else {
@@ -3256,7 +3325,7 @@ var LocalDB = (function () {
     // 50/30/20
     var objEdit = ["o-b", "o-e", "o-s"].indexOf(document.activeElement && document.activeElement.id) >= 0;
     if (!objEdit) { $("o-b").value = objectifs.b; $("o-e").value = objectifs.e; $("o-s").value = objectifs.s; objSum(); }
-    $("obj-title").textContent = T("Objectif {0}", objectifs.b + "/" + objectifs.e + "/" + objectifs.s);
+    $("obj-title").textContent = T("Répartition {0}", objectifs.b + "/" + objectifs.e + "/" + objectifs.s);
     $("obj-desc").textContent = T("Besoins au plus {0} %, envies au plus {1} %, épargne au moins {2} % des revenus. Le reste non affecté compte dans les envies.", objectifs.b, objectifs.e, objectifs.s);
     var objs = $("objs"); objs.textContent = "";
     if (revP <= 0 && revTotal <= 0) { objs.append(el("p", "note", "Aucun revenu noté ce mois-ci : touche Revenus sur le Tableau pour en ajouter un.")); }
@@ -3505,6 +3574,18 @@ var LocalDB = (function () {
       return { id: p.id, categorie: p.categorie, montant: p.montant, reel: reel, ratio: reel / p.montant };
     });
   }
+  // Carte « Mes objectifs » : un seul bouton Ajouter, un seul formulaire ouvert à la fois.
+  function formObj(id) {
+    ["pf", "pj", "oa", "of"].forEach(function (k) { $(k + "-form").hidden = k !== id; });
+    Choix.fermer(); choixObj(false); $("ob-add").hidden = !!id;
+    if (id) $(id + "-form").scrollIntoView({ block: "nearest" });
+  }
+  function choixObj(o) { $("ob-choix").hidden = !o; $("ob-add").setAttribute("aria-expanded", o ? "true" : "false"); $("ob-add").textContent = T(o ? "Fermer" : "Ajouter"); }
+  $("ob-add").addEventListener("click", function () { choixObj($("ob-choix").hidden); });
+  function renderObjectifs() {
+    renderPlaf(); renderProj(); renderObjAn(); renderFinal();
+    $("ob-n").hidden = !["ob-pf", "ob-pj", "ob-oa", "ob-of"].every(function (k) { return $(k).hidden; });
+  }
   function plafAlert(cat, k) {
     var p = plafStatus(k).filter(function (x) { return lower(x.categorie) === lower(cat); })[0];
     if (!p || p.ratio < 0.8) return "";
@@ -3521,23 +3602,23 @@ var LocalDB = (function () {
     return row;
   }
   function renderPlafDash() {
-    var st = month <= nowMonth ? plafStatus(month) : [];
+    var st = month <= nowMonth ? plafStatus(month).filter(function (p) { return p.ratio >= 0.8; }) : [];
     $("plafsec").hidden = !st.length;
     var box = $("plafdash"); box.textContent = "";
     st.sort(function (a, b) { return b.ratio - a.ratio; }).forEach(function (p) { box.append(plafRow(p, false)); });
   }
   function renderPlaf() {
     var box = $("pflist"); box.textContent = "";
-    $("pf-n").hidden = plafs.length > 0; if (!plafs.length) return;
+    $("ob-pf").hidden = !plafs.length; if (!plafs.length) return;
     plafStatus(month).forEach(function (p) { box.append(plafRow(p, true)); });
   }
   function openPf(p) {
     pfEditing = p ? p.id : null;
     $("pf-cat").value = p ? tc(p.categorie) : ""; $("pf-montant").value = p ? String(p.montant).replace(".", ",") : "";
     $("pf-del").hidden = !p; $("pf-del").dataset.confirm = ""; $("pf-del").textContent = "Supprimer"; $("pf-msg").textContent = "";
-    $("pf-form").hidden = false; $("pf-open").hidden = true; $("pf-cat").focus();
+    formObj("pf"); $("pf-cat").focus();
   }
-  function closePf() { pfEditing = null; $("pf-form").hidden = true; $("pf-open").hidden = false; }
+  function closePf() { pfEditing = null; formObj(null); }
   $("pf-open").addEventListener("click", function () { openPf(null); });
   $("pf-cancel").addEventListener("click", closePf);
   $("pf-del").addEventListener("click", async function () {
@@ -3718,16 +3799,16 @@ var LocalDB = (function () {
   }
   function renderProj() {
     var box = $("pjlist"); box.textContent = "";
-    $("pj-n").hidden = projets.length > 0; if (!projets.length) return;
+    $("ob-pj").hidden = !projets.length; if (!projets.length) return;
     projets.forEach(function (p) { box.append(projRow(p, true)); });
   }
   function openPj(p) {
     pjEditing = p ? p.id : null;
     $("pj-nom").value = p ? p.nom : ""; $("pj-cible").value = p ? String(p.cible).replace(".", ",") : ""; $("pj-depart").value = p && p.depart ? String(p.depart).replace(".", ",") : ""; $("pj-date").value = p ? p.echeance : "";
     $("pj-del").hidden = !p; $("pj-del").dataset.confirm = ""; $("pj-del").textContent = "Supprimer"; $("pj-msg").textContent = "";
-    $("pj-n").hidden = false; $("pj-form").hidden = false; $("pj-open").hidden = true; $("pj-nom").focus();
+    formObj("pj"); $("pj-nom").focus();
   }
-  function closePj() { pjEditing = null; $("pj-form").hidden = true; $("pj-open").hidden = false; }
+  function closePj() { pjEditing = null; formObj(null); }
   $("pj-open").addEventListener("click", function () { openPj(null); });
   $("pj-cancel").addEventListener("click", closePj);
   $("pj-del").addEventListener("click", async function () {
@@ -3971,12 +4052,12 @@ var LocalDB = (function () {
       var am = el("div", "amtin"), mt = inp({ inputmode: "decimal", placeholder: "0,00", "aria-label": T("Montant"), value: d ? fmtIn(d.dev ? d.mdev : d.montant) : "" }), dv = el("select", "devsel"); dv.setAttribute("aria-label", T("Devise"));
       Devises.liste().forEach(function (c) { var o = el("option", null, c === CUR ? SYM : c); o.value = c; dv.append(o); }); var dern = g.deps.length ? g.deps[g.deps.length - 1].dev : ""; dv.value = d ? d.dev || CUR : dern || CUR; if (!dv.value) dv.value = CUR; am.append(mt, dv); f.append(am);
       var fx = el("div", "fxline"), fe = el("span"), fl = el("label"), ft = inp({ inputmode: "decimal", "aria-label": T("Taux de change"), value: d && d.taux ? String(d.taux).replace(".", ",") : "" }); fl.append("1 " + CUR + " = ", ft); fx.append(fe, fl); f.append(fx);
-      var w = el("div", "fields"), li = inp({ maxlength: 80, placeholder: T("Restaurant, courses, essence…"), value: d ? d.lib : "" }), da = inp({ type: "date", value: d ? d.date : month === nowMonth ? todayKey() : month + "-01" }), ca = inp({ list: "catlist", value: d ? tc(d.cat) : tc(deviner(g, "")[0]) });
+      var w = el("div", "fields"), li = inp({ maxlength: 80, placeholder: T("Restaurant, courses, essence…"), value: d ? d.lib : "" }), da = inp({ type: "date", value: d ? d.date : month === nowMonth ? todayKey() : month + "-01" }), ca = inp({ autocomplete: "off", value: d ? tc(d.cat) : tc(deviner(g, "")[0]) });
       w.append(champ(T("C'était quoi ?"), li, true)); f.append(w);
       var chips = function (titre, sel, multi) { var b = el("div", "gch"), c = el("div", "chips"); b.append(el("span", "favlab", titre), c); var maj = function () { c.textContent = ""; g.membres.forEach(function (m) { var x = bt("chip", m.id === g.moi ? m.n + " (" + T("toi") + ")" : m.n, function () { sel(m.id); maj(); calc(); }); x.setAttribute("aria-pressed", (multi ? pour[m.id] : payeur === m.id) ? "true" : "false"); c.append(x); }); }; maj(); f.append(b); };
       chips(T("Payé par"), function (i) { payeur = i; }, false); chips(T("Pour qui"), function (i) { pour[i] = !pour[i]; }, true);
       var res = el("p", "gres"); res.setAttribute("role", "status"); f.append(res);
-      var w2 = el("div", "fields"); w2.append(champ(T("Date"), da), champ(T("Catégorie de ta part"), ca)); f.append(w2);
+      var w2 = el("div", "fields"); w2.append(champ(T("Date"), da), champ(T("Catégorie de ta part"), ca)); f.append(w2); Choix.poser(ca);
       var bl = el("label", "favchk"), bc = el("input"); bc.type = "checkbox"; bc.checked = d ? d.budget : true; bl.append(bc, " " + T("Compter ma part dans mon budget")); f.append(bl);
       function euros() { var m = num(mt.value), t = num(ft.value); return dv.value === CUR ? m : m > 0 && t > 0 ? Math.round(m / t * 100) / 100 : NaN; }
       function calc() {
@@ -5387,7 +5468,10 @@ var LocalDB = (function () {
     var has = rows.length + revs.length > 0, show = !!key && has && month === nowMonth && !ls("depenses-cta-" + key);
     $("bilancta").hidden = !show; if (!show) return;
     $("bilancta-t").textContent = t; $("bilancta-p").textContent = p;
-    $("bilancta-go").onclick = function () { blYear = m === "12" ? String(Number(y) + 1) : String(Number(y) - 1); ls("depenses-cta-" + key, "1"); setTab("bilan"); };
+    $("bilancta-go").onclick = function () { ls("depenses-cta-" + key, "1");
+      if (m === "12") { objY = String(Number(y) + 1); setTab("budget"); $("objcard").scrollIntoView({ block: "center" }); $("oa-open").click(); }
+      else { blYear = String(Number(y) - 1); setTab("bilan"); }
+    };
     $("bilancta-x").onclick = function () { ls("depenses-cta-" + key, "1"); render(); };
   }
   $("b-bilan").addEventListener("click", function () { blYear = null; setTab("bilan"); });
@@ -5403,7 +5487,7 @@ var LocalDB = (function () {
     $("bl-title").textContent = T("Bilan {0}", y);
     var st = statsFor(y), pst = years.indexOf(prevY) >= 0 || bilans[prevY] ? statsFor(prevY) : null;
     if (pst && !pst.mois) pst = null;
-    $("bl-note").textContent = future ? T("L'année {0} n'a pas commencé : fixe tes objectifs ci-dessous, ils démarreront le 1er janvier.", y)
+    $("bl-note").textContent = future ? T("L'année {0} n'a pas commencé : fixe tes objectifs dans Budget, ils démarreront le 1er janvier.", y)
       : !st.mois ? T("Aucune donnée pour {0}.", y)
       : y === curYear() ? T("Année en cours : {0} mois notés jusqu'ici.", st.mois) : T("{0} mois notés sur l'année.", st.mois);
     // Chiffres clés
@@ -5427,8 +5511,6 @@ var LocalDB = (function () {
     }
     renderEvo(years);
     renderBlCats(y, st, prevY, pst);
-    renderObjAn(y, st);
-    renderFinal();
     var frz = closed && bilans[y] && bilans[y].fige;
     $("bl-frz-sec").hidden = !frz;
     if (frz) $("bl-frz").textContent = T("Les chiffres de {0} ont été figés le {1} : si tu modifies une ancienne dépense, ce bilan ne bouge pas. Tu peux le recalculer si tu as corrigé des erreurs.", y, dayName(bilans[y].fige, { day: "numeric", month: "long", year: "numeric" }));
@@ -5476,14 +5558,28 @@ var LocalDB = (function () {
   }
 
   var oaEditing = null;
-  function renderObjAn(y, st) {
+  // Années proposées : celle en cours, la suivante dès novembre, et les anciennes qui avaient des objectifs.
+  function anneesObj() {
+    var ys = {}; ys[curYear()] = 1; if (Number(nowMonth.slice(5)) >= 11) ys[String(Number(curYear()) + 1)] = 1;
+    objAn.forEach(function (o) { ys[o.annee] = 1; });
+    Object.keys(bilans).forEach(function (y) { if (Array.isArray(bilans[y].objectifs) && bilans[y].objectifs.length) ys[y] = 1; });
+    return Object.keys(ys).sort();
+  }
+  function puces(box, l, sel, f) {
+    box.textContent = ""; box.hidden = l.length < 2;
+    l.forEach(function (yy) { var b = el("button", "chip", yy); b.type = "button"; b.setAttribute("aria-pressed", yy === sel ? "true" : "false"); b.addEventListener("click", function () { f(yy); }); box.append(b); });
+  }
+  function choisirAn(yy) { objY = yy; render(); }
+  function renderObjAn() {
+    var ys = anneesObj(); if (!objY || ys.indexOf(objY) < 0) objY = curYear();
+    var y = objY, st = statsFor(y);
+    puces($("ob-years"), ys, y, choisirAn); puces($("oa-years"), ys.filter(function (a) { return a >= curYear(); }), y, choisirAn);
     $("bl-obj-t").textContent = T("Objectifs {0}", y);
     var closed = y < curYear(), box = $("bl-objs"); box.textContent = "";
     var list = objAn.filter(function (o) { return o.annee === y; });
     var frozen = closed && bilans[y] && Array.isArray(bilans[y].objectifs) && bilans[y].objectifs.length ? bilans[y].objectifs : null;
-    $("oa-open").hidden = closed;
     if (frozen && !list.length) list = frozen.map(function (o, i) { return Object.assign({ id: "f" + i, annee: y, frozen: true }, o); });
-    if (!list.length) box.append(el("p", "note", closed ? T("Aucun objectif n'avait été fixé pour {0}.", y) : "Aucun objectif pour cette année. Commence par un ou deux : un montant à mettre de côté et une catégorie à surveiller, par exemple."));
+    if (!list.length) box.append(el("p", "note", closed ? T("Aucun objectif n'avait été fixé pour {0}.", y) : "Aucun objectif pour cette année."));
     list.forEach(function (o) {
       var e = objEval(o, st, y), row = el("div", "pf"), lvl = e.ok ? "ok" : e.warn || closed ? "ko" : "mid";
       var am = el("span", "amt" + (lvl === "ok" ? "" : " lvl-" + lvl), e.reel);
@@ -5501,6 +5597,7 @@ var LocalDB = (function () {
     // Reprendre les objectifs de l'année précédente
     var prev = String(Number(y) - 1), prevList = objAn.filter(function (o) { return o.annee === prev; });
     var cp = $("oa-copy"); cp.hidden = closed || !!objAn.filter(function (o) { return o.annee === y; }).length || !prevList.length;
+    $("ob-oa").hidden = !objAn.length && ys.length < 3 && !list.length && y === curYear();
     if (!cp.hidden) {
       cp.textContent = T("Reprendre les objectifs de {0}", prev);
       cp.onclick = async function () {
@@ -5516,8 +5613,8 @@ var LocalDB = (function () {
     $("oa-cible").placeholder = t === "taux" ? "15" : t === "vert" ? "10" : t === "cat" ? "1 500" : "2 400";
   }
   $("oa-type").addEventListener("change", oaHelp);
-  $("oa-open").addEventListener("click", function () { $("oa-form").hidden = false; $("oa-open").hidden = true; $("oa-cible").value = ""; $("oa-cat").value = ""; $("oa-msg").textContent = ""; oaHelp(); });
-  $("oa-cancel").addEventListener("click", function () { $("oa-form").hidden = true; $("oa-open").hidden = false; });
+  $("oa-open").addEventListener("click", function () { if (!objY || objY < curYear()) { objY = curYear(); render(); } formObj("oa"); $("oa-cible").value = ""; $("oa-cat").value = ""; $("oa-msg").textContent = ""; oaHelp(); });
+  $("oa-cancel").addEventListener("click", function () { formObj(null); });
   $("oa-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var t = $("oa-type").value, c = num($("oa-cible").value), cat = canon($("oa-cat").value);
@@ -5526,8 +5623,8 @@ var LocalDB = (function () {
     if (t === "vert" && (c > 12 || Math.round(c) !== c)) { $("oa-msg").textContent = "Indique un nombre de mois entre 1 et 12."; return; }
     if (t === "cat" && !cat) { $("oa-msg").textContent = "Choisis une catégorie."; return; }
     try {
-      await db.collection("objannee").add({ annee: blYear, type: t, categorie: t === "cat" ? cat : "", cible: c, ordre: Date.now() });
-      $("oa-form").hidden = true; $("oa-open").hidden = false; render();
+      await db.collection("objannee").add({ annee: objY, type: t, categorie: t === "cat" ? cat : "", cible: c, ordre: Date.now() });
+      formObj(null); render();
     } catch (e) { $("oa-msg").textContent = writeError(e); }
   });
 
@@ -5549,8 +5646,8 @@ var LocalDB = (function () {
   }
   function renderFinal() {
     var box = $("bl-final"); box.textContent = "";
-    $("of-open").textContent = T(objFinal ? "Modifier" : "Définir");
-    if (!objFinal) { box.append(el("p", "note", "Aucun objectif final pour l'instant. Touche « Définir » : par exemple 20 000 € de côté pour un apport, ou 6 mois de dépenses en épargne de précaution.")); return; }
+    $("of-open").hidden = !!objFinal; $("ob-of").hidden = !objFinal;
+    if (!objFinal) return;
     var o = objFinal, depuis = 0;
     rows.forEach(function (r) { if (r.date.slice(0, 7) >= o.depuis && posteOf(r.categorie) === "epa") depuis += r.montant; });
     fixes.forEach(function (fx) { if (posteOf(fx.categorie) !== "epa") return; for (var k = o.depuis; k <= nowMonth; k = shift(k, 1)) if (occursIn(fx, k)) depuis += fx.montant; });
@@ -5559,6 +5656,7 @@ var LocalDB = (function () {
     var am = el("span", "amt"); am.append(eur0.format(have), el("small", null, " / " + eur0.format(o.cible)));
     var t = el("div", "track"), f = el("i", ratio >= 1 ? "good" : ""); f.style.width = Math.min(100, ratio * 100) + "%"; t.append(f);
     var sub = el("div", "sub"); sub.append(el("span", null, pct(Math.min(1, ratio)) + (left > 0 ? " · " + T("reste {0}", eur0.format(left)) : "")));
+    var mo = el("button", "link", "Modifier"); mo.type = "button"; mo.addEventListener("click", openOf); sub.append(mo);
     row.append(nm, am, t, sub); box.append(row);
     var p = el("p", "finalp");
     if (left <= 0) p.textContent = T("Objectif atteint, bravo !");
@@ -5575,12 +5673,13 @@ var LocalDB = (function () {
     box.insertBefore(p, box.children[1] || null);
     box.append(el("p", "note", T("Compté depuis {0}, avec {1} déjà de côté au départ.", monthName(o.depuis, { month: "long", year: "numeric" }), eur0.format(o.depart))));
   }
-  $("of-open").addEventListener("click", function () {
+  function openOf() {
     var o = objFinal; $("of-nom").value = o ? o.nom : ""; $("of-cible").value = o ? fmtIn(o.cible) : ""; $("of-depart").value = o ? fmtIn(o.depart) : "";
     $("of-del").hidden = !o; $("of-del").dataset.confirm = ""; $("of-del").textContent = T("Supprimer"); $("of-msg").textContent = "";
-    $("of-form").hidden = false; $("of-open").hidden = true; $("of-nom").focus();
-  });
-  $("of-cancel").addEventListener("click", function () { $("of-form").hidden = true; $("of-open").hidden = false; });
+    formObj("of"); $("of-nom").focus();
+  }
+  $("of-open").addEventListener("click", openOf);
+  $("of-cancel").addEventListener("click", function () { formObj(null); });
   $("of-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var c = num($("of-cible").value), d = $("of-depart").value.trim() ? num($("of-depart").value) : 0;
@@ -5588,13 +5687,13 @@ var LocalDB = (function () {
     if (!isFinite(d) || d < 0) { $("of-msg").textContent = "Le montant déjà de côté n'est pas un nombre."; return; }
     // Le compteur repart du mois en cours quand on change le point de départ.
     var keep = objFinal && objFinal.depart === d ? objFinal.depuis : nowMonth;
-    try { await db.collection("reglages").doc("objfinal").set({ nom: $("of-nom").value.trim(), cible: c, depart: d, depuis: keep }); $("of-form").hidden = true; $("of-open").hidden = false; render(); }
+    try { await db.collection("reglages").doc("objfinal").set({ nom: $("of-nom").value.trim(), cible: c, depart: d, depuis: keep }); formObj(null); render(); }
     catch (e) { $("of-msg").textContent = writeError(e); }
   });
   $("of-del").addEventListener("click", async function () {
     var b = $("of-del"); if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = T("Confirmer"); return; }
     try { await db.collection("reglages").doc("objfinal").delete(); } catch (e) {}
-    $("of-form").hidden = true; $("of-open").hidden = false; render();
+    formObj(null); render();
   });
 
   // ---------- Mode d'emploi et visite de bienvenue ----------
@@ -5768,7 +5867,7 @@ var LocalDB = (function () {
   });
   applyLangAttrs();
   function boot() {
-    fillCatList(); state = "ready"; setTab(Menu.cache(tab) || tab === "saisie" ? "dash" : tab);
+    state = "ready"; setTab(Menu.cache(tab) || tab === "saisie" ? "dash" : tab);
     if (!NOTR) trTree(document.body);
     document.documentElement.classList.remove("i18n-wait");
     Lock.init(); Rappels.start(); Region.start();

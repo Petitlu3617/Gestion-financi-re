@@ -4,9 +4,9 @@ Linfa (« sève » en italien) est une application web de suivi de budget, insta
 
 ## Fonctionnalités
 
-- **Tableau de bord** : reste à vivre jusqu'à la prochaine paie (et par jour), prélèvements à venir, plafonds du mois, objectifs d'épargne, flux du mois, répartition, conseils, petits plaisirs, vacances et graphique sur douze mois.
+- **Tableau de bord** : reste à vivre jusqu'à la prochaine paie (et par jour), prélèvements à venir, limites du mois qui approchent (80 % et plus), flux du mois, répartition, conseils, petits plaisirs, vacances et graphique sur douze mois.
 - **Saisie** : dépenses (catégorie, sous-catégorie, photo du ticket, montant en devise étrangère converti en euros), revenus, charges fixes mensuelles, trimestrielles, annuelles ou tous les 2 ans avec jour de prélèvement et échéances courantes en un geste, avances entre proches et remboursements.
-- **Budget** : budget type par poste, revenus sur 6 mois (revenus irréguliers), objectif 50/30/20, plafonds par catégorie avec alertes à 80 % et 100 %, objectifs d'épargne avec date estimée, coût annuel des charges et abonnements.
+- **Budget** : budget type par poste, revenus sur 6 mois (revenus irréguliers), répartition 50/30/20, carte « Mes objectifs » qui réunit limites par catégorie (alertes à 80 % et 100 %), projets d'épargne, objectifs de l'année et objectif final, coût annuel des charges et abonnements.
 - **Réglages** : jour de paie, sauvegarde et import JSON (avec rappel et envoi vers Drive ou mail), import de relevés bancaires CSV ou OFX avec doublons repérés, export CSV, verrouillage par code et empreinte, remise à zéro.
 - **Leçons** : fiches de gestion, calcul des frais kilométriques au barème fiscal, poids des crédits.
 - **Rappels** : notification 2 jours avant un prélèvement (à l'ouverture de l'appli, et en arrière-plan quand Chrome le permet pour l'appli installée).

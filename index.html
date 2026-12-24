@@ -419,6 +419,11 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 .plant .leaf { transform-box: fill-box; transition: transform .6s ease; }
 .helpbtn { flex: none; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; }
 .helpbtn svg { width: 22px; height: 22px; }
+.topb { display: flex; gap: 8px; flex: none; }
+#oeil .barre { display: none; } #oeil[aria-pressed="true"] .barre { display: inline; }
+#oeil[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+/* Montants cachés : les champs déjà remplis montrent des points tant qu'on ne les touche pas. */
+.montants-caches #c-form input:not(:focus), .montants-caches [data-panel="patri"] input[inputmode="decimal"]:not(:focus) { -webkit-text-security: disc; }
 .guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .guide li { line-height: 1.45; }
 .tour { position: fixed; inset: 0; z-index: 40; background: rgba(30,42,34,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -617,7 +622,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 <div class="wrap">
   <div class="top">
     <div class="brand"><img class="logo" src="icons/icon-192.png" alt="" aria-hidden="true"><div><div class="eyebrow">Suivi de budget</div><h1>Linfa</h1></div></div>
-    <button type="button" class="helpbtn" id="help" aria-label="Mode d'emploi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.3h.01"/></svg></button>
+    <div class="topb"><button type="button" class="helpbtn" id="oeil" aria-pressed="false" aria-label="Cacher les montants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg></button>
+    <button type="button" class="helpbtn" id="help" aria-label="Mode d'emploi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.3h.01"/></svg></button></div>
   </div>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -1158,6 +1164,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <section class="card guide">
       <h2>Verrouillage et confidentialité</h2>
       <ul>
+        <li>L'œil en haut de l'appli remplace tous les montants par des points, pour ouvrir Linfa sans que les autres voient tes chiffres.</li>
         <li>Protège l'appli par un code ou ton empreinte, dans Réglages.</li>
         <li>Linfa n'a ni compte ni serveur : rien n'est envoyé sur internet, sauf la demande du taux de change pour une dépense en devise et le moteur de lecture des tickets.</li>
       </ul>
@@ -1296,7 +1303,9 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
     </section>
     <section class="card">
-      <h2>Verrouillage</h2>
+      <h2>Confidentialité</h2>
+      <label class="favchk"><input type="checkbox" id="lk-auto"> <b>Cacher les montants à chaque ouverture</b></label>
+      <p class="note">Touche l'œil en haut de l'appli pour les montrer ou les cacher à tout moment.</p>
       <p class="note" id="lk-state"></p>
       <form class="form" id="lk-form" hidden novalidate>
         <label>Nouveau code (4 à 6 chiffres)<input type="password" id="lk-c1" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
@@ -1330,7 +1339,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v43</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v44</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1724,7 +1733,12 @@ var LocalDB = (function () {
     "Tu restes sous la limite des banques (35 %), mais un imprévu peut vite te mettre en difficulté. Évite tout nouveau crédit.": "Tu restes sous la limite que fixent souvent les banques, mais un imprévu peut vite te mettre en difficulté. Évite tout nouveau crédit."
   };
   function curFmt(o) { try { return new Intl.NumberFormat(LOC, Object.assign({ style: "currency", currency: CUR, currencyDisplay: "narrowSymbol" }, o)); } catch (e) { return new Intl.NumberFormat(LOC, Object.assign({ style: "currency", currency: CUR }, o)); } }
-  var eur = curFmt({}), eur0 = curFmt({ maximumFractionDigits: 0 });
+  // Montants cachés (bouton œil) : tout ce qui s'affiche passe par ces formats, donc rien n'est oublié.
+  // eurVrai sert à la saisie, aux partages et aux bilans enregistrés, qui gardent toujours les vrais chiffres.
+  var cache = false; try { cache = localStorage.getItem("linfa-cache") === "1" || localStorage.getItem("linfa-cache-auto") === "1"; } catch (e) {}
+  function voile(f) { return { format: function (v) { return cache ? "•••• " + SYM : f.format(v); } }; }
+  function enClair(fn) { var m = cache; cache = false; try { return fn(); } finally { cache = m; } }
+  var eurVrai = curFmt({}), eur = voile(eurVrai), eur0 = voile(curFmt({ maximumFractionDigits: 0 }));
   var SYM = (function () { try { var x = new Intl.NumberFormat(LOC, { style: "currency", currency: CUR, currencyDisplay: "narrowSymbol" }).formatToParts(1).filter(function (q) { return q.type === "currency"; })[0]; return x ? x.value : CUR; } catch (e) { return CUR; } })();
   function nf0(v) { return Math.round(v).toLocaleString(LOC); }
   function curLabel(t) { return CUR === "EUR" ? t : t.replace(/\(€\)/g, "(" + SYM + ")"); }
@@ -2098,7 +2112,7 @@ var LocalDB = (function () {
       $("qa-tri-tit").textContent = T("Voir et corriger les {0} articles", items.length);
       p.parts.forEach(function (x) {
         var d = el("div"), noms = items.filter(function (a) { return a.sub === x.sub; }).map(function (a) { return a.lib.charAt(0) + a.lib.slice(1).toLowerCase(); });
-        d.append(el("b", null, tc(x.sub)), el("span", "amt", eur.format(x.v)));
+        d.append(el("b", null, tc(x.sub)), el("span", "amt", eurVrai.format(x.v)));
         if (x.sub !== SUBT[0] && noms.length) { var sm = el("small", null, noms.slice(0, 4).join(", ") + (noms.length > 4 ? "…" : "")); sm.setAttribute("data-notr", ""); d.append(sm); }
         box.append(d);
       });
@@ -2106,8 +2120,8 @@ var LocalDB = (function () {
       n.className = p.ok && p.ecart > -0.02 ? "note" : "msg";
       n.textContent = !p.ok ? T("Les articles lus dépassent le total : corrige le montant ou décoche le tri.")
         : Math.abs(p.ecart) < 0.02 ? T("Les articles tombent juste avec le total.")
-        : p.ecart > 0 ? T("{0} non reconnus sur le ticket : je les laisse dans Nécessaire.", eur.format(p.ecart))
-        : T("Les articles lus font {0} de plus que le total : vérifie le montant et la liste.", eur.format(-p.ecart));
+        : p.ecart > 0 ? T("{0} non reconnus sur le ticket : je les laisse dans Nécessaire.", eurVrai.format(p.ecart))
+        : T("Les articles lus font {0} de plus que le total : vérifie le montant et la liste.", eurVrai.format(-p.ecart));
     }
     function montrer(text) {
       items = articles(text).map(function (a) { a.sub = a.auto = classer(a.lib); return a; });
@@ -2117,7 +2131,7 @@ var LocalDB = (function () {
         SUBT.forEach(function (s) { var o = el("option", null, tc(s)); o.value = s; if (s === a.sub) o.selected = true; se.append(o); });
         se.setAttribute("aria-label", a.lib);
         se.addEventListener("change", function () { a.sub = se.value; maj(); });
-        l.append(nm, el("b", null, eur.format(a.prix)), se); list.append(l);
+        l.append(nm, el("b", null, eurVrai.format(a.prix)), se); list.append(l);
       });
       maj();
     }
@@ -2789,7 +2803,7 @@ var LocalDB = (function () {
       }
       if (navigator.vibrate) navigator.vibrate(12);
       if (keepFav) await saveFav(body, dev === CUR ? montant : 0);
-      closeQa(); month = date.slice(0, 7); render(); toast((lots && lots.length > 1 ? T("Ticket trié en {0} dépenses · {1}", lots.length, eur.format(montant)) : T("Dépense enregistrée · {0}", eur.format(montant))) + (dev !== CUR ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
+      closeQa(); month = date.slice(0, 7); render(); toast((lots && lots.length > 1 ? T("Ticket trié en {0} dépenses · {1}", lots.length, eurVrai.format(montant)) : T("Dépense enregistrée · {0}", eurVrai.format(montant))) + (dev !== CUR ? " (" + fmtDev(md, dev) + ")" : "") + plafAlert(cat, month));
     } catch (e) { $("qa-msg").textContent = writeError(e); }
   });
 
@@ -3128,7 +3142,7 @@ var LocalDB = (function () {
     var max = Math.max.apply(null, l.map(function (x) { return Math.max(x.r, x.d); })), box = $("chart"); box.textContent = "";
     $("chsec").hidden = !(max > 0); if (!(max > 0)) return;
     var pas = Math.pow(10, Math.floor(Math.log10(max))); pas = [1, 2, 2.5, 5, 10].map(function (x) { return x * pas; }).filter(function (x) { return max / x <= 4; })[0]; var haut = Math.ceil(max / pas) * pas;
-    for (var g = pas; g <= haut + 0.01; g += pas) { var gl = el("span", "grid"); gl.style.top = (4 + 150 * (1 - g / haut)) + "px"; gl.append(el("small", null, nf0(g))); box.append(gl); }
+    for (var g = pas; g <= haut + 0.01; g += pas) { var gl = el("span", "grid"); gl.style.top = (4 + 150 * (1 - g / haut)) + "px"; gl.append(el("small", null, cache ? "••" : nf0(g))); box.append(gl); }
     if (!chK || chK.slice(0, 4) !== String(y)) { var plein = l.filter(function (x) { return x.r || x.d; }); chK = (plein.filter(function (x) { return x.k === nowMonth; })[0] || plein[plein.length - 1]).k; }
     l.forEach(function (x) {
       var b = el("button"), pl = el("span", "pl"), nom = monthName(x.k, { month: "long", year: "numeric" }); b.type = "button"; b.disabled = !(x.r || x.d); b.setAttribute("aria-pressed", x.k === chK ? "true" : "false");
@@ -3578,7 +3592,7 @@ var LocalDB = (function () {
   function dateOf(s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2] || 1); }
   function daysBetween(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 86400000); }
   function addDays(s, n) { var d = dateOf(s); d.setDate(d.getDate() + n); return ymd(d); }
-  function fmtDev(v, code) { try { return new Intl.NumberFormat(LOC, { style: "currency", currency: code }).format(v); } catch (e) { return String(v).replace(".", ",") + " " + code; } }
+  function fmtDev(v, code) { if (cache) return "•••• " + code; try { return new Intl.NumberFormat(LOC, { style: "currency", currency: code }).format(v); } catch (e) { return String(v).replace(".", ",") + " " + code; } }
   function lower(s) { return sansAccents(String(s || "")).toLowerCase().trim(); }
 
   // ---------- Reste à vivre jusqu'à la prochaine paie ----------
@@ -4142,7 +4156,7 @@ var LocalDB = (function () {
       return l.join("\n");
     }
     async function envoyer(g) {
-      var t = texte(g); if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+      var t = enClair(function () { return texte(g); }); if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
       try { await navigator.clipboard.writeText(t); toast(T("Bilan copié : colle-le dans un message.")); } catch (e) { toast(T("L'envoi n'est pas possible dans ce navigateur.")); }
     }
     $("gs").addEventListener("click", function (e) { if (e.target === this) ferme(); }); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("gs").hidden) ferme(); });
@@ -4165,7 +4179,7 @@ var LocalDB = (function () {
       if (!on) return;
       $("qa-fx-code").textContent = dev; $("qa-fx-one").textContent = "1 " + CUR + " =";
       var m = num($("qa-montant").value), t = num($("qa-taux").value);
-      $("qa-fx-eur").textContent = m > 0 && t > 0 ? "≈ " + eur.format(m / t) : T("Montant en {0}", dev);
+      $("qa-fx-eur").textContent = m > 0 && t > 0 ? "≈ " + eurVrai.format(m / t) : T("Montant en {0}", dev);
     }
     function fetchRate(dev) {
       if (!navigator.onLine || !window.fetch) return;
@@ -4988,7 +5002,7 @@ var LocalDB = (function () {
     }
     var liste = [], tt = null, rec = null;
     function note(t, err) { var n = $("qa-dit-n"); n.className = err ? "msg" : "note"; n.textContent = t; }
-    function resume(o) { return [eur.format(o.montant), o.lib, o.cat ? o.cat + (o.sous ? " (" + o.sous.toLowerCase() + ")" : "") : "", o.date === todayKey() ? "" : dayName(o.date, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · "); }
+    function resume(o) { return [eurVrai.format(o.montant), o.lib, o.cat ? o.cat + (o.sous ? " (" + o.sous.toLowerCase() + ")" : "") : "", o.date === todayKey() ? "" : dayName(o.date, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · "); }
     function verifier() {
       var l = liste.map(function (o) { return { date: o.date, montant: o.rev ? o.montant : -o.montant, raw: o.lib || o.cat || "Dépense", lib: o.lib || o.cat || "Dépense", cat: o.cat, sous: o.sous, rev: o.rev, shot: true, sur: true }; });
       closeQa(); Import.montrer(l);
@@ -4998,7 +5012,7 @@ var LocalDB = (function () {
       if (!t) return aide();
       if (!liste.length) return note(vocal ? "Je n'ai pas entendu de montant. J'ai compris : « " + t + " ». Ajoute le prix." : "Ajoute un montant, par exemple 12,50.", vocal);
       if (liste.length > 1 || liste[0].rev) {
-        note("Compris : " + liste.map(function (o) { return (o.rev ? "+" : "") + eur.format(o.montant) + (o.lib ? " " + o.lib : ""); }).join(", ") + ".");
+        note("Compris : " + liste.map(function (o) { return (o.rev ? "+" : "") + eurVrai.format(o.montant) + (o.lib ? " " + o.lib : ""); }).join(", ") + ".");
         $("qa-dit-go").textContent = liste.length > 1 ? "Vérifier les " + liste.length + " opérations" : "Vérifier cette rentrée d'argent"; $("qa-dit-go").hidden = false;
         if (vocal) verifier(); return;
       }
@@ -5515,7 +5529,7 @@ var LocalDB = (function () {
     return { reel: nf0(reel) + " / 12", ok: ok, ratio: ratio, txt: txt, warn: !closed && !ok && reel + left < o.cible };
   }
   async function freeze(y) {
-    var st = yearStats(y), objs = objAn.filter(function (o) { return o.annee === String(y); }).map(function (o) { var e = objEval(o, st, y); return { type: o.type, categorie: o.categorie, cible: o.cible, ok: e.ok, reel: e.reel }; });
+    var st = yearStats(y), objs = objAn.filter(function (o) { return o.annee === String(y); }).map(function (o) { var e = enClair(function () { return objEval(o, st, y); }); return { type: o.type, categorie: o.categorie, cible: o.cible, ok: e.ok, reel: e.reel }; });
     try { await db.collection("bilans").doc(String(y)).set({ stats: st, objectifs: objs, fige: todayKey() }); } catch (e) {}
   }
 
@@ -5755,6 +5769,18 @@ var LocalDB = (function () {
   });
 
   // ---------- Mode d'emploi et visite de bienvenue ----------
+  // ---------- Cacher les montants ----------
+  function voiler(o, garder) {
+    cache = o; if (garder) ls("linfa-cache", o ? "1" : null);
+    document.documentElement.classList.toggle("montants-caches", o);
+    $("oeil").setAttribute("aria-pressed", o ? "true" : "false"); $("oeil").setAttribute("aria-label", o ? "Montrer les montants" : "Cacher les montants");
+    if (state === "ready") render();
+  }
+  $("oeil").addEventListener("click", function () { voiler(!cache, true); toast(T(cache ? "Montants cachés" : "Montants visibles")); });
+  $("lk-auto").checked = ls("linfa-cache-auto") === "1";
+  $("lk-auto").addEventListener("change", function () { ls("linfa-cache-auto", this.checked ? "1" : null); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && !cache && ls("linfa-cache-auto") === "1") voiler(true); });
+  voiler(cache);
   $("help").addEventListener("click", function () { setTab(tab === "guide" ? "dash" : "guide"); });
   $("d-guide").addEventListener("click", function () { setTab("guide"); });
   var ICO = {

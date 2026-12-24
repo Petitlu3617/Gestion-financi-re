@@ -56,6 +56,10 @@ button { cursor: pointer; }
 .tabs .rm { display: none; position: absolute; top: 1px; right: max(1px, calc(50% - 25px)); width: 21px; height: 21px; border-radius: 50%; background: #c62f33; color: #fff; font-size: 17px; font-weight: 800; line-height: 1; align-items: center; justify-content: center; }
 .tabs.editing .rm { display: flex; }
 .tabs.editing button[data-fixed] { opacity: .5; }
+.signe { position: relative; display: block; }
+.signe input { width: 100%; padding-left: 50px !important; }
+.moins { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); width: 38px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 1.2rem; font-weight: 700; line-height: 1; padding: 0; }
+.moins[aria-pressed="true"] { background: var(--warn); border-color: transparent; color: var(--surface); }
 .tabedit { position: fixed; z-index: 45; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: 0 12px 34px rgba(0, 0, 0, .28); display: flex; flex-direction: column; gap: 12px; }
 .tabedit[hidden] { display: none; }
 .tabedit p { margin: 0; }
@@ -70,7 +74,7 @@ body:has(.tabs.editing) .fab { display: none; }
 .nav { display: flex; align-items: center; gap: 6px; }
 .nav button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 1.15rem; box-shadow: var(--shadow); }
 .nav .today { width: auto; padding: 0 12px; font-size: 0.82rem; font-weight: 600; }
-.fab { position: fixed; right: max(18px, calc(50vw - 362px)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 56px; padding: 0 22px 0 18px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 22px rgba(30,42,34,.25); z-index: 6; }
+.fab { position: fixed; right: max(18px, calc(50vw - 362px)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 60px; width: 60px; padding: 0; justify-content: center; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 22px rgba(30,42,34,.25); z-index: 6; }
 .fab svg { width: 22px; height: 22px; }
 
 /* Résumé du mois */
@@ -80,6 +84,20 @@ body:has(.tabs.editing) .fab { display: none; }
 .hero .bigval.neg { color: var(--warn); }
 .hero .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .stat { background: var(--bg); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+button.stat { position: relative; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; display: flex; flex-direction: column; }
+button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 1.15rem; font-weight: 700; line-height: 1; display: grid; place-items: center; }
+.aj { display: grid; gap: 10px; }
+.ajb { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; font: inherit; }
+.ajb svg, .aj3 svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--accent); }
+.ajb b { display: block; font-size: 1.02rem; } .ajb small { color: var(--muted); font-size: .85rem; }
+.ajb.prem { background: var(--accent); color: var(--accent-ink); border-color: transparent; } .ajb.prem svg, .ajb.prem small { color: inherit; } .theme .ajb.prem { background: var(--fl) border-box; color: var(--fl-ink); }
+.aj3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.aj3 button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; }
+.ajv { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.retour { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
+.plusd { align-self: stretch; min-height: 52px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.plusd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } .plusd[aria-expanded="true"] svg { transform: rotate(180deg); }
+#dashplus { display: flex; flex-direction: column; gap: 16px; } #dashplus[hidden] { display: none; }
 .stat .lab { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
 .stat .lab i { width: 8px; height: 8px; border-radius: 50%; }
 .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -583,8 +601,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" role="tab" data-tab="dash" aria-selected="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Tableau</button>
-    <button type="button" role="tab" data-tab="saisie" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Saisie</button>
     <button type="button" role="tab" data-tab="budget" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budget</button>
     <button type="button" role="tab" data-tab="patri" aria-selected="false">
@@ -618,8 +634,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="bigval" id="v-rest">–</p>
       <p class="ravline" id="rav" hidden></p>
       <div class="pair">
-        <div class="stat"><div class="lab"><i style="background:var(--pos)"></i>Revenus</div><div class="val" id="v-rev">–</div></div>
-        <div class="stat"><div class="lab"><i style="background:var(--warn)"></i>Dépenses</div><div class="val" id="v-dep">–</div></div>
+        <button type="button" class="stat" id="t-rev" aria-haspopup="dialog"><span class="lab"><i style="background:var(--pos)"></i>Revenus</span><span class="val" id="v-rev">–</span><span class="plus" aria-hidden="true">+</span></button>
+        <button type="button" class="stat" id="t-dep" aria-haspopup="dialog"><span class="lab"><i style="background:var(--warn)"></i>Dépenses</span><span class="val" id="v-dep">–</span><span class="plus" aria-hidden="true">+</span></button>
       </div>
       <div id="split3box"></div>
     </section>
@@ -628,8 +644,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="head"><div><h2>Mon compte</h2><p class="note">Compare ton budget avec ce que montre ta banque. S'il y a un écart, une opération n'a pas été notée.</p></div></div>
       <div class="chips" id="c-accs" role="group" aria-label="Compte" hidden></div>
       <form id="c-form" class="cpt-in" novalidate>
-        <label>Solde au 1er <span id="c-m1"></span><input id="c-start" inputmode="decimal" placeholder="ex. 1 257,54" autocomplete="off"></label>
-        <label>Solde affiché par ta banque<input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"></label>
+        <label>Solde au 1er <span id="c-m1"></span><span class="signe"><input id="c-start" inputmode="decimal" placeholder="ex. 1 257,54" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
+        <label>Solde affiché par ta banque<span class="signe"><input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <button type="submit" class="primary" style="grid-column:1/-1">Comparer</button>
       </form>
       <div id="c-calc"></div>
@@ -664,8 +680,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <h2>Bienvenue 👋</h2>
       <p class="note">L'app est vide pour l'instant. Pour bien démarrer :</p>
       <div class="tips">
-        <div class="tip ok"><i></i><span>Ajoute tes <strong>revenus</strong> du mois et tes <strong>charges fixes</strong> (loyer, assurances, abonnements…) dans l'onglet Saisie.</span></div>
-        <div class="tip ok"><i></i><span>Note chaque dépense avec le bouton <strong>Ajouter</strong>, en bas à droite : trois touches suffisent.</span></div>
+        <div class="tip ok"><i></i><span>Ajoute tes <strong>revenus</strong> du mois et tes <strong>charges fixes</strong> (loyer, assurances, abonnements…) en touchant Revenus ou Dépenses sur le Tableau.</span></div>
+        <div class="tip ok"><i></i><span>Note chaque dépense avec le bouton <strong>+</strong>, en bas à droite : trois touches suffisent.</span></div>
         <div class="tip ok"><i></i><span>Prépare ton <strong>budget prévu</strong> et ton objectif 50/30/20 dans l'onglet Budget.</span></div>
         <div class="tip warn"><i></i><span>Tes données restent sur cet appareil : fais une <strong>sauvegarde</strong> de temps en temps depuis l'onglet Données.</span></div>
       </div>
@@ -698,6 +714,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="minis" id="plafdash"></div>
     </section>
 
+    <button type="button" class="plusd" id="dashtog" aria-expanded="false" aria-controls="dashplus"><span id="dashtog-t">Voir plus de détails</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="dashplus" hidden>
     <section class="card" id="projdash-sec" hidden>
       <h2>Objectifs d'épargne</h2>
       <div class="minis" id="projdash"></div>
@@ -757,12 +775,14 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="plant">
         <div class="plantbox" id="plant-svg" aria-hidden="true"></div>
         <div class="planttxt"><b id="plant-stage"></b><p class="note" id="plant-txt"></p><p class="facts" id="plant-facts"></p></div>
-      </div>
+        </div>
+  </div>
     </section>
   </div>
 
   <!-- ================= SAISIE ================= -->
   <div data-panel="saisie" class="wrap" style="padding:0;gap:16px" hidden>
+    <button type="button" class="retour" id="sa-back"><span aria-hidden="true">‹</span> Tableau</button>
     <section class="card" id="depcard">
       <div class="head">
         <h2>Dépenses du mois</h2>
@@ -787,7 +807,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div id="list"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="revsec">
       <div class="head">
         <h2>Revenus du mois</h2>
         <button type="button" class="primary" id="rv-open">Ajouter</button>
@@ -808,7 +828,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div id="rvlist"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="fxsec">
       <div class="head">
         <h2>Charges fixes</h2>
         <button type="button" class="primary" id="fx-open">Ajouter</button>
@@ -1075,7 +1095,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <section class="card guide">
       <h2>Noter une dépense</h2>
       <ul>
-        <li>Touche Ajouter, en bas à droite. Tape le montant, choisis une catégorie, puis Enregistrer.</li>
+        <li>Sur le Tableau, touche Dépenses. Tape le montant, choisis une catégorie, puis Enregistrer.</li>
         <li>Photographier le ticket remplit le montant, la date et le magasin à ta place : vérifie avant d'enregistrer.</li>
         <li>Coche « Garder en favori » pour une dépense qui revient souvent. Elle s'affichera en haut de la fenêtre : un appui la remplit.</li>
         <li>Appuie longtemps sur l'icône de Linfa, sur l'écran d'accueil : « Ajouter une dépense » ouvre directement la saisie.</li>
@@ -1085,7 +1105,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <section class="card guide">
       <h2>Revenus et charges fixes</h2>
       <ul>
-        <li>Dans Saisie, note tes revenus du mois. Si ton salaire arrive le mois suivant, choisis dans Données le mois où le compter.</li>
+        <li>Sur le Tableau, touche Revenus : note tes revenus du mois. Si ton salaire arrive le mois suivant, choisis dans Données le mois où le compter.</li>
         <li>Les charges fixes (loyer, assurances, abonnements) s'ajoutent toutes seules chaque mois, ou tous les 3, 12 ou 24 mois.</li>
         <li>Les avances entre proches suivent l'argent prêté ou emprunté et ses remboursements.</li>
       </ul>
@@ -1177,7 +1197,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <label class="wide">Nom<input type="text" id="pt-nom" placeholder="ex. Livret A, PEA Bourso, Fiat Ducato" maxlength="60" autocomplete="off" required></label>
         <label>Type<select id="pt-type"></select></label>
         <label id="pt-compte-l">Suivi<select id="pt-compte"></select></label>
-        <label class="wide" id="pt-val-l"><span id="pt-val-lab">Valeur</span><input type="text" id="pt-val" inputmode="decimal" placeholder="ex. 2 500" autocomplete="off"></label>
+        <label class="wide" id="pt-val-l"><span id="pt-val-lab">Valeur</span><span class="signe"><input type="text" id="pt-val" inputmode="decimal" placeholder="ex. 2 500" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <p class="note wide" id="pt-help"></p>
         <div class="actions">
           <button type="submit" class="primary" id="pt-save">Enregistrer</button>
@@ -1310,11 +1330,19 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v37</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v38</p>
   </div>
 </div>
-<button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
+<button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="Photo du ticket"><img id="viewer-img" alt="Photo du ticket"><button type="button" id="viewer-close">Fermer</button></div>
+<div class="sheet-bg" id="aj" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="aj-t">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="aj-t"></h2>
+    <div class="aj" id="aj-b"></div>
+    <button type="button" class="ghost" id="aj-x">Fermer</button>
+  </div>
+</div>
 <div class="sheet-bg" id="qa" hidden>
   <form class="sheet" id="qa-form" novalidate aria-labelledby="qa-title">
     <div class="grab" aria-hidden="true"></div>
@@ -1625,7 +1653,7 @@ var LocalDB = (function () {
   function sum(a) { return Math.round(a.reduce(function (s, r) { return s + r.montant; }, 0) * 100) / 100; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function sv(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
-  function num(s) { return Math.round(Number(String(s).replace(/\s/g, "").replace(/\u202f/g, "").replace(",", ".")) * 100) / 100; }
+  function num(s) { return Math.round(Number(String(s).replace(/\s/g, "").replace(/\u202f/g, "").replace(/[−–]/g, "-").replace(",", ".")) * 100) / 100; }
   function pct(x) { return Math.round(x * 100) + " %"; }
   function frDate(d) { return LANG === "fr" && d.slice(8) === "01" ? "1er " + monthName(d.slice(0, 7), { month: "long" }) : dayName(d, { day: "numeric", month: "long" }); }
 
@@ -1643,11 +1671,23 @@ var LocalDB = (function () {
 
   function toast(t) { var x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { x.hidden = true; }, 2600); }
 
+  // Le clavier à chiffres des téléphones n'a pas de « moins » : un bouton le pose ou l'enlève.
+  function signes() { document.querySelectorAll(".moins").forEach(function (b) { b.setAttribute("aria-pressed", /^\s*[-−–]/.test(b.previousElementSibling.value) ? "true" : "false"); }); }
+  document.querySelectorAll(".moins").forEach(function (b) {
+    var i = b.previousElementSibling;
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); }); // garde le clavier ouvert
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); var v = i.value.trim(); i.value = /^[-−–]/.test(v) ? v.replace(/^[-−–]\s*/, "") : "-" + v;
+      i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (er) {} signes();
+    });
+    i.addEventListener("input", signes);
+  });
+
   // ---------- Onglets ----------
   function setTab(t) {
     tab = t;
     try { sessionStorage.setItem("depenses-tab", t); } catch (e) {}
-    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === (t === "saisie" ? "dash" : t) ? "true" : "false"); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
     $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide" || t === "bilan";
     window.scrollTo(0, 0);
@@ -2078,7 +2118,7 @@ var LocalDB = (function () {
     { id: "fixes", t: "Faire baisser ses charges fixes", d: "3 min",
       p: ["Baisser une charge fixe, c'est une économie que tu fais une fois et qui se répète tous les mois sans effort.",
           "Une fois par an, compare tes assurances (auto, habitation) : après un an de contrat, tu peux en changer à tout moment. Fais aussi le tri dans tes abonnements : ceux que tu n'utilises pas tous les mois sont à couper."],
-      a: "Onglet Saisie, carte Charges fixes : passe chaque ligne en revue et demande-toi « est-ce que je le reprendrais aujourd'hui ? »." },
+      a: "Sur le Tableau, touche Dépenses, puis regarde tes charges fixes : passe chaque ligne en revue et demande-toi « est-ce que je le reprendrais aujourd'hui ? »." },
     { id: "decale", t: "Salaire en décalé : garder une avance", d: "2 min",
       p: ["Quand le salaire tombe le mois suivant les heures travaillées, ou change d'un mois à l'autre, le budget est plus fragile.",
           "La solution : te constituer un mois d'avance sur ton compte courant. Tu vis alors ce mois-ci avec l'argent du mois dernier, et les retards ou les mois creux ne te mettent plus en difficulté."],
@@ -2133,7 +2173,7 @@ var LocalDB = (function () {
     var cr = fixesFor(nowMonth).filter(function (f) { return f.categorie === "Crédits"; }), m = sum(cr);
     var vals = [1, 2, 3].map(function (i) { var k = shift(nowMonth, -i); return sum(revs.filter(function (r) { return r.date.slice(0, 7) === k; })); }).filter(function (v) { return v > 0; });
     var moy = vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 0;
-    if (!cr.length) { pb.append(el("p", "note", "Aucun crédit dans tes charges fixes. Si tu en as un, ajoute-le dans Saisie › Charges fixes avec la catégorie « Crédits » pour voir son poids ici.")); return; }
+    if (!cr.length) { pb.append(el("p", "note", "Aucun crédit dans tes charges fixes. Si tu en as un, ajoute-le dans tes charges fixes avec la catégorie « Crédits » pour voir son poids ici.")); return; }
     if (!moy) { pb.append(el("p", "note", "Ajoute tes revenus des derniers mois pour calculer ton taux d'endettement.")); return; }
     var pct = Math.round(m / moy * 1000) / 10, lvl = pct < 20 ? "ok" : pct <= 35 ? "mid" : "ko";
     var big = el("p", "bigval", pct.toLocaleString(LOC) + " %"); big.style.margin = "0"; big.style.color = lvl === "ok" ? "var(--pos)" : lvl === "mid" ? "var(--imp)" : "var(--warn)";
@@ -2180,7 +2220,7 @@ var LocalDB = (function () {
     renderAccUI(fxMonth);
     var acc = selAcc, c = cOf(month, acc), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
     $("c-m1").textContent = monthName(month, { month: "long" });
-    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(c.banque); }
+    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(c.banque); } signes();
     var mv = accVirs(month, acc);
     $("c-vn").textContent = mv.length;
     var vl = $("c-vlist"); vl.textContent = "";
@@ -2405,7 +2445,7 @@ var LocalDB = (function () {
     accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = T("Relié à Mon compte : {0}", a.nom); cs.append(o); });
     cs.value = p && p.compte && accOk(p.compte) ? p.compte : "";
     $("pt-nom").value = p ? p.nom : "";
-    $("pt-val").value = p && p.valeurs[month] != null ? fmtIn(p.valeurs[month]) : "";
+    $("pt-val").value = p && p.valeurs[month] != null ? fmtIn(p.valeurs[month]) : ""; signes();
     $("pt-save").textContent = T(p ? "Enregistrer la modification" : "Enregistrer");
     $("pt-msg").textContent = "";
     ptFormSync();
@@ -2500,7 +2540,7 @@ var LocalDB = (function () {
 
   // ---------- Ajout rapide ----------
   var qaCat = "";
-  function openQa() {
+  function openQa(sansClavier) {
     var counts = {};
     rows.forEach(function (r) { counts[r.categorie] = (counts[r.categorie] || 0) + 1; });
     var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 8);
@@ -2518,7 +2558,7 @@ var LocalDB = (function () {
     $("qa-date").value = month === nowMonth ? todayKey() : month + "-01";
     Devises.open(); Dictee.ouvrir();
     $("qa").hidden = false; document.body.style.overflow = "hidden";
-    setTimeout(function () { $("qa-montant").focus(); }, 120);
+    if (sansClavier !== true) setTimeout(function () { $("qa-montant").focus(); }, 120);
   }
   function setQaCat(c) {
     c = canon(c); qaCat = c; if (canon($("qa-cat").value) !== c) $("qa-cat").value = tc(c);
@@ -2531,6 +2571,45 @@ var LocalDB = (function () {
   function closeQa() { Dictee.stop(); $("qa").hidden = true; document.body.style.overflow = ""; }
   $("qa-cat").addEventListener("input", function () { setQaCat($("qa-cat").value.trim()); });
   $("fab").addEventListener("click", openQa);
+
+  // ---------- Tout part du Tableau : toucher Revenus ou Dépenses pour ajouter ou corriger ----------
+  var AJI = { plus: "M12 5v14M5 12h14", photo: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z", image: "M4 5h16v14H4zM4 16l5-4.500 3.500 3 3-2.500 4.500 4", micro: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3", rep: "M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5", main: "M7 7h11l-3-3M17 17H6l3 3" };
+  function ajico(k) { var g = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); g.append(sv("path", { d: AJI[k] })); return g; }
+  function fermeAj() { $("aj").hidden = true; document.body.style.overflow = ""; }
+  function ouvreAj(rev) {
+    var box = $("aj-b"); box.textContent = ""; $("aj-t").textContent = T(rev ? "Revenus" : "Dépenses");
+    var gros = function (k, t, p, f, c) { var b = el("button", "ajb" + (c ? " prem" : "")), x = el("span"); b.type = "button"; x.append(el("b", null, T(t)), el("small", null, T(p))); b.append(ajico(k), x); b.addEventListener("click", function () { fermeAj(); f(); }); box.append(b); };
+    var voir = function (t) { var b = el("button", "ajv", t); b.type = "button"; b.addEventListener("click", function () { fermeAj(); versListe(rev ? "rev" : "dep"); }); box.append(b); };
+    if (rev) {
+      gros("plus", "Ajouter un revenu", "Salaire, allocation, vente…", function () { versListe("rev"); openRv(null); $("rv-montant").focus(); }, true);
+      gros("main", "Avance entre proches", "De l'argent prêté ou emprunté", function () { versListe("rev"); $("av-open").click(); $("avsec").scrollIntoView({ block: "center" }); });
+      voir(T("Voir et corriger mes revenus"));
+    } else {
+      gros("plus", "Ajouter une dépense", "Courses, essence, restaurant…", function () { openQa(); }, true);
+      var l = el("div", "aj3"); [["photo", "Photo", "qa-photo"], ["image", "Images", "qa-photo2"], ["micro", "Dicter", "qa-dit-m"]].forEach(function (a) {
+        var b = el("button", null); b.type = "button"; b.append(ajico(a[0]), el("span", null, T(a[1]))); b.addEventListener("click", function () { fermeAj(); openQa(true); $(a[2]).click(); }); l.append(b); });
+      box.append(l);
+      gros("rep", "Ajouter une charge fixe", "Loyer, assurance, abonnement…", function () { versListe("dep"); openFx(null); $("fxsec").scrollIntoView({ block: "start" }); });
+      voir(T("Voir et corriger mes dépenses"));
+    }
+    $("aj").hidden = false; document.body.style.overflow = "hidden";
+  }
+  function versListe(v) {
+    [["depcard", "dep"], ["fxsec", "dep"], ["revsec", "rev"], ["avsec", "rev"]].forEach(function (a) { $(a[0]).hidden = a[1] !== v; });
+    if (tab !== "saisie") try { history.pushState({ saisie: 1 }, ""); } catch (e) {}
+    setTab("saisie");
+    // Une carte repliée cacherait la liste ou le formulaire : on l'ouvre.
+    document.querySelectorAll('[data-panel="saisie"] > .cz-off:not([hidden]) > .cz-btn').forEach(function (b) { b.click(); });
+  }
+  $("t-rev").addEventListener("click", function () { ouvreAj(true); }); $("t-dep").addEventListener("click", function () { ouvreAj(false); });
+  $("aj-x").addEventListener("click", fermeAj); $("aj").addEventListener("click", function (e) { if (e.target === this) fermeAj(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("aj").hidden) fermeAj(); });
+  // Le bouton « retour » du téléphone ramène au Tableau au lieu de fermer Linfa.
+  $("sa-back").addEventListener("click", function () { if (history.state && history.state.saisie) history.back(); else setTab("dash"); });
+  window.addEventListener("popstate", function () { if (tab === "saisie") setTab("dash"); });
+  function detailsDash(o) { $("dashplus").hidden = !o; $("dashtog").setAttribute("aria-expanded", o ? "true" : "false"); $("dashtog-t").textContent = T(o ? "Voir moins" : "Voir plus de détails"); }
+  $("dashtog").addEventListener("click", function () { var o = $("dashplus").hidden; detailsDash(o); ls("linfa-details", o ? "1" : "0"); if (o) render(); });
+  detailsDash(ls("linfa-details") === "1");
   $("qa-cancel").addEventListener("click", closeQa);
   $("qa").addEventListener("click", function (ev) { if (ev.target === $("qa")) closeQa(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("qa").hidden) closeQa(); });
@@ -2708,7 +2787,7 @@ var LocalDB = (function () {
     });
     box.append(svg);
     $("flownote").textContent = revTotal > 0 ? "D'où vient l'argent et où il part. Touche un groupe pour le mettre en avant."
-      : "Aucun revenu noté ce mois-ci : ajoute-le dans l'onglet Saisie pour voir le restant.";
+      : "Aucun revenu noté ce mois-ci : touche Revenus sur le Tableau pour en ajouter un.";
   }
 
   // ---------- Anneau + groupes ----------
@@ -3525,7 +3604,7 @@ var LocalDB = (function () {
     });
     var tot = sum(list.filter(function (x) { return daysBetween(today, x.date) <= 30; }));
     var note = list.length ? T("{0} de prélèvements dans les 30 prochains jours.", eur.format(tot)) : T("Rien de prévu dans les 30 prochains jours.");
-    if (dated < actives.length) note += " " + T("Indique le jour de prélèvement de tes charges fixes (Saisie) pour toutes les voir ici.");
+    if (dated < actives.length) note += " " + T("Indique le jour de prélèvement de tes charges fixes pour toutes les voir ici.");
     $("echnote").textContent = note;
     $("ech-notif").hidden = !Rappels.canAsk();
   }
@@ -5341,8 +5420,8 @@ var LocalDB = (function () {
   };
   var TOUR = [
     { a: "logo", t: "Bienvenue dans Linfa", p: "Linfa t'aide à savoir où part ton argent, mois après mois. Tout reste sur ton téléphone : pas de compte, pas de serveur." },
-    { a: "add", t: "Une dépense en trois touches", p: "Le bouton Ajouter, en bas à droite : le montant, une catégorie, et c'est enregistré. Garde tes dépenses habituelles en favori pour les redonner en un geste." },
-    { a: "list", t: "Revenus et charges fixes", p: "Dans Saisie, ajoute ton salaire et tes charges fixes (loyer, abonnements…). Elles reviennent toutes seules chaque mois." },
+    { a: "add", t: "Une dépense en trois touches", p: "Sur le Tableau, touche Dépenses : le montant, une catégorie, et c'est enregistré. Garde tes dépenses habituelles en favori pour les redonner en un geste." },
+    { a: "list", t: "Revenus et charges fixes", p: "Sur le Tableau, touche Revenus ou Dépenses : ajoute ton salaire et tes charges fixes (loyer, abonnements…). Elles reviennent toutes seules chaque mois." },
     { a: "plant", t: "Fais grandir ta pousse", p: "Chaque mois terminé dans le vert la fait grandir. Le Budget t'aide à fixer des plafonds et des objectifs d'épargne." },
     { a: "save", t: "Pense à tes sauvegardes", p: "Linfa garde une copie chaque jour sur l'appareil. Envoie aussi une sauvegarde sur ton Drive de temps en temps. Le bouton ? en haut ouvre le mode d'emploi." }
   ];
@@ -5501,7 +5580,7 @@ var LocalDB = (function () {
   });
   applyLangAttrs();
   function boot() {
-    fillCatList(); state = "ready"; setTab(Menu.cache(tab) ? "dash" : tab);
+    fillCatList(); state = "ready"; setTab(Menu.cache(tab) || tab === "saisie" ? "dash" : tab);
     if (!NOTR) trTree(document.body);
     document.documentElement.classList.remove("i18n-wait");
     Lock.init(); Rappels.start(); Region.start();

@@ -88,7 +88,13 @@ button { cursor: pointer; }
 .kpi.pos .val { color: var(--pos); }
 .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 0.88rem; }
 .facts strong { color: var(--ink); font-weight: 600; }
-.facts .impfact strong { color: var(--imp); }
+.detl { margin: 0; display: flex; flex-direction: column; }
+.detl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+.detl div:last-child { border-bottom: 0; }
+.detl dt { color: var(--muted); min-width: 0; }
+.detl dd { margin: 0; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.detl .impfact dd { color: var(--imp); }
+#detsec .note:empty { display: none; }
 
 /* Flux */
 .flow { width: 100%; height: auto; display: block; overflow: visible; }
@@ -364,8 +370,8 @@ button { cursor: pointer; }
 .accrow .v { font-weight: 700; text-align: right; }
 .accrow .n { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; }
 /* Plante */
-.plant { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
-.plantbox svg { width: 120px; height: 140px; display: block; }
+.plant { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; }
+.plantbox svg { width: 72px; height: 84px; display: block; }
 .planttxt { display: flex; flex-direction: column; gap: 4px; }
 .planttxt b { font-size: 1.15rem; font-weight: 700; }
 .plant .leaf { transform-box: fill-box; transition: transform .6s ease; }
@@ -599,16 +605,6 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <div class="stat"><div class="lab"><i style="background:var(--warn)"></i>Dépenses</div><div class="val" id="v-dep">–</div></div>
       </div>
       <div id="split3box"></div>
-      <p class="facts" id="facts"></p>
-    </section>
-
-    <section class="card" id="plantsec" hidden>
-      <h2>Ta pousse</h2>
-      <div class="plant">
-        <div class="plantbox" id="plant-svg" aria-hidden="true"></div>
-        <div class="planttxt"><b id="plant-stage"></b><p class="note" id="plant-txt"></p><p class="facts" id="plant-facts"></p></div>
-      </div>
-      <p class="note">Chaque mois terminé dans le vert (sorties sous les revenus, plafonds respectés) la fait grandir. Un mois dans le rouge la fait reculer d'un cran.</p>
     </section>
 
     <section class="card" id="compte">
@@ -704,6 +700,13 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
     </section>
 
+    <section class="card" id="detsec" hidden>
+      <h2>Détails du mois</h2>
+      <dl class="detl" id="facts"></dl>
+      <p class="note" id="det-part"></p>
+      <p class="note" id="det-rav"></p>
+    </section>
+
     <section class="card" id="tipsec" hidden>
       <h2>Conseils du mois</h2>
       <div class="tips" id="tips"></div>
@@ -729,6 +732,15 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="legend"><span><i style="background:var(--accent-soft)"></i>Sorties</span><span><i style="background:var(--ink);height:2px"></i>Revenus</span></div>
       <div class="chart" id="chart"></div>
       <p class="note" id="chartnote"></p>
+    </section>
+
+    <!-- Tout en bas : la motivation du long terme, le guide explique comment elle grandit -->
+    <section class="card" id="plantsec" hidden>
+      <h2>Ta pousse</h2>
+      <div class="plant">
+        <div class="plantbox" id="plant-svg" aria-hidden="true"></div>
+        <div class="planttxt"><b id="plant-stage"></b><p class="note" id="plant-txt"></p><p class="facts" id="plant-facts"></p></div>
+      </div>
     </section>
   </div>
 
@@ -1280,7 +1292,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v35</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v36</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -2758,24 +2770,25 @@ var LocalDB = (function () {
         var sp = el("span"), dot = el("i"); dot.style.background = p.c; sp.append(dot, p.n + " ", el("b", null, Math.round(p.v / base * 100) + " %")); lg.append(sp);
       });
       sb.append(bar, lg);
-      sb.append(el("p", "note", T(surRev ? "Part des revenus du mois" : (revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")) + " · " + T("objectif") + " " + objectifs.b + " / " + objectifs.e + " / " + objectifs.s));
+      $("det-part").textContent = T("Besoins") + " / " + T("Envies") + " / " + T("Épargne") + " : " + T(surRev ? "Part des revenus du mois" : (revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")) + " · " + T("objectif") + " " + objectifs.b + " / " + objectifs.e + " / " + objectifs.s;
       sb.style.display = "flex"; sb.style.flexDirection = "column"; sb.style.gap = "6px";
     }
-    var facts = $("facts"); facts.textContent = "";
+    // Le reste des chiffres vit dans sa propre carte, plus bas : le haut ne garde que l'essentiel.
+    var facts = $("facts"); facts.textContent = ""; $("detsec").hidden = !all.length; if (!(total > 0)) $("det-part").textContent = "";
     if (all.length) {
       var p = month.split("-").map(Number);
       var days = month === nowMonth ? new Date().getDate() : new Date(p[0], p[1], 0).getDate();
-      var f1 = el("span"); f1.append(el("strong", null, String(mine.length)), mine.length > 1 ? " dépenses notées" : " dépense notée");
-      var f2 = el("span"); f2.append(el("strong", null, eur.format(total / days)), " par jour");
-      facts.append(f1, f2);
+      var ligne = function (n, v, c) { var d = el("div", c || null); d.append(el("dt", null, n), el("dd", null, v)); facts.append(d); };
+      ligne(T("Dépenses notées"), String(mine.length));
+      ligne(T("Dépense moyenne par jour"), eur.format(total / days));
       var fxTot = sum(fxMonth);
-      if (fxTot > 0) { var ff = el("span"); ff.append("dont ", el("strong", null, eur0.format(fxTot)), " de charges fixes"); facts.append(ff); }
+      if (fxTot > 0) ligne(T("Charges fixes"), eur0.format(fxTot));
       var epa = sum(all.filter(function (r) { return groupOf(r.categorie).id === "epa"; }));
-      if (epa > 0) { var fe = el("span"); fe.append(el("strong", null, eur0.format(epa)), " mis de côté"); facts.append(fe); }
+      if (epa > 0) ligne(T("Mis de côté"), eur0.format(epa));
       var imp = sum(all.filter(function (r) { return r.imprevu; }));
-      if (imp > 0) { var fi = el("span", "impfact"); fi.append(el("strong", null, eur0.format(imp)), " d'imprévus"); facts.append(fi); }
+      if (imp > 0) ligne(T("Imprévus"), eur0.format(imp), "impfact");
       var prevK = shift(month, -1), prev = monthTotal(prevK);
-      if (prev > 0) { var diff = total - prev, f3 = el("span"); f3.append(el("strong", null, (diff >= 0 ? "+" : "−") + eur0.format(Math.abs(diff))), " " + T("par rapport à {0}", monthName(prevK, { month: "long" }))); facts.append(f3); }
+      if (prev > 0) { var diff = total - prev; ligne(T("Dépenses par rapport à {0}", monthName(prevK, { month: "long" })), (diff >= 0 ? "+" : "−") + eur0.format(Math.abs(diff))); }
     }
     renderFlow(all, mrevs, total, revTotal);
     renderGroups(all, total);
@@ -3305,7 +3318,7 @@ var LocalDB = (function () {
     var n = shift(k, 1); return n + "-" + pad(Math.min(paieJour, daysIn(n)));
   }
   function renderRav() {
-    var lab = $("v-rest-lab"), box = $("rav"); box.textContent = "";
+    var lab = $("v-rest-lab"), box = $("rav"), info = []; box.textContent = ""; $("det-rav").textContent = "";
     if (month !== nowMonth) { lab.textContent = T("Restant en {0}", monthName(month, { month: "long", year: "numeric" })); box.hidden = true; return; }
     var today = todayKey(), pay = nextPayday(today), days = Math.max(1, daysBetween(today, pay));
     var c = comptes[nowMonth] || {}, hasStart = c.debut != null && isFinite(c.debut);
@@ -3327,10 +3340,10 @@ var LocalDB = (function () {
     $("v-rest").className = "bigval " + (rav >= 0 ? "pos" : "neg");
     box.hidden = false;
     var pd = el("span", "perday" + (rav < 0 ? " neg" : ""), rav > 0 ? T("{0} par jour", eur.format(perDay)) : T("Plus rien à dépenser"));
-    var nd = el("span"); nd.append(el("strong", null, String(days)), " " + T(days > 1 ? "jours" : "jour"));
-    box.append(pd, nd);
-    if (soon > 0) { var s1 = el("span"); s1.append(T("après {0} de charges avant la paie", eur0.format(soon))); box.append(s1); }
-    box.append(el("span", null, hasStart ? "d'après ton solde du 1er" : "d'après tes revenus notés"));
+    box.append(pd);
+    if (soon > 0) info.push(T("après {0} de charges avant la paie", eur0.format(soon)));
+    info.push(T(hasStart ? "d'après ton solde du 1er" : "d'après tes revenus notés"));
+    $("det-rav").textContent = T("Reste à vivre") + " : " + info.join(", ") + ".";
   }
   $("paie-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
@@ -4895,7 +4908,7 @@ var LocalDB = (function () {
     else if (st.wilt) txt = T("Ce mois-ci, tes sorties dépassent tes revenus de {0} : ta pousse fane. Termine le mois dans le vert pour qu'elle reparte.", eur0.format(st.out - st.rv));
     else if (st.rv > 0) txt = T("Mois en cours dans le vert : il te reste {0}. Garde le cap pour qu'elle grandisse à la fin du mois.", eur0.format(st.rv - st.out));
     else txt = "Note tes revenus du mois pour savoir si ta pousse va grandir.";
-    $("plant-txt").textContent = txt;
+    $("plant-txt").textContent = st.wilt || !(st.rv > 0) ? txt : ""; $("plant-txt").hidden = !$("plant-txt").textContent; // version courte : une phrase seulement s'il y a quelque chose à faire
     var f = $("plant-facts"); f.textContent = "";
     if (st.done) { var a = el("span"); a.append(el("strong", null, st.ok + " / " + st.done), " " + T("mois dans le vert")); f.append(a); }
     if (st.streak > 1) { var b = el("span"); b.append(el("strong", null, String(st.streak)), " " + T("mois de suite")); f.append(b); }

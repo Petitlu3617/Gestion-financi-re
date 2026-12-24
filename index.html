@@ -51,6 +51,16 @@ button { cursor: pointer; }
 .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
 .tabs button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; border-radius: 12px; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .tabs button svg { width: 21px; height: 21px; }
+.tabs button { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.tabs button[hidden] { display: none; }
+.tabs .rm { display: none; position: absolute; top: 1px; right: max(1px, calc(50% - 25px)); width: 21px; height: 21px; border-radius: 50%; background: #c62f33; color: #fff; font-size: 17px; font-weight: 800; line-height: 1; align-items: center; justify-content: center; }
+.tabs.editing .rm { display: flex; }
+.tabs.editing button[data-fixed] { opacity: .5; }
+.tabedit { position: fixed; z-index: 45; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: 0 12px 34px rgba(0, 0, 0, .28); display: flex; flex-direction: column; gap: 12px; }
+.tabedit[hidden] { display: none; }
+.tabedit p { margin: 0; }
+.tabedit .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+body:has(.tabs.editing) .fab { display: none; }
 @media (max-width: 400px) { .tabs { gap: 0; padding: 3px; } .tabs button { font-size: 0.64rem; letter-spacing: -.01em; padding-inline: 0; } }
 @media (max-width: 345px) { .tabs button { font-size: 0.57rem; } }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -584,6 +594,13 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <button type="button" role="tab" data-tab="lecons" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 8v6"/></svg>Leçons</button>
   </nav>
+
+  <div class="tabedit" id="tabedit" role="dialog" aria-labelledby="te-t" hidden>
+    <b id="te-t">Ton menu</b>
+    <p class="note">Touche une icône du menu pour la retirer. Rien n'est effacé : tes données restent, et tu peux la remettre ici.</p>
+    <div class="chips" id="te-add"></div>
+    <button type="button" class="primary" id="te-ok">Terminé</button>
+  </div>
 
   <div class="monthbar" id="monthbar">
     <p class="lbl" id="month"></p>
@@ -1216,6 +1233,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
       <p class="msg" id="c-warn" hidden>Le texte risque d'être difficile à lire sur ce fond : choisis des couleurs plus contrastées.</p>
       <button type="button" class="ghost small" id="c-reset" hidden style="align-self:flex-start">Revenir aux couleurs d'origine</button>
+      <button type="button" class="ghost small" id="b-menu" style="align-self:flex-start">Choisir les icônes du menu</button>
     </section>
     <section class="card">
       <h2>Salaires</h2>
@@ -1292,7 +1310,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v36</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v37</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -1633,9 +1651,45 @@ var LocalDB = (function () {
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== t; });
     $("monthbar").hidden = t === "data" || t === "lecons" || t === "guide" || t === "bilan";
     window.scrollTo(0, 0);
-    render();
+    render(); Menu.poser();
   }
-  document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.dataset.tab); }); });
+  // ---------- Menu au choix, comme dans Ferro : appui long sur une icône pour la retirer ou la remettre ----------
+  var Menu = (function () {
+    var FIXES = ["dash", "data"], nav = document.querySelector(".tabs"), bs = Array.from(nav.querySelectorAll("button")), mode = false;
+    function off() { var d = LocalDB.get("reglages", "menu"); return d && Array.isArray(d.off) ? d.off.filter(function (t) { return FIXES.indexOf(t) < 0; }) : []; }
+    function nom(b) { return b.lastChild.nodeType === 3 ? b.lastChild.textContent.trim() : b.querySelector(".tn").textContent; }
+    bs.forEach(function (b) {
+      if (FIXES.indexOf(b.dataset.tab) >= 0) { b.dataset.fixed = "1"; return; }
+      var m = el("span", "rm", "−"); m.setAttribute("aria-hidden", "true"); b.insertBefore(m, b.firstChild);
+    });
+    function poser() {
+      var o = off(), n = 0; bs.forEach(function (b) { b.hidden = o.indexOf(b.dataset.tab) >= 0; if (!b.hidden) n++; });
+      nav.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))";
+      var box = $("te-add"); box.textContent = "";
+      bs.filter(function (b) { return b.hidden; }).forEach(function (b) {
+        var c = el("button", "chip", "+ " + nom(b)); c.type = "button"; c.dataset.t = b.dataset.tab;
+        c.addEventListener("click", function () { garder(off().filter(function (t) { return t !== b.dataset.tab; })); }); box.append(c);
+      });
+      box.hidden = !box.childElementCount;
+    }
+    async function garder(o) { try { await db.collection("reglages").doc("menu").set({ off: o }); } catch (e) { toast(writeError(e)); } poser(); }
+    function editer(x) { mode = x; nav.classList.toggle("editing", x); $("tabedit").hidden = !x; }
+    function toucher(b) {
+      if (!mode) return setTab(b.dataset.tab);
+      if (b.dataset.fixed) return toast("Tableau et Données restent toujours dans le menu.");
+      garder(off().concat(b.dataset.tab)); if (tab === b.dataset.tab) setTab("dash");
+    }
+    var tm = 0, long = false, x0 = 0, y0 = 0;
+    nav.addEventListener("pointerdown", function (e) { long = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(tm); tm = setTimeout(function () { long = true; try { if (navigator.vibrate) navigator.vibrate(25); } catch (er) {} editer(true); }, 550); });
+    nav.addEventListener("pointermove", function (e) { if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 12) clearTimeout(tm); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { nav.addEventListener(v, function () { clearTimeout(tm); }); });
+    nav.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    nav.addEventListener("click", function (e) { var b = e.target.closest("button"); if (long) { long = false; return; } if (b) toucher(b); });
+    $("b-menu").addEventListener("click", function () { editer(true); });
+    $("te-ok").addEventListener("click", function () { editer(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && mode) editer(false); });
+    return { poser: poser, editer: editer, cache: function (t) { return off().indexOf(t) >= 0; } };
+  })();
   // ---------- Photo de ticket : rangement, lecture et pré-remplissage ----------
   var Photos = (function () {
     var dbp = null;
@@ -5447,7 +5501,7 @@ var LocalDB = (function () {
   });
   applyLangAttrs();
   function boot() {
-    fillCatList(); state = "ready"; setTab(tab);
+    fillCatList(); state = "ready"; setTab(Menu.cache(tab) ? "dash" : tab);
     if (!NOTR) trTree(document.body);
     document.documentElement.classList.remove("i18n-wait");
     Lock.init(); Rappels.start(); Region.start();

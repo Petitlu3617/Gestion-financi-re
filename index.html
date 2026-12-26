@@ -1210,8 +1210,8 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </div>
       <p class="note">Comptes, livrets, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.</p>
       <form class="form" id="pt-form" hidden novalidate>
-        <label class="wide">Nom<input type="text" id="pt-nom" placeholder="ex. Livret A, PEA Bourso, Fiat Ducato" maxlength="60" autocomplete="off" required></label>
-        <label>Type<select id="pt-type"></select></label>
+        <label class="wide">Type<select id="pt-type"></select></label>
+        <label class="wide">Nom<input type="text" id="pt-nom" maxlength="60" autocomplete="off"></label>
         <label id="pt-compte-l">Suivi<select id="pt-compte"></select></label>
         <label class="wide" id="pt-val-l"><span id="pt-val-lab">Valeur</span><span class="signe"><input type="text" id="pt-val" inputmode="decimal" placeholder="ex. 2 500" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <p class="note wide" id="pt-help"></p>
@@ -1728,7 +1728,6 @@ var LocalDB = (function () {
     "ex. Vers Livret Bourso+": "ex. Vers mon compte épargne",
     "Comptes, livrets, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.": "Comptes, épargne, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.",
     "Touche Ajouter : un compte, un livret, un PEA, de la crypto, ta voiture ou un prêt en cours.": "Touche Ajouter : un compte, ton épargne, tes placements, de la crypto, ta voiture ou un prêt en cours.",
-    "ex. Livret A, PEA Bourso, Fiat Ducato": "ex. Compte épargne, Compte-titres, Voiture",
     "Objectif : 3 à 6 mois de dépenses obligatoires, sur un livret disponible à tout moment (Livret A, LDDS). On le remplit petit à petit, et on le reconstitue après chaque coup dur.": "Objectif : 3 à 6 mois de dépenses obligatoires, sur un compte d'épargne disponible à tout moment. On le remplit petit à petit, et on le reconstitue après chaque coup dur.",
     "Sépare-la par rôle : un livret pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque euro a une mission.": "Sépare-la par rôle : un compte pour les imprévus, un pour les dépenses annuelles (assurances, abonnements à l'année), un pour les projets (voyage, voiture). Chaque somme a une mission.",
     "Assurance auto à l'année, contrôle technique, cadeaux de Noël, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.": "Assurance auto à l'année, contrôle du véhicule, cadeaux de fin d'année, vidange : ces dépenses ne sont pas des imprévus, elles reviennent chaque année.",
@@ -2657,23 +2656,47 @@ var LocalDB = (function () {
   }
   // ---------- Patrimoine : ce que tu possèdes moins ce que tu dois, mois après mois ----------
   var patri = [], ptEditing = null, ptConfirm = null, ptTimer = null, ptMaj = null;
+  // g : groupe dans la liste · fr : produit français · lien : peut suivre un compte de Mon compte · stable : pas de rappel mensuel.
+  // Ne jamais changer un id : il est enregistré dans les données. « livret » est l'ancien type unique, gardé pour les livrets sans type à eux.
   var PT_TYPES = [
-    { id: "courant", n: "Compte courant", c: "var(--g1)", lien: 1 },
-    { id: "livret", n: "Livret (A, LDDS, LEP…)", intl: "Épargne", c: "var(--g3)", lien: 1 },
-    { id: "pea", n: "PEA", fr: 1, c: "var(--g7)" },
-    { id: "av", n: "Assurance vie", fr: 1, c: "var(--g6)" },
-    { id: "per", n: "PER", intl: "Épargne retraite", c: "var(--g5)" },
-    { id: "cto", n: "Compte-titres", c: "#0ea5e9" },
-    { id: "crypto", n: "Crypto", c: "var(--g2)" },
-    { id: "or", n: "Or et métaux précieux", c: "var(--g4)" },
-    { id: "immo", n: "Immobilier", c: "#8b5cf6", stable: 1 },
-    { id: "vehicule", n: "Véhicule", c: "#64748b", stable: 1 },
-    { id: "autre", n: "Autre bien", c: "var(--g8)", stable: 1 },
-    { id: "credit", n: "Prêt ou crédit", dette: 1, c: "var(--warn)" },
-    { id: "credit_immo", n: "Crédit immobilier", dette: 1, c: "var(--warn)" },
-    { id: "dette", n: "Autre dette", dette: 1, c: "var(--warn)" }
+    { id: "courant", g: "Comptes", n: "Compte courant", c: "var(--g1)", lien: 1 },
+    { id: "joint", g: "Comptes", n: "Compte joint", c: "var(--g1)", lien: 1 },
+    { id: "especes", g: "Comptes", n: "Espèces", c: "var(--g8)", lien: 1 },
+    { id: "livret_a", g: "Épargne", n: "Livret A", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "ldds", g: "Épargne", n: "LDDS", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "lep", g: "Épargne", n: "LEP", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "livret_jeune", g: "Épargne", n: "Livret Jeune", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "cel", g: "Épargne", n: "CEL", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "pel", g: "Épargne", n: "PEL", fr: 1, c: "var(--g3)", lien: 1 },
+    { id: "livret", g: "Épargne", n: "Livret bancaire", intl: "Épargne", c: "var(--g3)", lien: 1 },
+    { id: "cat", g: "Épargne", n: "Compte à terme", c: "var(--g3)" },
+    { id: "pea", g: "Placements", n: "PEA", fr: 1, c: "var(--g7)" },
+    { id: "pea_pme", g: "Placements", n: "PEA-PME", fr: 1, c: "var(--g7)" },
+    { id: "av", g: "Placements", n: "Assurance vie", fr: 1, c: "var(--g6)" },
+    { id: "per", g: "Placements", n: "PER", intl: "Épargne retraite", c: "var(--g5)" },
+    { id: "pee", g: "Placements", n: "Épargne salariale (PEE)", fr: 1, c: "var(--g5)" },
+    { id: "cto", g: "Placements", n: "Compte-titres", c: "#0ea5e9" },
+    { id: "scpi", g: "Placements", n: "SCPI", fr: 1, c: "#8b5cf6" },
+    { id: "crowd", g: "Placements", n: "Financement participatif", c: "#0ea5e9" },
+    { id: "crypto", g: "Placements", n: "Crypto", c: "var(--g2)" },
+    { id: "or", g: "Placements", n: "Or et métaux précieux", c: "var(--g4)" },
+    { id: "immo", g: "Biens", n: "Immobilier", c: "#8b5cf6", stable: 1 },
+    { id: "vehicule", g: "Biens", n: "Véhicule", c: "#64748b", stable: 1 },
+    { id: "autre", g: "Biens", n: "Autre bien", c: "var(--g8)", stable: 1 },
+    { id: "credit_immo", g: "Ce que tu dois", n: "Crédit immobilier", dette: 1, c: "var(--warn)" },
+    { id: "credit_auto", g: "Ce que tu dois", n: "Crédit auto", dette: 1, c: "var(--warn)" },
+    { id: "credit_etu", g: "Ce que tu dois", n: "Prêt étudiant", dette: 1, c: "var(--warn)" },
+    { id: "credit", g: "Ce que tu dois", n: "Prêt ou crédit", dette: 1, c: "var(--warn)" },
+    { id: "dette", g: "Ce que tu dois", n: "Autre dette", dette: 1, c: "var(--warn)" }
   ];
-  function ptType(id) { return PT_TYPES.filter(function (t) { return t.id === id; })[0] || PT_TYPES[10]; }
+  function ptFind(id) { return PT_TYPES.filter(function (t) { return t.id === id; })[0]; }
+  function ptType(id) { return ptFind(id) || ptFind("autre"); }
+  // Avant la v48, tous les livrets avaient le même type : on retrouve le bon d'après le nom donné.
+  function ptPrecise(type, nom) {
+    if (type !== "livret" || INTL_ON) return type;
+    var m = /^\s*(livret a|ldds|lep|livret jeune|cel|pel)(?![\wÀ-ÿ])/i.exec(nom);
+    return m ? m[1].toLowerCase().replace(" ", "_") : type;
+  }
   function ptTypeName(t) { return INTL_ON && t.intl ? T(t.intl) : T(t.n); }
   function ptManual(p, k) {
     var best = null; Object.keys(p.valeurs).forEach(function (m) { if (m <= k && (best === null || m > best)) best = m; });
@@ -2784,7 +2807,7 @@ var LocalDB = (function () {
         if (!linked && !t.stable && month === nowMonth && p.valeurs[month] == null) { what.append(" "); what.append(el("span", "tag", T("À mettre à jour"))); }
         var amt = el("span", "amt", x ? (t.dette ? "−" + eur.format(Math.abs(x.v)) : sgn(x.v)) : "–");
         if (x && (t.dette || x.v < 0)) amt.style.color = "var(--warn)";
-        var meta = ptTypeName(t) + " · " + (linked ? T("suivi par Mon compte ({0})", accName(p.compte)) : x ? (x.m === month ? T("noté en {0}", monthName(x.m, { month: "long" })) : T("dernière valeur : {0}", monthName(x.m, { month: "long", year: "numeric" }))) : T("pas encore de valeur pour ce mois"));
+        var meta = (p.nom === ptTypeName(t) ? "" : ptTypeName(t) + " · ") + (linked ? T("suivi par Mon compte ({0})", accName(p.compte)) : x ? (x.m === month ? T("noté en {0}", monthName(x.m, { month: "long" })) : T("dernière valeur : {0}", monthName(x.m, { month: "long", year: "numeric" }))) : T("pas encore de valeur pour ce mois"));
         var tools = el("span", "tools");
         if (!linked) { var up = el("button", "link", T("Mettre à jour")); up.type = "button"; up.addEventListener("click", function () { ptMaj = ptMaj === p.id ? null : p.id; render(); if (ptMaj) { var i = $("pt-maj-in"); if (i) i.focus(); } }); tools.append(up); }
         var ed = el("button", "link", T("Modifier")); ed.type = "button"; ed.addEventListener("click", function () { openPt(p); }); tools.append(ed);
@@ -2823,6 +2846,7 @@ var LocalDB = (function () {
 
   function ptFormSync() {
     var t = ptType($("pt-type").value), linkable = !!t.lien, linked = linkable && $("pt-compte").value !== "";
+    $("pt-nom").placeholder = ptTypeName(t);
     $("pt-compte-l").hidden = !linkable;
     $("pt-val-l").hidden = linked;
     $("pt-val-lab").textContent = T(t.dette ? "Reste dû en {0}" : "Valeur en {0}", monthName(month, { month: "long", year: "numeric" }));
@@ -2831,8 +2855,13 @@ var LocalDB = (function () {
   function openPt(p) {
     ptEditing = p ? p.id : null;
     var sel = $("pt-type"); sel.textContent = "";
-    PT_TYPES.forEach(function (t) { if (t.fr && INTL_ON && !(p && p.type === t.id)) return; var o = document.createElement("option"); o.value = t.id; o.textContent = ptTypeName(t) + (t.dette ? " (" + T("dette") + ")" : ""); sel.append(o); });
-    sel.value = p ? p.type : "livret";
+    var grp = null;
+    PT_TYPES.forEach(function (t) {
+      if (t.fr && INTL_ON && !(p && p.type === t.id)) return;
+      if (!grp || grp.dataset.g !== t.g) { grp = document.createElement("optgroup"); grp.dataset.g = t.g; grp.label = T(t.g); sel.append(grp); }
+      var o = document.createElement("option"); o.value = t.id; o.textContent = ptTypeName(t); grp.append(o);
+    });
+    sel.value = p ? ptType(p.type).id : INTL_ON ? "livret" : "livret_a";
     var cs = $("pt-compte"); cs.textContent = "";
     var o0 = document.createElement("option"); o0.value = ""; o0.textContent = T("Je mets le montant à jour moi-même"); cs.append(o0);
     accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = T("Relié à Mon compte : {0}", a.nom); cs.append(o); });
@@ -2842,7 +2871,7 @@ var LocalDB = (function () {
     $("pt-save").textContent = T(p ? "Enregistrer la modification" : "Enregistrer");
     $("pt-msg").textContent = "";
     ptFormSync();
-    $("pt-form").hidden = false; $("pt-open").hidden = true; $("pt-nom").focus();
+    $("pt-form").hidden = false; $("pt-open").hidden = true; $("pt-type").focus();
   }
   function closePt() { ptEditing = null; $("pt-form").hidden = true; $("pt-open").hidden = false; }
   $("pt-type").addEventListener("change", ptFormSync);
@@ -2851,8 +2880,7 @@ var LocalDB = (function () {
   $("pt-cancel").addEventListener("click", closePt);
   $("pt-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var nom = $("pt-nom").value.trim(), t = ptType($("pt-type").value), compte = t.lien ? $("pt-compte").value : "", raw = $("pt-val").value.trim().replace("−", "-");
-    if (!nom) { $("pt-msg").textContent = T("Donne-lui un nom."); return; }
+    var t = ptType($("pt-type").value), nom = $("pt-nom").value.trim() || ptTypeName(t), compte = t.lien ? $("pt-compte").value : "", raw = $("pt-val").value.trim().replace("−", "-");
     var old = ptEditing && patri.filter(function (x) { return x.id === ptEditing; })[0], vals = Object.assign({}, old ? old.valeurs : {});
     if (!compte) {
       if (raw) { var v = num(raw); if (!isFinite(v)) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; } vals[month] = t.dette ? Math.abs(v) : v; }
@@ -6149,7 +6177,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {}; if (typeof x.nom !== "string" || !x.nom.trim()) return;
       var vals = {}; if (x.valeurs && typeof x.valeurs === "object") Object.keys(x.valeurs).forEach(function (m) { var v = Number(x.valeurs[m]); if (/^\d{4}-\d{2}$/.test(m) && isFinite(v)) vals[m] = v; });
-      patri.push({ id: d.id, nom: x.nom.trim(), type: String(x.type || "autre"), compte: typeof x.compte === "string" ? x.compte : "", valeurs: vals });
+      patri.push({ id: d.id, nom: x.nom.trim(), type: ptPrecise(String(x.type || "autre"), x.nom), compte: typeof x.compte === "string" ? x.compte : "", valeurs: vals });
     });
     if (state === "ready") render();
   });

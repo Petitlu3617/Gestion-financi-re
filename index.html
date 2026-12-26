@@ -938,10 +938,11 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         </div>
       </form>
       <form class="form" id="of-form" hidden novalidate>
-        <p class="note wide">Linfa additionne tout ce que tu mets de côté (catégories Épargne et Placements) et calcule le temps qu'il reste à ce rythme.</p>
+        <p class="note wide">Ton grand objectif d'épargne, sur plusieurs années, avec le temps qu'il reste à ton rythme.</p>
         <label class="wide">Nom<input type="text" id="of-nom" placeholder="ex. Apport pour une maison" maxlength="60" autocomplete="off"></label>
         <label>Montant visé (€)<input type="text" id="of-cible" inputmode="decimal" placeholder="20 000" autocomplete="off"></label>
-        <label>Déjà de côté aujourd'hui (€)<input type="text" id="of-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <label class="wide">Ce qui compte dedans<select id="of-source"><option value="argent">Mon argent du Patrimoine (comptes, livrets, placements)</option><option value="net">Tout mon patrimoine net (biens compris, dettes déduites)</option><option value="notee">Seulement l'épargne notée dans Linfa</option></select></label>
+        <label id="of-depart-l">Déjà de côté aujourd'hui (€)<input type="text" id="of-depart" inputmode="decimal" placeholder="0" autocomplete="off"></label>
         <div class="actions">
           <button type="submit" class="primary">Enregistrer</button>
           <button type="button" class="ghost" id="of-cancel">Annuler</button>
@@ -5978,6 +5979,24 @@ var LocalDB = (function () {
     }
     return n >= 2 ? { v: tot / n, n: n } : null;
   }
+  // L'objectif suit le Patrimoine : « argent » = comptes, épargne et placements ; « net » = tout, dettes déduites.
+  // Un objectif d'avant la v48 n'a pas de source : il suit l'argent dès qu'un compte est noté dans Patrimoine.
+  function ofItems(src) { return patri.filter(function (p) { var t = ptType(p.type); return src === "net" || (!t.dette && t.g !== "Biens"); }); }
+  function ofSource() {
+    if (objFinal && objFinal.source) return objFinal.source;
+    return ofItems("argent").some(function (p) { return ptVal(p, nowMonth); }) ? "argent" : "notee";
+  }
+  function ofSigne(p, x) { return ptType(p.type).dette ? -x.v : x.v; }
+  function ofTotal(src) { return ofItems(src).reduce(function (a, p) { var x = ptVal(p, nowMonth); return a + (x ? ofSigne(p, x) : 0); }, 0); }
+  // Rythme : ne compare que les lignes déjà notées au départ, pour qu'un compte ajouté après coup ne passe pas pour de l'épargne.
+  function ofRythme(src) {
+    for (var i = 12; i >= 1; i--) {
+      var k = shift(nowMonth, -i), n = 0, d = 0;
+      ofItems(src).forEach(function (p) { var a = ptVal(p, k), b = ptVal(p, nowMonth); if (a && b) { n++; d += ofSigne(p, b) - ofSigne(p, a); } });
+      if (n) return { v: d / i, n: i };
+    }
+    return null;
+  }
   function durTxt(m) {
     var a = Math.floor(m / 12), r = m % 12;
     if (!a) return T(r > 1 ? "{0} mois" : "{0} mois", r);
@@ -5988,10 +6007,10 @@ var LocalDB = (function () {
     var box = $("bl-final"); box.textContent = "";
     $("of-open").hidden = !!objFinal; $("ob-of").hidden = !objFinal;
     if (!objFinal) return;
-    var o = objFinal, depuis = 0;
-    rows.forEach(function (r) { if (r.date.slice(0, 7) >= o.depuis && posteOf(r.categorie) === "epa") depuis += r.montant; });
-    fixes.forEach(function (fx) { if (posteOf(fx.categorie) !== "epa") return; for (var k = o.depuis; k <= nowMonth; k = shift(k, 1)) if (occursIn(fx, k)) depuis += fx.montant; });
-    var have = Math.round((o.depart + depuis) * 100) / 100, ratio = have / o.cible, left = Math.max(0, o.cible - have);
+    var o = objFinal, depuis = 0, src = ofSource(), lie = src !== "notee";
+    if (!lie) rows.forEach(function (r) { if (r.date.slice(0, 7) >= o.depuis && posteOf(r.categorie) === "epa") depuis += r.montant; });
+    if (!lie) fixes.forEach(function (fx) { if (posteOf(fx.categorie) !== "epa") return; for (var k = o.depuis; k <= nowMonth; k = shift(k, 1)) if (occursIn(fx, k)) depuis += fx.montant; });
+    var have = Math.round((lie ? ofTotal(src) : o.depart + depuis) * 100) / 100, ratio = Math.max(0, have / o.cible), left = Math.max(0, o.cible - have);
     var row = el("div", "pf"), nm = el("span", "name", o.nom || T("Objectif final")); nm.setAttribute("data-notr", "");
     var am = el("span", "amt"); am.append(eur0.format(have), el("small", null, " / " + eur0.format(o.cible)));
     var t = el("div", "track"), f = el("i", ratio >= 1 ? "good" : ""); f.style.width = Math.min(100, ratio * 100) + "%"; t.append(f);
@@ -6001,20 +6020,23 @@ var LocalDB = (function () {
     var p = el("p", "finalp");
     if (left <= 0) p.textContent = T("Objectif atteint, bravo !");
     else {
-      var a = avgSaving();
+      var a = lie ? ofRythme(src) : avgSaving();
       if (!a) p.textContent = "Il faut au moins deux mois de données pour estimer le temps restant.";
-      else if (a.v <= 0) p.textContent = T("Sur les {0} derniers mois, rien n'a été mis de côté : à ce rythme, l'objectif n'avance pas.", a.n);
+      else if (a.v <= 0) p.textContent = lie ? T("Sur les {0} derniers mois, ton patrimoine n'a pas augmenté : à ce rythme, l'objectif n'avance pas.", a.n) : T("Sur les {0} derniers mois, rien n'a été mis de côté : à ce rythme, l'objectif n'avance pas.", a.n);
       else {
         var mths = Math.ceil(left / a.v), when = shift(nowMonth, mths);
-        p.append(T("À ce rythme ({0} mis de côté par mois en moyenne), objectif atteint vers {1}, dans {2}.", eur0.format(a.v), monthName(when, { month: "long", year: "numeric" }), durTxt(mths)));
+        p.append(T(lie ? "À ce rythme ({0} de plus par mois en moyenne), objectif atteint vers {1}, dans {2}." : "À ce rythme ({0} mis de côté par mois en moyenne), objectif atteint vers {1}, dans {2}.", eur0.format(a.v), monthName(when, { month: "long", year: "numeric" }), durTxt(mths)));
       }
       [3, 5].forEach(function (yrs) { if (!a || a.v <= 0 || Math.ceil(left / a.v) > yrs * 12) { var need = el("p", "note", T("Pour y arriver en {0} ans : {1} par mois.", yrs, eur0.format(Math.ceil(left / (yrs * 12))))); box.append(need); } });
     }
     box.insertBefore(p, box.children[1] || null);
-    box.append(el("p", "note", T("Compté depuis {0}, avec {1} déjà de côté au départ.", monthName(o.depuis, { month: "long", year: "numeric" }), eur0.format(o.depart))));
+    if (lie) box.append(el("p", "note", T(src === "net" ? "Suit ton onglet Patrimoine : tout ce que tu possèdes, moins ce que tu dois." : "Suit ton onglet Patrimoine : comptes, épargne et placements, sans tes biens ni tes dettes.")));
+    else box.append(el("p", "note", T("Compté depuis {0}, avec {1} déjà de côté au départ.", monthName(o.depuis, { month: "long", year: "numeric" }), eur0.format(o.depart))));
   }
+  function ofFormSync() { $("of-depart-l").hidden = $("of-source").value !== "notee"; }
+  $("of-source").addEventListener("change", ofFormSync);
   function openOf() {
-    var o = objFinal; $("of-nom").value = o ? o.nom : ""; $("of-cible").value = o ? fmtIn(o.cible) : ""; $("of-depart").value = o ? fmtIn(o.depart) : "";
+    var o = objFinal; $("of-nom").value = o ? o.nom : ""; $("of-cible").value = o ? fmtIn(o.cible) : ""; $("of-depart").value = o ? fmtIn(o.depart) : ""; $("of-source").value = ofSource(); ofFormSync();
     $("of-del").hidden = !o; $("of-del").dataset.confirm = ""; $("of-del").textContent = T("Supprimer"); $("of-msg").textContent = "";
     formObj("of"); $("of-nom").focus();
   }
@@ -6027,7 +6049,7 @@ var LocalDB = (function () {
     if (!isFinite(d) || d < 0) { $("of-msg").textContent = "Le montant déjà de côté n'est pas un nombre."; return; }
     // Le compteur repart du mois en cours quand on change le point de départ.
     var keep = objFinal && objFinal.depart === d ? objFinal.depuis : nowMonth;
-    try { await db.collection("reglages").doc("objfinal").set({ nom: $("of-nom").value.trim(), cible: c, depart: d, depuis: keep }); formObj(null); render(); }
+    try { await db.collection("reglages").doc("objfinal").set({ nom: $("of-nom").value.trim(), cible: c, depart: d, depuis: keep, source: $("of-source").value }); formObj(null); render(); }
     catch (e) { $("of-msg").textContent = writeError(e); }
   });
   $("of-del").addEventListener("click", async function () {
@@ -6210,7 +6232,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) { if (d.id === "lecons") { var y = d.data(); lus = y && typeof y === "object" ? y : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
     objFinal = null;
-    snap.docs.forEach(function (d) { if (d.id === "objfinal") { var x = d.data() || {}; if (Number(x.cible) > 0) objFinal = { nom: String(x.nom || ""), cible: Number(x.cible), depart: Number(x.depart) || 0, depuis: /^\d{4}-\d{2}$/.test(x.depuis || "") ? x.depuis : nowMonth }; } });
+    snap.docs.forEach(function (d) { if (d.id === "objfinal") { var x = d.data() || {}; if (Number(x.cible) > 0) objFinal = { nom: String(x.nom || ""), cible: Number(x.cible), depart: Number(x.depart) || 0, depuis: /^\d{4}-\d{2}$/.test(x.depuis || "") ? x.depuis : nowMonth, source: /^(argent|net|notee)$/.test(x.source || "") ? x.source : "" }; } });
     snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}, pj = Math.round(Number(x.paie)); revMode = x.revenus === "travaille" ? "travaille" : "recu"; paieJour = pj >= 1 && pj <= 31 ? pj : 0; } });
     if (document.activeElement !== $("paie-jour")) $("paie-jour").value = paieJour || "";
     document.querySelectorAll('input[name="rmode"]').forEach(function (i) { i.checked = i.value === revMode; });

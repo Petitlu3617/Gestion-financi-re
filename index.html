@@ -48,7 +48,12 @@ button { cursor: pointer; }
 .logo { flex: none; width: 42px; height: 42px; border-radius: 12px; display: block; }
 .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .brand h1 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: var(--shadow); }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 4px; position: relative; box-shadow: var(--shadow); }
+/* Fond plein derrière le menu : le contenu disparaît dessous au lieu de dépasser. Il reprend le fond de la page au même endroit de l'écran, donc sans raccord visible. */
+.navbar { position: sticky; top: 0; z-index: 5; margin: calc(-1 * max(8px, env(safe-area-inset-top))) -14px -8px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; }
+.navbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--decor, none), var(--bg); background-size: 100vw 100vh; background-repeat: no-repeat; opacity: 0; }
+.navbar.colle::before { opacity: 1; }
+@media (min-width: 760px) { .navbar::before { background-attachment: fixed; background-size: auto; } }
 .tabs button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; border-radius: 12px; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 .tabs button svg { width: 21px; height: 21px; }
 .tabs button { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
@@ -626,7 +631,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <button type="button" class="helpbtn" id="help" aria-label="Mode d'emploi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.3h.01"/></svg></button></div>
   </div>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
+  <div class="navbar"><nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" role="tab" data-tab="dash" aria-selected="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Tableau</button>
     <button type="button" role="tab" data-tab="stats" aria-selected="false">
@@ -639,7 +644,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.11 5.16L10.34 2.34L13.66 2.34L13.89 5.16L15.50 5.82L17.66 4.00L20.00 6.34L18.18 8.50L18.84 10.11L21.66 10.34L21.66 13.66L18.84 13.89L18.18 15.50L20.00 17.66L17.66 20.00L15.50 18.18L13.89 18.84L13.66 21.66L10.34 21.66L10.11 18.84L8.50 18.18L6.34 20.00L4.00 17.66L5.82 15.50L5.16 13.89L2.34 13.66L2.34 10.34L5.16 10.11L5.82 8.50L4.00 6.34L6.34 4.00L8.50 5.82z"/><circle cx="12" cy="12" r="3"/></svg>Réglages</button>
     <button type="button" role="tab" data-tab="lecons" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 8v6"/></svg>Leçons</button>
-  </nav>
+  </nav></div>
 
   <div class="tabedit" id="tabedit" role="dialog" aria-labelledby="te-t" hidden>
     <b id="te-t">Ton menu</b>
@@ -1012,6 +1017,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="bigval" id="st-tot">–</p>
       <p class="ravline" id="st-cmp"></p>
       <div class="kpis st4" id="facts"></div>
+      <p class="note" id="st-ep" hidden>L'argent mis de côté n'est pas compté dans les dépenses.</p>
     </section>
     <section class="card" id="catsec">
       <h2>Où part ton argent</h2>
@@ -1849,6 +1855,9 @@ var LocalDB = (function () {
   }
   // ---------- Menu au choix, comme dans Ferro : appui long sur une icône pour la retirer ou la remettre ----------
   var Menu = (function () {
+    // Le fond plein n'apparaît que lorsque le menu est collé en haut.
+    var barre = document.querySelector(".navbar"), coller = function () { barre.classList.toggle("colle", barre.getBoundingClientRect().top <= 0); };
+    window.addEventListener("scroll", coller, { passive: true }); window.addEventListener("resize", coller); coller();
     var FIXES = ["dash", "data"], nav = document.querySelector(".tabs"), bs = Array.from(nav.querySelectorAll("button")), mode = false;
     function off() { var d = LocalDB.get("reglages", "menu"); return d && Array.isArray(d.off) ? d.off.filter(function (t) { return FIXES.indexOf(t) < 0; }) : []; }
     function nom(b) { return b.lastChild.nodeType === 3 ? b.lastChild.textContent.trim() : b.querySelector(".tn").textContent; }
@@ -3277,17 +3286,18 @@ var LocalDB = (function () {
       if (!surRev) sb.append(el("p", "note", T(revTotal > 0 ? "Part des dépenses (revenus du mois plus bas que les dépenses, ou pas encore tous notés)" : "Part des dépenses (aucun revenu noté ce mois-ci)")));
       sb.style.display = "flex"; sb.style.flexDirection = "column"; sb.style.gap = "6px";
     }
-    // Statistiques du mois
+    // Statistiques du mois : l'épargne est de l'argent gardé, elle ne compte pas comme une dépense.
+    var horsEp = function (l) { return sum(l.filter(function (r) { return posteOf(r.categorie) !== "epa"; })); }, dep = horsEp(all);
     var facts = $("facts"), cmp = $("st-cmp"); facts.textContent = ""; cmp.textContent = "";
-    $("st-lab").textContent = T("Dépensé en {0}", monthName(month, { month: "long", year: "numeric" })); $("st-tot").textContent = eur.format(total);
+    $("st-lab").textContent = T("Dépensé en {0}", monthName(month, { month: "long", year: "numeric" })); $("st-tot").textContent = eur.format(dep); $("st-ep").hidden = !(total - dep > 0.004);
     if (all.length) {
       var p = month.split("-").map(Number), jourJ = new Date().getDate(), days = month === nowMonth ? jourJ : new Date(p[0], p[1], 0).getDate();
       var tuile = function (n, v, c) { var d = el("div", "kpi"), l = el("div", "lab"), i = el("i"); i.style.background = c; l.append(i, T(n)); d.append(l, el("div", "val", v)); facts.append(d); };
-      tuile("Moyenne par jour", eur0.format(total / days), "var(--accent)"); tuile("Charges fixes", eur0.format(sum(fxMonth)), "var(--besoin, #3f5a48)");
-      tuile("Imprévus", eur0.format(sum(all.filter(function (r) { return r.imprevu; }))), "var(--imp)"); tuile("Mis de côté", eur0.format(sum(all.filter(function (r) { return groupOf(r.categorie).id === "epa"; }))), "var(--pos)");
+      tuile("Moyenne par jour", eur0.format(dep / days), "var(--accent)"); tuile("Charges fixes", eur0.format(horsEp(fxMonth)), "var(--besoin, #3f5a48)");
+      tuile("Imprévus", eur0.format(sum(all.filter(function (r) { return r.imprevu; }))), "var(--imp)"); tuile("Mis de côté", eur0.format(total - dep), "var(--pos)");
       // Un mois en cours se compare au même jour du mois d'avant, sinon il paraît toujours moins cher.
-      var pk = shift(month, -1), avant = sum(monthRows(pk).filter(function (r) { return r.fixe || month !== nowMonth || Number(r.date.slice(8)) <= jourJ; }));
-      if (avant > 0) { var df = total - avant, nm = monthName(pk, { month: "long" }), quand = month === nowMonth; cmp.append(el("span", "perday" + (df > 0 ? " neg" : ""), T(quand ? (df > 0 ? "{0} de plus qu'en {1}, à date" : "{0} de moins qu'en {1}, à date") : df > 0 ? "{0} de plus qu'en {1}" : "{0} de moins qu'en {1}", eur0.format(Math.abs(df)), nm))); }
+      var pk = shift(month, -1), avant = horsEp(monthRows(pk).filter(function (r) { return r.fixe || month !== nowMonth || Number(r.date.slice(8)) <= jourJ; }));
+      if (avant > 0) { var df = dep - avant, nm = monthName(pk, { month: "long" }), quand = month === nowMonth; cmp.append(el("span", "perday" + (df > 0 ? " neg" : ""), T(quand ? (df > 0 ? "{0} de plus qu'en {1}, à date" : "{0} de moins qu'en {1}, à date") : df > 0 ? "{0} de plus qu'en {1}" : "{0} de moins qu'en {1}", eur0.format(Math.abs(df)), nm))); }
     }
     renderFlow(all, mrevs, total, revTotal);
     renderGroups(all, total);

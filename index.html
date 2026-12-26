@@ -1936,6 +1936,192 @@ var LocalDB = (function () {
     for (i = 0; i < p.length; i += 4) { g = Math.max(0, Math.min(255, (p[i] - lo) * 255 / span)); p[i] = p[i + 1] = p[i + 2] = g; }
     x.putImageData(d, 0, 0); return c;
   }
+  // Seconde lecture : la photo est recadrée sur le texte repéré à la première, redressée, et l'éclairage est égalisé (ombres, reflets).
+  function mediane(l) { var a = l.slice().sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+  function cadreTexte(img, data, W, H) {
+    var bons = (data.words || []).filter(function (w) { return w.confidence >= 70 && /[A-Za-zÀ-ÿ]{3}|\d[,.]\d{2}/.test(w.text); });
+    if (bons.length < 6) return null;
+    var pentes = (data.lines || []).filter(function (l) { return l.confidence >= 60 && l.baseline && l.baseline.x1 - l.baseline.x0 > W * 0.12; })
+      .map(function (l) { return Math.atan2(l.baseline.y1 - l.baseline.y0, l.baseline.x1 - l.baseline.x0); });
+    var a = pentes.length > 3 ? mediane(pentes) : 0; if (Math.abs(a) > 0.3) a = 0;
+    var co = Math.cos(a), si = Math.sin(a), xs = [], ys = [], hs = [];
+    bons.forEach(function (w) {
+      var b = w.bbox; hs.push(b.y1 - b.y0);
+      [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].forEach(function (q) { xs.push(q[0] * co + q[1] * si); ys.push(q[1] * co - q[0] * si); });
+    });
+    // Un mot isolé lu dans le décor ne doit pas élargir le cadre.
+    function bornes(l, marge) { var t = l.slice().sort(function (x, y) { return x - y; }), k = Math.floor(t.length * 0.015); return [t[k] - marge, t[t.length - 1 - k] + marge]; }
+    var h = mediane(hs), bx = bornes(xs, h * 1.6), by = bornes(ys, h * 4), k = img.naturalWidth / W;
+    var w0 = bx[1] - bx[0], h0 = by[1] - by[0], z = Math.min(26 / h, 2 * k, 3200 / h0, Math.sqrt(5e6 / (w0 * h0)));
+    var c = document.createElement("canvas"); c.width = Math.round(w0 * z); c.height = Math.round(h0 * z);
+    var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high";
+    x.setTransform(z * co, -z * si, z * si, z * co, -bx[0] * z, -by[0] * z); x.drawImage(img, 0, 0, W, H); x.setTransform(1, 0, 0, 1, 0, 0);
+    return c;
+  }
+  function egaliser(c) {
+    var W = c.width, H = c.height, x = c.getContext("2d"), d = x.getImageData(0, 0, W, H), p = d.data, g = new Uint8Array(W * H), S = new Float64Array((W + 1) * (H + 1)), i, a, y, som;
+    for (i = 0; i < W * H; i++) g[i] = (p[4 * i] * 299 + p[4 * i + 1] * 587 + p[4 * i + 2] * 114) / 1000;
+    for (y = 0; y < H; y++) for (a = 0, som = 0; a < W; a++) { som += g[y * W + a]; S[(y + 1) * (W + 1) + a + 1] = S[y * (W + 1) + a + 1] + som; }
+    var r = 26;
+    for (y = 0; y < H; y++) for (a = 0; a < W; a++) {
+      var a0 = Math.max(0, a - r), a1 = Math.min(W, a + r + 1), y0 = Math.max(0, y - r) * (W + 1), y1 = Math.min(H, y + r + 1) * (W + 1);
+      var fond = (S[y1 + a1] - S[y0 + a1] - S[y1 + a0] + S[y0 + a0]) / ((a1 - a0) * (y1 - y0) / (W + 1)) || 1;
+      i = 4 * (y * W + a); p[i] = p[i + 1] = p[i + 2] = Math.max(0, Math.min(255, (g[y * W + a] / fond - 0.45) * 543));
+    }
+    x.putImageData(d, 0, 0); return c;
+  }
+  // Un ticket gondolé décale la colonne des prix d'une ligne ou presque : on lit libellés et prix à part, puis on remet chaque prix en face du sien.
+  function frag(ws) { var b = ws.map(function (w) { return w.bbox; }); return { t: ws.map(function (w) { return w.text; }).join(" "), x0: b[0].x0, x1: b[b.length - 1].x1, y: mediane(b.map(function (q) { return (q.y0 + q.y1) / 2; })) }; }
+  function lirePrix(t) { // « 3 50 » et « 335 » ont perdu leur virgule
+    t = t.replace(/[^\d,. -]/g, "").trim();
+    var m = t.match(/^(-?\d{1,4}) ?[,. ] ?(\d{2})[,.]?( ?-)?$/) || t.match(/^(-?\d{1,3})(\d{2})()$/);
+    return m ? m[1] + "," + m[2] + (m[3] ? "-" : "") : "";
+  }
+  function morceaux(data) {
+    var mots = data.words || [], libs = [], prix = [];
+    var droite = mots.filter(function (w) { return /^[^\dA-Za-z]{0,2}-?\d{1,4}[,.]\d{2}\D{0,2}$/.test(w.text); }).map(function (w) { return w.bbox.x1; });
+    var haut = mediane(mots.filter(function (w) { return w.confidence > 60; }).map(function (w) { return w.bbox.y1 - w.bbox.y0; })) || 20;
+    // Bord droit de la colonne : le plus à droite des groupes d'au moins trois prix alignés.
+    var bord = Math.max.apply(null, droite.filter(function (v) { return droite.filter(function (q) { return Math.abs(q - v) < haut * 2.5; }).length >= 3; }).concat(0));
+    if (!bord) return null;
+    (data.lines || []).forEach(function (l) {
+      var ws = (l.words || []).filter(function (w) { return w.bbox.x0 < bord + haut && /[A-Za-z0-9€]/.test(w.text); }), col = [], cur = [];
+      while (ws.length && ws[ws.length - 1].bbox.x0 >= bord - haut * 6.5 && /^\W?-?[\d,.]+\D{0,2}$/.test(ws[ws.length - 1].text)) col.unshift(ws.pop());
+      if (col.length) {
+        var f = frag(col), v = lirePrix(f.t);
+        if (v && f.x1 > bord - haut * 3) { f.t = v; prix.push(f); } else ws = ws.concat(col);
+      }
+      // Le reste de la ligne, coupé aux grands blancs.
+      ws.forEach(function (w) { if (cur.length && w.bbox.x0 - cur[cur.length - 1].bbox.x1 > haut * 2.2) { libs.push(frag(cur)); cur = []; } cur.push(w); });
+      if (cur.length) libs.push(frag(cur));
+    });
+    if (libs.length < 3) return null;
+    function parY(a, b) { return a.y - b.y; }
+    var gauche = Math.min.apply(null, libs.map(function (f) { return f.x0; })), mil = gauche + (bord - gauche) * 0.45;
+    var L = libs.filter(function (f) { return f.x0 < mil && /[A-Za-z]{2}/.test(f.t); }).sort(parY);
+    var ecarts = L.slice(1).map(function (f, i) { return f.y - L[i].y; }).filter(function (v) { return v > haut * 0.6; });
+    return { L: L, M: libs.filter(function (f) { return L.indexOf(f) < 0; }), prix: prix.sort(parY), haut: haut, bord: bord, gauche: gauche, pas: mediane(ecarts) || haut * 1.4 };
+  }
+  // Alignement de haut en bas : le décalage entre prix et libellés change doucement d'une ligne à la suivante.
+  function aligner(F, prix) {
+    var L = F.L, pas = F.pas, best = [], fin = null;
+    prix.forEach(function (p, i) {
+      best[i] = {};
+      L.forEach(function (l, j) {
+        var off = (p.y - l.y) / pas; if (Math.abs(off) > 1.6) return;
+        var c = { s: 1 - 0.7 * Math.abs(off), i: i, j: j, off: off, av: null };
+        for (var a = Math.max(0, i - 6); a < i; a++) for (var b in best[a]) {
+          if (+b >= j) continue;
+          var q = best[a][b], s = q.s + 1.2 - 2.5 * Math.abs(off - q.off) - 0.08 * Math.abs(off);
+          if (s > c.s) { c.s = s; c.av = q; }
+        }
+        best[i][j] = c; if (!fin || c.s > fin.s) fin = c;
+      });
+    });
+    var paires = []; for (var q = fin; q; q = q.av) paires.unshift(q);
+    if (paires.length < 3) return null;
+    // Décalage au bord droit selon la hauteur, lissé sur trois lignes ; il grandit comme le carré de la distance au bord gauche.
+    var pts = paires.map(function (c, k) { return [prix[c.i].y, pas * mediane(paires.slice(Math.max(0, k - 1), k + 2).map(function (o) { return o.off; }))]; });
+    return {
+      paires: paires, gondole: Math.max.apply(null, pts.map(function (q) { return Math.abs(q[1]); })) / pas,
+      decal: function (y) {
+        var k = 0; while (k < pts.length && pts[k][0] < y) k++;
+        if (!k) return pts[0][1]; if (k === pts.length) return pts[k - 1][1];
+        var u = pts[k - 1], v = pts[k]; return u[1] + (v[1] - u[1]) * (y - u[0]) / (v[0] - u[0] || 1);
+      },
+      part: function (x) { var t = Math.max(0, (x - F.gauche) / (F.bord - F.gauche)); return t * t; }
+    };
+  }
+  // Une ligne de texte par ligne du ticket. « choix[j] » : le prix retenu pour le libellé j ; « seuls » : les prix sans libellé.
+  function ecrireLignes(F, al, choix, seuls) {
+    var mil = F.L.map(function () { return []; });
+    F.M.forEach(function (f) {
+      var y = f.y - al.decal(f.y) * al.part((f.x0 + f.x1) / 2), m = -1;
+      F.L.forEach(function (l, j) { if (m < 0 || Math.abs(l.y - y) < Math.abs(F.L[m].y - y)) m = j; });
+      if (Math.abs(F.L[m].y - y) < F.pas * 0.6) mil[m].push(f);
+    });
+    var out = F.L.map(function (l, j) { return { y: l.y, t: [l.t].concat(mil[j].filter(function (f) { return !choix[j] || f.x0 < F.bord - F.haut * 6.5; }).sort(function (a, b) { return a.x0 - b.x0; }).map(function (f) { return f.t; }), choix[j] || []).join(" ") }; });
+    return out.concat(seuls || []).sort(function (a, b) { return a.y - b.y; }).map(function (o) { return o.t; }).join("\n");
+  }
+  function choixDe(al, prix) { var c = {}; al.paires.forEach(function (q) { c[q.j] = prix[q.i].t; }); return c; }
+  function sansLibelle(al, prix) { var pris = {}; al.paires.forEach(function (q) { pris[q.i] = 1; }); return prix.filter(function (p, i) { return !pris[i]; }).map(function (p) { return { y: p.y - al.decal(p.y), t: p.t }; }); }
+  // Remet à plat l'image d'un ticket gondolé, colonne de pixels par colonne de pixels.
+  function aplatir(c, al) {
+    var W = c.width, H = c.height, x = c.getContext("2d"), s = x.getImageData(0, 0, W, H), o = x.createImageData(W, H), a, y, i, dec = [], par = [];
+    for (y = 0; y < H; y++) dec.push(al.decal(y + al.decal(y))); for (a = 0; a < W; a++) par.push(al.part(a));
+    for (y = 0; y < H; y++) for (a = 0; a < W; a++) {
+      var sy = Math.max(0, Math.min(H - 1.001, y + dec[y] * par[a])), y0 = sy | 0, f = sy - y0, k = 4 * (y0 * W + a);
+      i = 4 * (y * W + a); o.data[i] = o.data[i + 1] = o.data[i + 2] = s.data[k] * (1 - f) + s.data[k + 4 * W] * f; o.data[i + 3] = 255;
+    }
+    x.putImageData(o, 0, 0); return c;
+  }
+  // Entre plusieurs lectures du même ticket, on garde celle dont les articles tombent le plus près du total.
+  function noteLecture(text) {
+    var t = parseTicket(text), it = Tri.articles(text), som = it.reduce(function (n, a) { return n + a.prix; }, 0);
+    if (!t.montant) return it.length ? 0.1 : 0;
+    var e = Math.abs(som - t.montant);
+    return 1 + t.sur + (it.length ? (e < 0.02 ? 10 : 4 * Math.max(0, 1 - e / t.montant)) : 0) + Math.min(it.length, 40) / 100;
+  }
+  async function colonnePrix(w, c, F) {
+    var x0 = Math.max(0, Math.round(F.bord - F.haut * 6)), x1 = Math.min(c.width, Math.round(F.bord + F.haut * 1.2)), z = 1.4, o = document.createElement("canvas"), prix = [];
+    o.width = Math.round((x1 - x0) * z) + 40; o.height = Math.round(c.height * z);
+    var x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = "high";
+    x.drawImage(c, x0, 0, x1 - x0, c.height, 20, 0, (x1 - x0) * z, o.height);
+    ((await w.recognize(o)).data.lines || []).forEach(function (l) {
+      var ws = (l.words || []).filter(function (m) { return /\d/.test(m.text); }); if (!ws.length) return;
+      var f = frag(ws), v = lirePrix(f.t); if (v) prix.push({ t: v, y: f.y / z });
+    });
+    return prix.sort(function (a, b) { return a.y - b.y; });
+  }
+  // Là où les lectures de la colonne ne sont pas d'accord, on cherche la combinaison dont les articles tombent juste avec le total.
+  function croiser(F, lus, essai) {
+    var ok = lus.filter(function (u) { return u.al; }), ch = ok.map(function (u) { return u.fige || choixDe(u.al, u.prix); }), dif = [], base = {};
+    F.L.forEach(function (l, k) {
+      var v = ch.map(function (c) { return c[k]; }).filter(Boolean).filter(function (t, i, a) { return a.indexOf(t) === i; });
+      if (v.length) base[k] = v[0]; if (v.length > 1) dif.push({ k: k, v: v });
+    });
+    var seuls = sansLibelle(ok[0].al, ok[0].prix), n = 0;
+    function tente(c) { return n++ < 400 && essai(ecrireLignes(F, ok[0].al, c, seuls)); }
+    if (tente(base)) return true;
+    // Une erreur, puis deux, puis trois.
+    for (var nb = 1; nb <= 3; nb++) {
+      var pile = [[0, base, nb]];
+      while (pile.length) {
+        var e = pile.pop(); if (!e[2]) { if (tente(e[1])) return true; continue; }
+        for (var i = e[0]; i < dif.length; i++) for (var j = 1; j < dif[i].v.length; j++) { var c = Object.assign({}, e[1]); c[dif[i].k] = dif[i].v[j]; pile.push([i + 1, c, e[2] - 1]); }
+      }
+    }
+    return false;
+  }
+  async function relire(img, w, data, W, H) {
+    var best = { t: data.text || "", n: noteLecture(data.text || "") }, JUSTE = 11;
+    // Rend vrai quand les articles tombent juste avec le total : inutile de relire encore.
+    function essai(t) { var n = t ? noteLecture(t) : -1; if (n > best.n) best = { t: t, n: n }; return best.n >= JUSTE; }
+    if (best.n >= JUSTE) return best.t;
+    try {
+      var c = cadreTexte(img, data, W, H); if (!c) return best.t;
+      egaliser(c); var F = null, d, modes = ["4", "6"];
+      for (var e = 0; e < 2 && !F; e++) { // 4 : une colonne de lignes ; 6 : un bloc, si la première a raté les prix
+        await w.setParameters({ tessedit_pageseg_mode: modes[e] });
+        d = (await w.recognize(c)).data; if (essai(d.text)) return best.t;
+        F = morceaux(d);
+      }
+      if (!F) return best.t;
+      await w.setParameters({ tessedit_pageseg_mode: "6" });
+      var lus = [{ prix: F.prix, al: aligner(F, F.prix) }];
+      // La colonne des prix lue seule et agrandie, puis une seconde fois remise à plat : les chiffres se lisent bien mieux.
+      for (var tour = 0; tour < 2; tour++) {
+        var px = await colonnePrix(w, c, F), al = px.length > 2 ? aligner(F, px) : null;
+        if (al) {
+          lus.unshift({ prix: px, al: al });
+          if (croiser(F, lus, essai)) return best.t;
+        }
+        if (tour || !al || al.gondole < 0.1) break;
+        aplatir(c, al); lus.forEach(function (u) { u.fige = u.al && choixDe(u.al, u.prix); });
+      }
+    } catch (e) {} finally { try { await w.setParameters({ tessedit_pageseg_mode: "6" }); } catch (e) {} }
+    return best.t;
+  }
   function toBlob(canvas) { return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.72); }); }
 
   var tessLoad = null, tessWorker = null, ocrProgress = function () {};
@@ -1956,7 +2142,7 @@ var LocalDB = (function () {
 
   var MAGASINS = [
     [/HYPER ?U\b/, "Hyper U", "Courses"], [/SUPER ?U\b|SYSTEME ?U|MAGASINS? U\b/, "Super U", "Courses"], [/U EXPRESS/, "U Express", "Courses"],
-    [/INTERMARCHE|INTER ?MAGASIN|ITM\b/, "Intermarché", "Courses"], [/LECLERC/, "Leclerc", "Courses"], [/CARREFOUR/, "Carrefour", "Courses"],
+    [/INTERMARCHE|INTER ?MAGASIN|ITM\b/, "Intermarché", "Courses"], [/LECLERC/, "Leclerc", "Courses"], [/[CG]ARREFOUR/, "Carrefour", "Courses"],
     [/AUCHAN/, "Auchan", "Courses"], [/\bLIDL\b/, "Lidl", "Courses"], [/\bALDI\b/, "Aldi", "Courses"], [/MONOPRIX/, "Monoprix", "Courses"],
     [/FRANPRIX/, "Franprix", "Courses"], [/\bCASINO\b/, "Casino", "Courses"], [/\bNETTO\b/, "Netto", "Courses"], [/BIOCOOP/, "Biocoop", "Courses"],
     [/GRAND FRAIS/, "Grand Frais", "Courses"], [/PICARD/, "Picard", "Courses"], [/\bSPAR\b/, "Spar", "Courses"], [/\bCOCCI/, "Coccimarket", "Courses"],
@@ -1973,36 +2159,57 @@ var LocalDB = (function () {
 
   function sansAccents(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   function montantsDe(line) {
-    var out = [], re = /(\d{1,4})\s?[,.]\s?(\d{2})(?!\d)/g, m;
+    var out = [], re = /(\d{1,4})\s?[,.]\s?(\d{2})(?!\d|[,.]\d)/g, m;
     while ((m = re.exec(line))) out.push(parseFloat(m[1] + "." + m[2]));
     return out;
+  }
+  // « Total Alimentaire », « Total Entretien Hyg-Beauté » : un sous-total de rayon, pas le total du ticket.
+  function totalRayon(l) {
+    var m = l.match(/^\W*T[O0]TAL\s+(.*)$/); if (!m || /PAYER|TTC|TVA|\bNET\b|GENERAL|ACHATS?|TICKET|EUROS?\b|\bCB\b|CARTE/.test(m[1])) return "";
+    return /AL.MENT|MENTAIRE|ENTRET|HYG|BEAUT|BAZAR|TEXTILE|FRAIS|EPICERIE|BOISSON|LIQUIDE|BOUCHERIE|BOULANG|FRUIT|LEGUME|SURGELE|CREMERIE|DROGUERIE|PARFUM|MAISON|CHARCUT|POISSON|RAYON|MARCHAND|LOISIR/.test(m[1]) ? m[1] : "";
   }
   function parseTicket(raw) {
     var txt = sansAccents(raw || "").toUpperCase().replace(/[|]/g, " ");
     var lines = txt.split(/\n+/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean);
-    var res = { montant: null, date: null, magasin: "", categorie: "" };
+    var res = { montant: null, sur: 0, date: null, magasin: "", categorie: "" };
     // Montant : lignes « total / à payer » en priorité.
-    var CLES = [[/NET A PAYER|TOTAL A PAYER|A PAYER/, 6], [/TOTAL TTC|TTC TOTAL/, 5], [/MONTANT (REEL|TTC|PAYE|DU)|MONTANT\b/, 4], [/\bTOTAL\b/, 3], [/CARTE BANCAIRE|\bCB\b|PAIEMENT|VISA|MASTERCARD|CONTACTLESS|SANS CONTACT/, 2]];
+    var CLES = [[/NET A PAYER|TOTAL A PAYER|A PAYER/, 6], [/TOTAL TTC|TTC TOTAL/, 5], [/MONTANT (REEL|TTC|PAYE|DU)|MONTANT\b/, 4], [/\bTOTAL\b|^\W*\d{1,3} ARTICLES?\b/, 3], [/CARTE BANCAIRE|\bCB\b|PAIEMENT|VISA|MASTERCARD|CONTACTLESS|SANS CONTACT/, 2]];
     var EXCLU = /TVA|\bHT\b|RENDU|REMISE|ECONOMI|FIDELITE|CAGNOTTE|POINTS|ARTICLES?|S[O0]US.?T[O0]TAL|TAUX|PRIX.?\/?.?L\b|EUR\/L|€\/L/;
-    var best = null;
+    var best = null, cands = [], rayons = 0, nbRayons = 0, donne = null, rendu = null;
     lines.forEach(function (l, i) {
-      if (EXCLU.test(l)) return;
+      var pl = montantsDe(l), fin = pl[pl.length - 1];
+      if (pl.length === 1 && !/[A-Z]/.test(l)) cands.push({ v: fin, s: 0 }); // un montant seul sur sa ligne : ne compte que s'il est recoupé
+      if (totalRayon(l)) { if (pl.length) { rayons += fin; nbRayons++; } return; }
+      if (/ESPECES/.test(l) && pl.length) { if (donne === null) donne = fin; return; }
+      if (/\bRENDRE\b|RENDU/.test(l)) { if (pl.length && rendu === null) rendu = fin; return; }
+      if (EXCLU.test(l.replace(/^\W*(NB |NOMBRE )?(D.)?\s?\d* ?ARTICLES?(?=.*(PAYE|TTC|T[O0]TAL|\d[,.]\d{2}\b))/, ""))) return;
       for (var k = 0; k < CLES.length; k++) {
         if (!CLES[k][0].test(l)) continue;
         var vals = montantsDe(l); if (!vals.length && lines[i + 1] && !EXCLU.test(lines[i + 1])) vals = montantsDe(lines[i + 1]);
         vals = vals.filter(function (v) { return v > 0 && v < 5000; });
         if (vals.length) {
           var v = vals[vals.length - 1], score = CLES[k][1];
+          cands.push({ v: v, s: score });
           if (!best || score >= best.s) best = { v: v, s: score }; // à égalité, la dernière ligne (le vrai total) gagne
         }
         break;
       }
     });
     if (!best) {
-      var all = []; lines.forEach(function (l) { if (!EXCLU.test(l)) all = all.concat(montantsDe(l)); });
+      var all = []; lines.forEach(function (l) { if (!EXCLU.test(l) && !/ESPECES|\bRENDRE\b/.test(l)) all = all.concat(montantsDe(l)); });
       all = all.filter(function (v) { return v > 0 && v < 2000; });
       if (all.length) best = { v: Math.max.apply(null, all), s: 0 };
     }
+    // Recoupements : somme des articles, somme des rayons, espèces données moins monnaie rendue. Deux qui concordent valent mieux qu'une ligne mal lue.
+    var som = Tri.articles(raw).reduce(function (n, a) { return n + a.prix; }, 0), preuves = [];
+    if (som > 0) preuves.push(som);
+    if (nbRayons > 1) preuves.push(rayons);
+    if (donne !== null && rendu !== null && donne > rendu) preuves.push(donne - rendu);
+    var appuis = function (v) { return preuves.filter(function (q) { return Math.abs(q - v) < 0.015; }).length; };
+    preuves.forEach(function (v) { cands.push({ v: Math.round(v * 100) / 100, s: 0, calc: true }); });
+    cands.forEach(function (c) { c.n = appuis(c.v) - (c.calc ? 1 : 0); });
+    var appuye = cands.filter(function (c) { return c.n > 0; }).sort(function (a, b) { return b.n - a.n || b.s - a.s; })[0];
+    if (appuye) { best = appuye; res.sur = appuye.n; }
     if (best) res.montant = best.v;
     // Date : la plus plausible (pas dans le futur, moins de 2 ans).
     var now = new Date(), reD = /\b(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{2,4})\b/g, m;
@@ -2044,7 +2251,7 @@ var LocalDB = (function () {
     var IGNORE = /TVA|\bT ?T ?C\b|\bH ?T\b|TAUX|RENDU|ESPECES|\bCB\b|CARTE|VISA|MASTERCARD|CONTACT|PAIEMENT|PAYE|MONNAIE|FIDELITE|CAGNOTT|EUROS? CUMULES?|AVOIR|SOLDE|POINTS?\b|NOMBRE|NB ART|ARTICLES?\b|S[O0]US.?T[O0]TAL|\bTEL\b|SIRET|CAISSI|TICKET|MERCI|DEBIT|MONTANT|ELIGIBLE/;
     var REMISE = /REMISE|REDUC|PROMO|\bBON\b|COUPON|IMMEDIAT|OFFERT/;
     var FIN = /NET A PAYER|A PAYER|\bT[O0]TAL\b/;
-    var PRIX = /(-\s?)?(\d{1,3})\s?[,.]\s?(\d{2})(?!\d)(\s?-)?/g;
+    var PRIX = /(-\s?)?(\d{1,3})\s?[,.]\s?(\d{2})(?!\d|[,.]\d)(\s?-)?/g;
     function prixDe(l) {
       var out = [], m; PRIX.lastIndex = 0;
       while ((m = PRIX.exec(l))) out.push({ v: parseFloat(m[2] + "." + m[3]) * (m[1] || m[4] ? -1 : 1), i: m.index, f: m.index + m[0].length });
@@ -2056,9 +2263,14 @@ var LocalDB = (function () {
     // Un article se reconnaît à ses mots, sans les poids ni les quantités : « KINDER BUENO X6 » et « KINDER BUENO X2 » sont le même.
     function cle(t) { return norm(t).split(" ").filter(function (w) { return w.length > 1 && !/\d/.test(w); }).join(" "); }
     function articles(raw) {
-      var ls = sansAccents(raw || "").toUpperCase().replace(/[|]/g, " ").split(/\n+/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean), out = [], attente = "";
+      var ls = sansAccents(raw || "").toUpperCase().replace(/[|]/g, " ").split(/\n+/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean), out = [], attente = "", debut = 0;
       for (var i = 0; i < ls.length; i++) {
         var l = ls[i];
+        var ray = totalRayon(l);
+        if (ray) { // fin d'un rayon : son nom aide à classer les articles qui le précèdent
+          if (/ENTRETIEN|HYG|BEAUT|DROGUERIE|PARFUM/.test(ray)) for (var z = debut; z < out.length; z++) out[z].ray = "Hygiène et entretien";
+          debut = out.length; attente = ""; continue;
+        }
         if (out.length && FIN.test(l) && !/S[O0]US.?T[O0]TAL/.test(l)) break;
         var ps = prixDe(l);
         if (REMISE.test(l) && ps.length && !/CAGNOTT|FIDELITE/.test(l)) { if (out.length) out[out.length - 1].prix -= Math.abs(ps[ps.length - 1].v); attente = ""; continue; }
@@ -2077,6 +2289,9 @@ var LocalDB = (function () {
         if (der.v > 0 && der.v < 500) out.push({ lib: lib, prix: der.v });
         attente = "";
       }
+      // Carrefour met le code de TVA devant chaque article (« 4 50CL HUILE ») : ce chiffre n'est pas dans le nom.
+      var code = /^[1-9]\s(?=.*[A-Z])/; if (out.length > 2 && out.filter(function (a) { return code.test(a.lib); }).length >= out.length * 0.7) out.forEach(function (a) { a.lib = a.lib.replace(code, ""); });
+      out.forEach(function (a) { a.lib = a.lib.replace(/\s\W*\d{1,3}[,.]\d{2,3}(\s?[X*×]\s?\d*)?$/, ""); });
       return out.map(function (a) { a.prix = Math.round(a.prix * 100) / 100; return a; }).filter(function (a) { return a.prix > 0; });
     }
     function proche(a, b) { // une seule lettre de différence, même longueur à un près
@@ -2085,13 +2300,13 @@ var LocalDB = (function () {
       return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
     }
     function appris() { var d = LocalDB.get("reglages", "tri"); return d && d.mots && typeof d.mots === "object" ? d.mots : {}; }
-    function classer(lib) {
+    function classer(lib, ray) {
       var k = cle(lib), m = appris(); if (k && Object.prototype.hasOwnProperty.call(m, k) && SUBT.indexOf(m[k]) >= 0) return m[k];
       var n = norm(lib), i;
       for (i = 0; i < MOTS.length; i++) if (MOTS[i][1].test(n)) return MOTS[i][0];
       var ws = n.split(" ").map(function (w) { return /[A-Z]{3}/.test(w) ? w.replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B") : w; }).filter(function (w) { return w.length >= 6; });
       for (var s in FLOU) { var ref = FLOU[s].split(" "); if (ws.some(function (w) { return ref.some(function (x) { return proche(w, x); }); })) return s; }
-      return "Nécessaire";
+      return ray || "Nécessaire";
     }
     var items = [];
     function reset() { items = []; $("qa-tri").hidden = true; $("qa-tri-on").checked = true; $("qa-tri-det").open = false; $("qa-tri-list").textContent = ""; }
@@ -2124,7 +2339,7 @@ var LocalDB = (function () {
         : T("Les articles lus font {0} de plus que le total : vérifie le montant et la liste.", eurVrai.format(-p.ecart));
     }
     function montrer(text) {
-      items = articles(text).map(function (a) { a.sub = a.auto = classer(a.lib); return a; });
+      items = articles(text).map(function (a) { a.sub = a.auto = classer(a.lib, a.ray); return a; });
       var list = $("qa-tri-list"); list.textContent = "";
       items.forEach(function (a) {
         var l = el("label"), nm = el("span", null, a.lib), se = el("select"); nm.setAttribute("data-notr", "");
@@ -2166,13 +2381,16 @@ var LocalDB = (function () {
     qaPhotoUrl = URL.createObjectURL(qaPhoto); $("qa-thumb").src = qaPhotoUrl;
     if (token !== scanToken) return;
     $("qa-scanst").textContent = "Lecture du ticket…"; $("qa-scanbar").style.width = "10%";
-    ocrProgress = function (p) { if (token === scanToken) $("qa-scanbar").style.width = Math.round(10 + p * 90) + "%"; };
-    var text, ops = null;
+    ocrProgress = function (p) { if (token === scanToken) $("qa-scanbar").style.width = Math.round(10 + p * 45) + "%"; };
+    var text, brut = "", ops = null;
     try {
       var haute = img.naturalHeight / img.naturalWidth >= 1.6;
       if (galerie && haute) { ops = await Import.lire(img); if (token !== scanToken) return; if (ops.banque) return versBanque(ops); }
-      var w = await getWorker(), fo = forOcr(img), r = await w.recognize(fo); text = r.data.text;
+      var w = await getWorker(), fo = forOcr(img), r = await w.recognize(fo);
       if (!ops && token === scanToken && Import.mots(r.data.words || [], fo.width, function () { return ""; }).banque) { ops = await Import.lire(img); if (token !== scanToken) return; if (ops.banque) return versBanque(ops); }
+      if (token !== scanToken) return;
+      ocrProgress = function (p) { if (token === scanToken) $("qa-scanbar").style.width = Math.round(55 + p * 45) + "%"; };
+      brut = r.data.text; text = await relire(img, w, r.data, fo.width, fo.height);
     }
     catch (e) {
       if (token !== scanToken) return;
@@ -2181,7 +2399,9 @@ var LocalDB = (function () {
     }
     if (token !== scanToken) return;
     $("qa-scanbarw").hidden = true;
-    var t = parseTicket(text), done = [];
+    var t = parseTicket(text), t0 = parseTicket(brut), done = [];
+    if (!t.categorie && t0.categorie) { t.categorie = t0.categorie; t.magasin = t0.magasin; }
+    if (!t.date) t.date = t0.date;
     if (t.montant) { $("qa-montant").value = String(t.montant.toFixed(2)).replace(".", ","); $("qa-montant").classList.add("autof"); done.push(T("le montant")); }
     if (t.date) { $("qa-date").value = t.date; $("qa-date").classList.add("autof"); done.push(T("la date")); }
     if (t.magasin && !$("qa-lib").value.trim()) { $("qa-lib").value = t.magasin; $("qa-lib").classList.add("autof"); done.push(T("le magasin")); }

@@ -260,6 +260,18 @@ button.stat .plus { position: absolute; right: 8px; top: 9px; width: 26px; heigh
 /* Patrimoine */
 .ptchart { width: 100%; height: auto; display: block; overflow: visible; }
 .ptchart text { font-size: 10.5px; fill: var(--muted); }
+.pretbox { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.pretbox .duo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.pretch { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; }
+.pretch input { width: 22px !important; min-height: 22px !important; height: 22px; flex: none; margin: 0; }
+.echs { grid-column: 1 / -1; max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-top: 6px; }
+.echs table { width: 100%; border-collapse: collapse; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.echs th, .echs td { padding: 7px 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.echs th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 600; }
+.form .echs table { font-size: 0.7rem; } .form .echs th, .form .echs td { padding: 7px 3px; }
+.echs th:first-child, .echs td:first-child { text-align: left; }
+.echs tr.fait td { color: var(--muted); }
+.echs tr.proch td { font-weight: 700; background: var(--accent-soft); }
 .ptgrp { font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 10px 0 2px; border-bottom: 1px solid var(--line); }
 .ptmaj { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .ptmaj input { flex: 1 1 120px; min-width: 0; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 16px; }
@@ -1138,6 +1150,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <ul>
         <li>Dans l'onglet Patrimoine, ajoute tes comptes, livrets, placements, crypto, or, biens et prêts en cours : Linfa calcule ton patrimoine net (ce que tu possèdes moins ce que tu dois).</li>
         <li>Une fois par mois, touche « Mettre à jour » sur chaque ligne. Un compte relié à Mon compte se met à jour tout seul.</li>
+        <li>Pour un crédit, donne le tableau d'amortissement de ta banque (PDF ou photos) : Linfa note toutes les échéances, et le reste dû baisse tout seul chaque mois.</li>
         <li>La courbe montre l'évolution mois après mois, et la répartition où se trouve ton argent. Rien n'est relié à ta banque.</li>
       </ul>
     </section>
@@ -1208,6 +1221,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <div class="head">
         <h2>Mes biens et mes dettes</h2>
         <button type="button" class="primary" id="pt-open">Ajouter</button>
+        <button type="button" class="ghost" id="pt-open-doc">Importer un crédit</button>
       </div>
       <p class="note">Comptes, livrets, placements, crypto, or, immobilier, véhicules, et ce que tu dois encore sur tes prêts. Mets les montants à jour une fois par mois : Linfa trace la courbe. Rien n'est relié à ta banque, tout reste sur ton appareil.</p>
       <form class="form" id="pt-form" hidden novalidate>
@@ -1216,6 +1230,20 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <label id="pt-compte-l">Suivi<select id="pt-compte"></select></label>
         <label class="wide" id="pt-val-l"><span id="pt-val-lab">Valeur</span><span class="signe"><input type="text" id="pt-val" inputmode="decimal" placeholder="ex. 2 500" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <p class="note wide" id="pt-help"></p>
+        <div class="pretbox" id="pt-pret" hidden>
+          <button type="button" class="ghost" id="pt-doc">Lire mon tableau d'amortissement</button>
+          <span class="note" id="pt-doc-msg" role="status">PDF de ta banque ou photos bien nettes : Linfa remplit tout. Le document reste sur ton téléphone.</span>
+          <input type="file" id="pt-doc-file" accept="application/pdf,image/*" multiple hidden>
+          <div class="ecart ok" id="pt-plan" hidden></div>
+          <div id="pt-plan-t"></div>
+          <div class="duo" id="pt-pret-in">
+            <label>Mensualité (€)<input type="text" id="pt-mens" inputmode="decimal" placeholder="ex. 210" autocomplete="off"></label>
+            <label>Taux (%)<input type="text" id="pt-taux" inputmode="decimal" placeholder="ex. 3,9" autocomplete="off"></label>
+            <label>Jour<input type="number" id="pt-jour" min="1" max="31" inputmode="numeric" placeholder="ex. 5"></label>
+          </div>
+          <p class="note" id="pt-pret-note">Mensualité hors assurance. Avec ces trois chiffres, le reste dû baisse tout seul chaque mois.</p>
+          <label class="pretch" id="pt-fixe-l"><input type="checkbox" id="pt-fixe"> <span id="pt-fixe-t"></span></label>
+        </div>
         <div class="actions">
           <button type="submit" class="primary" id="pt-save">Enregistrer</button>
           <button type="button" class="ghost" id="pt-cancel">Annuler</button>
@@ -2655,8 +2683,264 @@ var LocalDB = (function () {
     }
     if (dbx) box.append(dbx);
   }
+  // ---------- Crédits : reste dû calculé chaque mois, et lecture du tableau d'amortissement ----------
+  // pret = { mens, taux, jour, ass, depuis, base, le } (calcul), ou avec plan = [[date, total prélevé, capital, intérêts, reste dû], …].
+  var Pret = (function () {
+    function c2(v) { return Math.round(v * 100) / 100; }
+    function jourDe(k, j) { return k + "-" + pad(Math.min(j || 1, daysIn(k))); }
+    function valide(x) {
+      if (!x || typeof x !== "object") return null;
+      var o = { mens: Number(x.mens) || 0, taux: Number(x.taux) || 0, jour: Math.min(31, Math.max(1, Number(x.jour) || 1)), ass: Number(x.ass) || 0, depuis: /^\d{4}-\d{2}$/.test(x.depuis || "") ? x.depuis : nowMonth };
+      if (Array.isArray(x.plan)) {
+        var pl = x.plan.filter(function (e) { return Array.isArray(e) && /^\d{4}-\d{2}-\d{2}$/.test(e[0]) && e.slice(1, 5).every(function (v) { return isFinite(v); }) && e.length >= 5; });
+        if (pl.length) { o.plan = pl; return o; }
+      }
+      if (!(Number(x.base) >= 0) || !/^\d{4}-\d{2}-\d{2}$/.test(x.le || "") || !(o.mens > 0)) return null;
+      o.base = Number(x.base); o.le = x.le; return o;
+    }
+    // Toutes les échéances : { d: date, t: total prélevé, c: capital, i: intérêts, r: reste dû après }.
+    var memo = new WeakMap();
+    function liste(p) {
+      if (memo.has(p)) return memo.get(p);
+      var out = [];
+      if (p.plan) out = p.plan.map(function (e) { return { d: e[0], t: e[1], c: e[2], i: e[3], r: e[4] }; });
+      else {
+        var b = p.base, k = p.le.slice(0, 7), n = 0;
+        while (b > 0.004 && n++ < 600) {
+          var d = jourDe(k, p.jour); k = shift(k, 1); if (d <= p.le) continue;
+          var i = c2(b * p.taux / 1200), c = Math.min(b, c2(p.mens - i)); if (c <= 0) break;
+          b = c2(b - c); out.push({ d: d, t: c2(c + i + p.ass), c: c, i: i, r: b });
+        }
+      }
+      memo.set(p, out); return out;
+    }
+    function solde(p, date) {
+      var l = liste(p), v = p.plan ? (l.length ? c2(l[0].r + l[0].c) : null) : p.base;
+      for (var i = 0; i < l.length && l[i].d <= date; i++) v = l[i].r;
+      return v;
+    }
+    function prochaine(p, date) { return liste(p).filter(function (e) { return e.d > date; })[0] || null; }
+    function mensualite(p, date) { var e = prochaine(p, date); return e ? e.t : 0; }
+    function resume(p, eur, jour, mois) {
+      var l = liste(p), e = prochaine(p, todayKey()); if (!e) return T("crédit terminé");
+      return T("baisse tout seul · prochaine échéance le {0} : {1} · fin en {2}", jour(e.d, { day: "numeric", month: "long" }), eur.format(e.t), mois(l[l.length - 1].d.slice(0, 7), { month: "long", year: "numeric" }));
+    }
+    // Reste dû corrigé à la main : on repart de là, avec la même mensualité et le même taux.
+    function repart(p, v, k, le) { return { mens: p.mens, taux: p.taux, jour: p.jour, ass: p.ass, depuis: k, base: v, le: le }; }
+    function decale(p, d, pas) { var k = d.slice(0, 7), j = Number(d.slice(8)); return Object.assign({}, p, { jour: j, plan: p.plan.map(function (e, x) { return [jourDe(shift(k, x * pas), j)].concat(e.slice(1)); }) }); }
+    function charge(p, nom, type, date) {
+      var e = prochaine(p, date), l = liste(p), suiv = e && l[l.indexOf(e) + 1]; if (!e) return null;
+      var immo = type === "credit_immo";
+      return { libelle: nom, montant: e.t, categorie: immo ? "Logement" : "Crédits", sous_categorie: immo ? "Crédit immobilier" : type === "credit_auto" ? "Crédit auto" : type === "credit_etu" ? "Prêt étudiant" : "", freq: suiv && monthsBetween(e.d.slice(0, 7), suiv.d.slice(0, 7)) === 3 ? 3 : 1, jour: Number(e.d.slice(8)), compte: "", debut: e.d.slice(0, 7), fin: l[l.length - 1].d.slice(0, 7) };
+    }
+
+    // ----- Lecture du document -----
+    var MOIS = { JAN: 1, FEV: 2, FEB: 2, MAR: 3, AVR: 4, APR: 4, MAI: 5, MAY: 5, JUIN: 6, JUN: 6, JUIL: 7, JUL: 7, AOU: 8, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+    var RD = /(?:^|[^\d,.])(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(20\d{2}|19\d{2}|\d{2})(?![\d,])/, RM = /(?:^|[^\d\/,.])(\d{1,2})\s?[\/\-]\s?(20\d{2})(?!\d)/, RL = /(?:(\d{1,2})(?:ER)?\s+)?\b(JANV?|JANVIER|FEVR?|FEVRIER|MARS?|AVR|AVRIL|MAI|JUIN|JUIL|JUILLET|AOUT?|SEPT?|SEPTEMBRE|OCT|OCTOBRE|NOV|NOVEMBRE|DEC|DECEMBRE)\b\.?[\s\-]+(20\d{2}|\d{2})(?![\d,])/, RI = /\b(20\d{2})-(\d{2})-(\d{2})\b/;
+    function an(y) { y = Number(y); return y < 100 ? 2000 + y : y; }
+    function dateDe(t) {
+      var m = t.match(RI), j, k, a;
+      if (m) { a = +m[1]; k = +m[2]; j = +m[3]; }
+      else if ((m = t.match(/(?:^|\| )(\d{2})(\d{2})(20\d{2})(?= \|)/))) { j = +m[1]; k = +m[2]; a = +m[3]; }
+      else if ((m = t.match(RD))) { j = +m[1]; k = +m[2]; a = an(m[3]); }
+      else if ((m = t.match(RL))) { j = +m[1] || 0; k = MOIS[m[2].slice(0, 4)] || MOIS[m[2].slice(0, 3)]; a = an(m[3]); }
+      else if ((m = t.match(RM))) { j = 0; k = +m[1]; a = +m[2]; }
+      else return null;
+      if (!(k >= 1 && k <= 12) || j > 31) return null;
+      return { k: a + "-" + pad(k), j: j, reste: t.replace(m[0], " | ") };
+    }
+    function montants(t) {
+      var out = [], re = /(^|[^\d,.])(-?\s?(?:\d{1,3}(?:[ .,'’]\d{3})+|\d+)[,.]\d{2})(?![\d]|[,.]\d)|\|\s*[-–—]\s*(?=\|)/g, m;
+      while ((m = re.exec(t))) {
+        if (!m[2]) { out.push(0); re.lastIndex--; continue; }
+        var s = m[2].replace(/\s/g, ""), d = s.slice(-2), e = s.slice(0, -3).replace(/[^\d-]/g, ""); out.push(Number(e + "." + d));
+      }
+      return out;
+    }
+    // Mots avec leur place sur la page → lignes de texte ; un grand blanc devient « | ».
+    function lignes(mots) {
+      mots = mots.filter(function (w) { return w.t && w.t.trim(); }).sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+      var L = [];
+      mots.forEach(function (w) {
+        var l = L[L.length - 1], z = null;
+        for (var i = L.length - 1; i >= 0 && i > L.length - 4; i--) if (Math.abs(L[i].y - w.y) < Math.max(L[i].h, w.h) * 0.5) { z = L[i]; break; }
+        if (z) z.w.push(w); else L.push({ y: w.y, h: w.h, w: [w] });
+      });
+      return L.map(function (l) {
+        var t = "", fin = null; l.w.sort(function (a, b) { return a.x - b.x; });
+        l.w.forEach(function (w) { if (fin != null) { var g = w.x - fin; t += g > l.h * 0.9 ? " | " : g > l.h * 0.12 ? " " : ""; } t += w.t; fin = w.x + w.l; });
+        return sansAccents(t).toUpperCase().replace(/[\u00a0\u202f\u2009]/g, " ").replace(/€|EUR\b/g, " ").replace(/\s*\|\s*/g, " | ");
+      });
+    }
+    function analyse(textes) {
+      var L = [];
+      textes.forEach(function (t) {
+        if (/\bTOTAL|TOTAUX|\bCUMUL|SOUS-TOTAL/.test(t)) return;
+        var d = dateDe(t), u = d ? d.reste : t, rg = u.match(/^\W*(\d{1,3})\s*(?:\||\s(?=\s*\|)|$)/) || (d ? u.match(/^\W*(\d{1,3})\s+\|/) : null);
+        if (!d && !rg) return;
+        if (rg) u = u.slice(rg[0].length - (/\|$/.test(rg[0]) ? 1 : 0));
+        var m = montants(u); if (m.length < 2) return;
+        L.push({ k: d ? d.k : "", j: d ? d.j : 0, m: m });
+      });
+      // Plusieurs crédits dans le même document : la date repart en arrière et y reste.
+      var S = [[]], prev = "", avant = "";
+      L.forEach(function (l, i) {
+        var n = L[i + 1];
+        if (l.k && prev && l.k < prev && (!avant || l.k < avant && (!n || !n.k || n.k < avant))) { S.push([]); prev = ""; }
+        S[S.length - 1].push(l); if (l.k) { avant = prev; prev = l.k; }
+      });
+      return S.map(serie).filter(Boolean);
+    }
+    function pres(a, b) { return Math.abs(a - b) <= 0.021; }
+    function mode(a) { var n = {}, b = null; a.forEach(function (v) { n[v] = (n[v] || 0) + 1; if (b === null || n[v] > n[b]) b = v; }); return b; }
+    // On ne se fie pas aux titres des colonnes, différents dans chaque banque : on cherche celles dont les calculs tombent juste.
+    function serie(L) {
+      if (L.length < 3) return null;
+      var n = Number(mode(L.map(function (l) { return l.m.length; }))), R = L.filter(function (l) { return l.m.length === n; }), N = R.length, i, a, b;
+      if (N < 3 || n < 2) return null;
+      var best = null;
+      for (a = 0; a < n; a++) for (b = 0; b < n; b++) if (a !== b) [0, 1].forEach(function (av) {
+        var ok = 0; for (i = 1; i < N; i++) { var p = R[i - 1].m, q = R[i].m; if (p[a] > q[a] && pres(p[a] - q[a], av ? p[b] : q[b]) || p[a] === q[a] && (av ? p[b] : q[b]) === 0 && p[a] > 0) ok++; }
+        // À égalité (capital constant), la dernière ligne tranche : elle finit à zéro, ou à son propre capital.
+        var der = R[N - 1].m; if (av ? pres(der[a], der[b]) : pres(der[a], 0)) ok += 0.5;
+        if (!best || ok > best.ok) best = { ok: ok, r: a, c: b, av: av };
+      });
+      if (!best || best.ok < Math.max(2, (N - 1) * 0.5)) return null;
+      var E = R.map(function (l) { return { k: l.k, j: l.j, m: l.m, c: l.m[best.c], r: best.av ? c2(l.m[best.r] - l.m[best.c]) : l.m[best.r], s: l.m[best.r] }; });
+      // Une ligne est sûre quand elle s'enchaîne avec sa voisine ; les autres sont mal lues.
+      function lien(x, y) { return pres(x.r - y.c, y.r); }
+      var F = E.filter(function (e, i) { return i && lien(E[i - 1], e) || i < N - 1 && lien(e, E[i + 1]); });
+      if (F.length < 3) return null;
+      var autres = []; for (a = 0; a < n; a++) if (a !== best.r && a !== best.c) autres.push(a);
+      // Intérêts : la colonne qui reste proportionnelle au capital dû ; s'il y en a deux, l'assurance est la plus petite, sauf si le total dit autre chose.
+      function part(x) {
+        var t = F.map(function (e) { var av = e.r + e.c; return av > 0 ? e.m[x] / av : 0; }).filter(function (v) { return v > 0; }).sort(function (p, q) { return p - q; });
+        if (t.length < F.length * 0.5) return null; var md = t[Math.floor(t.length / 2)], ok = t.filter(function (v) { return Math.abs(v - md) <= md * 0.06; }).length;
+        return ok >= t.length * 0.6 && md < 0.03 ? md : null;
+      }
+      var ints = autres.map(function (x) { return { x: x, p: part(x) }; }).filter(function (o) { return o.p; });
+      function somme(t, cols) { return F.filter(function (e) { return Math.abs(e.m[t] - cols.reduce(function (s, x) { return s + e.m[x]; }, e.c)) <= 0.031; }).length >= F.length * 0.6; }
+      var ci = -1, ca = -1, ct = -1;
+      // total = capital + intérêts + assurance, puis total = capital + intérêts.
+      ints.sort(function (p, q) { return q.p - p.p; });
+      ints.forEach(function (o) { autres.forEach(function (x) { autres.forEach(function (t) { if (ct < 0 && t !== x && t !== o.x && x !== o.x && somme(t, [o.x, x])) { ci = o.x; ca = x; ct = t; } }); }); });
+      if (ca >= 0 && F.every(function (e) { return e.m[ca] === 0; })) ca = -1;
+      if (ct < 0) ints.forEach(function (o) { autres.forEach(function (t) { if (ct < 0 && t !== o.x && somme(t, [o.x])) { ci = o.x; ct = t; } }); });
+      if (ci < 0 && ints.length) ci = ints[0].x;
+      var i0 = null;
+      // Total mal lu ou absent : une petite colonne presque constante est l'assurance.
+      if (ca < 0) autres.forEach(function (x) {
+        if (ca >= 0 || x === ci || x === ct) return; var v = Number(mode(F.map(function (e) { return e.m[x]; })));
+        if (v > 0 && v < (F[0].c + (ci >= 0 ? F[0].m[ci] : 0)) * 0.4 && F.filter(function (e) { return e.m[x] === v; }).length >= F.length * 0.6) ca = x;
+      });
+      // Prêt à taux zéro : des intérêts tous à zéro.
+      if (ci < 0) autres.forEach(function (x) { if (ci < 0 && x !== ca && F.filter(function (e) { return e.m[x] === 0; }).length >= F.length * 0.9) ci = x; });
+      if (ci < 0) { // pas de colonne d'intérêts : mensualité moins capital
+        autres.forEach(function (t) { if (i0 === null && F.every(function (e) { return e.m[t] >= e.c - 0.01; })) i0 = t; });
+      }
+      F.forEach(function (e) { e.i = ci >= 0 ? e.m[ci] : i0 !== null ? c2(e.m[i0] - e.c) : 0; e.a = ca >= 0 ? e.m[ca] : 0; });
+      var tx = F.map(function (e) { return e.r + e.c > 0 ? e.i / (e.r + e.c) : 0; }).filter(function (v) { return v > 0; }).sort(function (p, q) { return p - q; }), ratio = tx.length ? tx[Math.floor(tx.length / 2)] : 0;
+      // Lignes isolées mais justes (capital + intérêts = mensualité, intérêts au bon taux) : on les reprend aussi.
+      if (ci >= 0 && ratio) {
+        var m0 = Number(mode(F.map(function (e) { return c2(e.c + e.i); })));
+        F = E.filter(function (e) { if (F.indexOf(e) >= 0) return true; e.i = e.m[ci]; e.a = ca >= 0 ? e.m[ca] : 0; return pres(e.c + e.i, m0) && Math.abs(e.i - (e.r + e.c) * ratio) <= 0.03; });
+      }
+      // Rythme des échéances et dates.
+      var mm = function (k) { var p = k.split("-").map(Number); return p[0] * 12 + p[1] - 1; }, ec = [];
+      for (i = 1; i < F.length; i++) if (F[i].k && F[i - 1].k && lien(F[i - 1], F[i])) { var g = mm(F[i].k) - mm(F[i - 1].k); if (g > 0) ec.push(g); }
+      var pas = ec.length ? Number(mode(ec)) : 1, jour = Number(mode(F.map(function (e) { return e.j; }))) || 0, mens = Number(mode(F.map(function (e) { return c2(e.c + e.i); }))), ass = Number(mode(F.map(function (e) { return e.a; })));
+      // Capital recalculé quand le chiffre lu ne colle pas, et lignes manquantes refaites par le calcul.
+      var out = [], refaits = 0;
+      for (i = 0; i < F.length; i++) {
+        var e = F[i], p = out[out.length - 1];
+        if (p && !pres(p.r - e.c, e.r)) {
+          var garde = 0;
+          while (p.r - e.r > e.c + 0.5 && garde++ < 60) {
+            var it = c2(p.r * ratio), cp = c2(mens - it); if (cp <= 0 || p.r - cp < e.r + e.c * 0.5) break;
+            p = { k: "", c: cp, i: it, a: ass, r: c2(p.r - cp), refait: 1 }; out.push(p); refaits++;
+          }
+          if (!pres(p.r - e.c, e.r) && p.r > e.r) { if (garde && p.refait) { var h = c2(e.r + e.c - p.r); if (Math.abs(h) < 5) { p.r = c2(p.r + h); p.c = c2(p.c - h); } } e.c = c2(p.r - e.r); }
+        }
+        if (Math.abs(e.i - (e.r + e.c) * ratio) > Math.max(1, (e.r + e.c) * ratio * 0.25) && Math.abs(e.c + e.i - mens) > 0.05 && i && i < F.length - 1) { e.i = c2((e.r + e.c) * ratio); refaits++; }
+        out.push(e);
+      }
+      // Fin de tableau non lue : on termine le calcul jusqu'à zéro.
+      var d = out[out.length - 1], tour = 0;
+      if (mens > d.r * ratio) while (d.r > 0.5 && tour++ < 400) { var ii = c2(d.r * ratio), cc = Math.min(d.r, c2(mens - ii)); if (cc <= 0) break; if (d.r - cc < 1) cc = d.r; d = { k: "", c: cc, i: ii, a: ass, r: c2(d.r - cc) }; out.push(d); refaits++; }
+      // Dates : le décalage le plus fréquent entre le mois lu et le rang de la ligne fait foi.
+      var dec = out.map(function (e, x) { return e.k ? mm(e.k) - x * pas : null; }).filter(function (v) { return v !== null; }), dates = dec.length > 0;
+      var o0 = dates ? Number(mode(dec)) : mm(shift(nowMonth, 1));
+      var plan = out.map(function (e, x) { var k = o0 + x * pas, ky = Math.floor(k / 12) + "-" + pad(k % 12 + 1); return [jourDe(ky, jour || 5), c2(e.c + e.i + e.a), c2(e.c), c2(e.i), c2(e.r)]; });
+      return { pret: { mens: mens, taux: c2(ratio * 12 / pas * 100), jour: jour || 5, ass: ass, plan: plan }, refaits: refaits, dates: dates, pas: pas };
+    }
+    function genre(t, cap) {
+      return /IMMOBILIER|HABITAT|\bPTZ\b|TAUX ZERO|RESIDENCE/.test(t) ? "credit_immo" : /ETUDIANT|ETUDES/.test(t) ? "credit_etu" : /\bAUTO\b|AUTOMOBILE|VEHICULE/.test(t) ? "credit_auto" : cap > 75000 ? "credit_immo" : "credit";
+    }
+    var pdfLoad = null;
+    function pdfjs() {
+      var u = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+      if (!pdfLoad) pdfLoad = import(u + "pdf.min.mjs").then(function (m) { m.GlobalWorkerOptions.workerSrc = u + "pdf.worker.min.mjs"; return m; }).catch(function (e) { pdfLoad = null; throw e; });
+      return pdfLoad;
+    }
+    function err(c) { var e = new Error(c); e.code = c; return e; }
+    async function lireImage(cv, o) {
+      var g = document.createElement("canvas"); g.width = cv.width; g.height = cv.height;
+      var x = g.getContext("2d"); x.drawImage(cv, 0, 0); sansTraits(x, g.width, g.height);
+      var w = await o.worker(), res;
+      try { await w.setParameters({ tessedit_pageseg_mode: "6" }); } catch (e) {}
+      res = await w.recognize(g);
+      return virgules(lignes((res.data.words || []).map(function (m) { var b = m.bbox; return { t: m.text.replace(/[|\[\]]/g, " ").trim(), x: b.x0, l: b.x1 - b.x0, y: (b.y0 + b.y1) / 2, h: Math.max(8, b.y1 - b.y0) }; })));
+    }
+    // Les traits du tableau gênent la lecture : on efface les longues lignes sombres, en gris et avec un fond égalisé.
+    function sansTraits(x, W, H) {
+      var o = x.getImageData(0, 0, W, H), a = o.data, g = new Uint8Array(W * H), i, u, v, B = 32, bw = Math.ceil(W / B), bh = Math.ceil(H / B), fond = new Uint8Array(bw * bh);
+      for (i = 0; i < g.length; i++) { g[i] = (a[i * 4] * 299 + a[i * 4 + 1] * 587 + a[i * 4 + 2] * 114) / 1000; u = (i / W | 0) / B | 0; v = u * bw + ((i % W) / B | 0); if (g[i] > fond[v]) fond[v] = g[i]; }
+      for (i = 0; i < g.length; i++) { u = (i / W | 0) / B | 0; g[i] = Math.min(255, g[i] * 255 / Math.max(90, fond[u * bw + ((i % W) / B | 0)])); }
+      var T0 = 190, lx = Math.max(40, W / 45 | 0), ly = Math.max(40, H / 45 | 0), z = new Uint8Array(W * H), n;
+      for (v = 0; v < H; v++) for (n = 0, u = 0; u <= W; u++) { if (u < W && g[v * W + u] < T0) n++; else { if (n >= lx) for (i = u - n; i < u; i++) z[v * W + i] = 1; n = 0; } }
+      for (u = 0; u < W; u++) for (n = 0, v = 0; v <= H; v++) { if (v < H && g[v * W + u] < T0) n++; else { if (n >= ly) for (i = v - n; i < v; i++) z[i * W + u] = 1; n = 0; } }
+      for (i = 0; i < g.length; i++) { v = z[i] || (i >= W && z[i - W]) || (i + W < z.length && z[i + W]) || z[i - 1] || z[i + 1] ? 255 : g[i]; a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = v; a[i * 4 + 3] = 255; }
+      x.putImageData(o, 0, 0);
+    }
+    // Sur une photo, la virgule se perd souvent : « 23241 » est 232,41.
+    function virgules(L) {
+      return L.map(function (t) { var m = t.match(/^.*?20\d{2}(?= \|)/); if (!m) return t; return m[0] + t.slice(m[0].length).replace(/\| (\d{1,3}(?: \d{3})*|\d+)\.?(?= \||$)/g, function (y, d) { d = d.replace(/ /g, ""); return d.length < 3 ? y : "| " + d.slice(0, -2) + "," + d.slice(-2); }); });
+    }
+    async function lire(files, dit, o) {
+      var tout = [];
+      for (var f = 0; f < files.length; f++) {
+        var file = files[f];
+        if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+          dit(o.T("Lecture du document…"));
+          var lib = await pdfjs(), doc;
+          try { doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise; }
+          catch (e) { throw e && e.name === "PasswordException" ? err("mdp") : e; }
+          var np = Math.min(doc.numPages, 80), scans = [];
+          for (var n = 1; n <= np; n++) {
+            var pg = await doc.getPage(n), tc = await pg.getTextContent(), vp = pg.getViewport({ scale: 1 }), mots = [];
+            tc.items.forEach(function (it) { if (!it.str || !it.str.trim()) return; var m = lib.Util.transform(vp.transform, it.transform), h = Math.hypot(m[2], m[3]) || 8; mots.push({ t: it.str, x: m[4], l: it.width, y: m[5] - h / 2, h: h }); });
+            if (mots.length < 8) scans.push(n); else tout = tout.concat(lignes(mots));
+          }
+          if (!analyse(tout).length) for (var q = 0; q < Math.min(scans.length, 15); q++) {
+            dit(o.T("Lecture de la page {0} sur {1}…", q + 1, Math.min(scans.length, 15)));
+            var pp = await doc.getPage(scans[q]), v1 = pp.getViewport({ scale: 1 }), v2 = pp.getViewport({ scale: 2200 / Math.max(v1.width, v1.height) }), cv = document.createElement("canvas");
+            cv.width = Math.round(v2.width); cv.height = Math.round(v2.height); await pp.render({ canvasContext: cv.getContext("2d"), viewport: v2 }).promise;
+            tout = tout.concat(await lireImage(cv, o));
+          }
+          doc.destroy();
+        } else {
+          dit(o.T("Lecture de la page {0} sur {1}…", f + 1, files.length));
+          tout = tout.concat(await lireImage(o.reduit(await o.image(file), 2600), o));
+        }
+      }
+      var t = tout.join("\n"), L = analyse(tout); if (!L.length) throw err("vide");
+      L.forEach(function (x) { var a = x.pret.plan[0]; x.type = genre(t, a[2] + a[4]); });
+      return L;
+    }
+    return { valide: valide, liste: liste, solde: solde, mensualite: mensualite, resume: resume, repart: repart, decale: decale, charge: charge, lire: lire, analyse: analyse };
+  })();
   // ---------- Patrimoine : ce que tu possèdes moins ce que tu dois, mois après mois ----------
-  var patri = [], ptEditing = null, ptConfirm = null, ptTimer = null, ptMaj = null;
+  var patri = [], ptEditing = null, ptConfirm = null, ptTimer = null, ptMaj = null, ptEch = null, ptPlans = [], ptPlan = null;
   // g : groupe dans la liste · fr : produit français · lien : peut suivre un compte de Mon compte · stable : pas de rappel mensuel.
   // Ne jamais changer un id : il est enregistré dans les données. « livret » est l'ancien type unique, gardé pour les livrets sans type à eux.
   var PT_TYPES = [
@@ -2708,8 +2992,10 @@ var LocalDB = (function () {
     if (p.compte && accOk(p.compte)) {
       for (var i = 0; i < 24; i++) { var kk = shift(k, -i), s = soldeConnu(kk, p.compte); if (s) return { v: s.v, m: kk, auto: true }; }
     }
+    if (p.pret && k >= p.pret.depuis) { var pv = Pret.solde(p.pret, k === nowMonth ? todayKey() : k + "-31"); if (pv != null) return { v: pv, m: k, calc: true }; }
     return ptManual(p, k);
   }
+  function ptBody(p, vals) { var b = { nom: p.nom, type: p.type, compte: p.compte || "", valeurs: vals }; if (p.pret) b.pret = p.pret; return b; }
   function ptTotals(k) {
     var act = 0, pas = 0, n = 0;
     patri.forEach(function (p) { var x = ptVal(p, k); if (!x) return; n++; if (ptType(p.type).dette) pas += x.v; else act += x.v; });
@@ -2731,7 +3017,7 @@ var LocalDB = (function () {
       if (pv) { var a = el("span"); a.append(el("strong", null, sgn0(tt.net - pv.net)), " " + T("depuis {0}", monthName(pk, { month: "long" }))); f.append(a); }
       if (yv) { var b = el("span"); b.append(el("strong", null, sgn0(tt.net - yv.net)), " " + T("en un an")); f.append(b); }
       if (month === nowMonth) {
-        var late = patri.filter(function (p) { return !(p.compte && accOk(p.compte)) && !ptType(p.type).stable && p.valeurs[month] == null; }).length;
+        var late = patri.filter(function (p) { return !(p.compte && accOk(p.compte)) && !p.pret && !ptType(p.type).stable && p.valeurs[month] == null; }).length;
         if (late) { var c = el("span"); c.append(el("strong", null, String(late)), " " + T(late > 1 ? "montants à mettre à jour ce mois-ci" : "montant à mettre à jour ce mois-ci")); f.append(c); }
       }
     } else f.append(el("span", null, T("Ajoute ton premier compte, placement ou bien pour voir ton patrimoine.")));
@@ -2805,12 +3091,13 @@ var LocalDB = (function () {
       items.forEach(function (p) {
         var t = ptType(p.type), x = ptVal(p, month), linked = p.compte && accOk(p.compte), row = el("div", "row noico");
         var what = el("span", "what"), nm = el("span", null, p.nom); nm.setAttribute("data-notr", ""); what.append(nm);
-        if (!linked && !t.stable && month === nowMonth && p.valeurs[month] == null) { what.append(" "); what.append(el("span", "tag", T("À mettre à jour"))); }
+        if (!linked && !p.pret && !t.stable && month === nowMonth && p.valeurs[month] == null) { what.append(" "); what.append(el("span", "tag", T("À mettre à jour"))); }
         var amt = el("span", "amt", x ? (t.dette ? "−" + eur.format(Math.abs(x.v)) : sgn(x.v)) : "–");
         if (x && (t.dette || x.v < 0)) amt.style.color = "var(--warn)";
-        var meta = (p.nom === ptTypeName(t) ? "" : ptTypeName(t) + " · ") + (linked ? T("suivi par Mon compte ({0})", accName(p.compte)) : x ? (x.m === month ? T("noté en {0}", monthName(x.m, { month: "long" })) : T("dernière valeur : {0}", monthName(x.m, { month: "long", year: "numeric" }))) : T("pas encore de valeur pour ce mois"));
+        var meta = (p.nom === ptTypeName(t) ? "" : ptTypeName(t) + " · ") + (linked ? T("suivi par Mon compte ({0})", accName(p.compte)) : x && x.calc ? Pret.resume(p.pret, eur, dayName, monthName) : x ? (x.m === month ? T("noté en {0}", monthName(x.m, { month: "long" })) : T("dernière valeur : {0}", monthName(x.m, { month: "long", year: "numeric" }))) : T("pas encore de valeur pour ce mois"));
         var tools = el("span", "tools");
         if (!linked) { var up = el("button", "link", T("Mettre à jour")); up.type = "button"; up.addEventListener("click", function () { ptMaj = ptMaj === p.id ? null : p.id; render(); if (ptMaj) { var i = $("pt-maj-in"); if (i) i.focus(); } }); tools.append(up); }
+        if (p.pret) { var ec = el("button", "link", T(ptEch === p.id ? "Fermer les échéances" : "Voir les échéances")); ec.type = "button"; ec.addEventListener("click", function () { ptEch = ptEch === p.id ? null : p.id; render(); }); tools.append(ec); }
         var ed = el("button", "link", T("Modifier")); ed.type = "button"; ed.addEventListener("click", function () { openPt(p); }); tools.append(ed);
         var del = el("button", "link" + (ptConfirm === p.id ? " danger" : ""), ptConfirm === p.id ? T("Confirmer la suppression") : T("Supprimer")); del.type = "button";
         del.addEventListener("click", async function () {
@@ -2821,6 +3108,7 @@ var LocalDB = (function () {
         });
         tools.append(del);
         row.append(what, amt, el("span", "meta", meta), tools);
+        if (p.pret && ptEch === p.id) { var tb = echTable(p.pret); row.append(tb); setTimeout(function () { voirProch(tb); }, 0); }
         if (ptMaj === p.id) {
           var fm = el("form", "ptmaj"); fm.noValidate = true;
           var inp = el("input"); inp.id = "pt-maj-in"; inp.inputMode = "decimal"; inp.autocomplete = "off";
@@ -2834,8 +3122,10 @@ var LocalDB = (function () {
             ev.preventDefault();
             var v = num(String(inp.value).replace("−", "-"));
             if (String(inp.value).trim() === "" || !isFinite(v)) { toast(T("Saisis un montant, par exemple 2 500.")); return; }
-            var vals = Object.assign({}, p.valeurs); vals[month] = t.dette ? Math.abs(v) : v;
-            try { await db.collection("patrimoine").doc(p.id).set({ nom: p.nom, type: p.type, compte: p.compte || "", valeurs: vals }); ptMaj = null; render(); }
+            var vals = Object.assign({}, p.valeurs), q = p; vals[month] = t.dette ? Math.abs(v) : v;
+            // Correction du reste dû (remboursement anticipé…) : le calcul repart de ce montant.
+            if (p.pret && month === nowMonth) { vals = Object.assign(ptFige(p), {}); vals[month] = Math.abs(v); q = Object.assign({}, p, { pret: Pret.repart(p.pret, Math.abs(v), nowMonth, todayKey()) }); }
+            try { await db.collection("patrimoine").doc(p.id).set(ptBody(q, vals)); ptMaj = null; render(); }
             catch (e) { toast(writeError(e)); }
           });
           row.append(fm);
@@ -2851,10 +3141,86 @@ var LocalDB = (function () {
     $("pt-compte-l").hidden = !linkable;
     $("pt-val-l").hidden = linked;
     $("pt-val-lab").textContent = T(t.dette ? "Reste dû en {0}" : "Valeur en {0}", monthName(month, { month: "long", year: "numeric" }));
+    $("pt-pret").hidden = !t.dette; $("pt-pret-in").hidden = $("pt-pret-note").hidden = !!ptPlan; if (ptPlan) $("pt-val-l").hidden = true;
+    fixeSync();
+    $("pt-help").hidden = !!ptPlan;
     $("pt-help").textContent = linked ? T("Le solde vient de la carte Mon compte : rien à mettre à jour ici.") : t.dette ? T("Note le capital restant dû, sur ton tableau d'amortissement ou dans l'appli de ta banque.") : t.id === "vehicule" || t.id === "immo" ? T("Une estimation suffit : ce qu'il se vendrait aujourd'hui.") : T("Le montant affiché par ta banque ou ta plateforme ce mois-ci.");
   }
-  function openPt(p) {
-    ptEditing = p ? p.id : null;
+  // Garde les mois passés tels qu'ils ont été calculés avant de changer le calcul d'un crédit.
+  function ptFige(p) { var v = Object.assign({}, p.valeurs); if (p.pret) for (var k = p.pret.depuis; k < nowMonth; k = shift(k, 1)) { var x = ptVal(p, k); if (x) v[k] = x.v; } return v; }
+  function echTable(pr) {
+    var box = el("div", "echs"), tb = el("table"), h = el("tr"), l = Pret.liste(pr), t = todayKey(), vu = false;
+    ["Date", "Mensualité", "Capital", "Intérêts", "Reste dû"].forEach(function (x) { h.append(el("th", null, T(x))); });
+    var th = el("thead"), bd = el("tbody"); th.append(h);
+    l.forEach(function (e) {
+      var tr = el("tr", e.d <= t ? "fait" : !vu ? "proch" : ""); if (e.d > t) vu = true;
+      tr.append(el("td", null, dayName(e.d, { day: "2-digit", month: "2-digit", year: "2-digit" })));
+      [e.t, e.c, e.i, e.r].forEach(function (v) { tr.append(el("td", null, v.toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))); });
+      bd.append(tr);
+    });
+    tb.append(th, bd); box.append(tb); return box;
+  }
+  function voirProch(box) { var x = box.querySelector(".proch"); if (x) box.scrollTop = Math.max(0, x.offsetTop - 70); }
+  // La mensualité est peut-être déjà notée dans les charges fixes : on ne la propose pas deux fois.
+  function fixeSync() {
+    var pr = pretForm(true), l = $("pt-fixe-l"), c = $("pt-fixe"), m = pr && Pret.mensualite(pr, todayKey()), old = ptEditing && patri.filter(function (x) { return x.id === ptEditing; })[0];
+    l.hidden = !m || (old && !!old.pret && !ptPlan); if (l.hidden) { c.checked = false; return; }
+    var deja = fixes.filter(function (f) { return !(f.fin && f.fin < nowMonth) && (f.freq || 1) === 1 && (Math.abs(f.montant - m) < 0.02 || Math.abs(f.montant - m) <= m * 0.03 && /cr[ée]dit|pr[êe]t|logement/i.test(f.categorie + " " + f.sous + " " + f.libelle)); })[0];
+    c.hidden = !!deja; if (deja) c.checked = false; else if (l.dataset.m !== String(m)) c.checked = true; l.dataset.m = deja ? "" : String(m);
+    $("pt-fixe-t").textContent = deja ? T("La mensualité est déjà dans tes charges fixes : {0}.", deja.libelle) : T("Ajouter aussi {0} par mois à mes charges fixes, jusqu'à la fin du crédit", eur.format(m));
+  }
+  // Le calcul demandé dans le formulaire : le tableau lu, ou les trois chiffres. doux : sans message.
+  function pretForm(doux) {
+    if (!ptType($("pt-type").value).dette) return null;
+    if (ptPlan) return Object.assign({ depuis: nowMonth }, ptPlan.pret);
+    var m = $("pt-mens").value.trim(), x = $("pt-taux").value.trim().replace(/%/g, ""), j = $("pt-jour").value.trim(), v = num($("pt-val").value);
+    if (!m && !x && !j) return null;
+    var pr = { mens: num(m), taux: Number((x || "0").replace(",", ".")), jour: Math.round(Number(j)) || 0, base: v, le: todayKey(), depuis: nowMonth, ass: 0 };
+    if (!(pr.mens > 0) || !(pr.taux >= 0 && pr.taux < 30) || !(pr.jour >= 1 && pr.jour <= 31)) return doux ? null : { err: T("Pour le calcul automatique, il faut la mensualité, le taux et le jour. Sinon, laisse les trois vides.") };
+    if (v > 0 && pr.mens <= v * pr.taux / 1200) return doux ? null : { err: T("La mensualité ne couvre pas les intérêts : vérifie les chiffres.") };
+    return pr;
+  }
+  function planMontre() {
+    var b = $("pt-plan"), z = $("pt-plan-t"); b.textContent = ""; z.textContent = ""; b.hidden = !ptPlan; if (!ptPlan) return;
+    var l = Pret.liste(ptPlan.pret), t = todayKey(), a = l[0], f = l[l.length - 1];
+    b.append(el("b", null, T("{0} échéances reconnues", l.length)));
+    b.append(el("div", null, T("Du {0} au {1}", dayName(a.d, { day: "numeric", month: "long", year: "numeric" }), dayName(f.d, { day: "numeric", month: "long", year: "numeric" }))));
+    b.append(el("div", null, T("Reste dû aujourd'hui : {0}", eur.format(Pret.solde(ptPlan.pret, t)))));
+    if (ptPlan.pret.taux) b.append(el("div", null, T("Taux : {0} %", ptPlan.pret.taux.toLocaleString(LOC, { maximumFractionDigits: 2 }))));
+    if (ptPlan.refaits) b.append(el("div", null, T("{0} lignes mal lues, recalculées : compare avec ton document.", ptPlan.refaits)));
+    if (!ptPlan.dates) {
+      var ld = el("label", null, T("Pas de dates dans ce document. Date de la première échéance :")), di = el("input"); di.type = "date"; di.value = a.d; ld.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-top:6px"; ld.append(di); b.append(ld);
+      di.addEventListener("change", function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) return; ptPlan.pret = Pret.decale(ptPlan.pret, di.value, ptPlan.pas); planMontre(); fixeSync(); });
+    }
+    if (ptPlans.length > 1) b.append(el("div", null, T("Ce document contient {0} crédits : enregistre celui-ci, le suivant s'ouvrira après.", ptPlans.length)));
+    var tb = echTable(ptPlan.pret); z.append(tb); setTimeout(function () { voirProch(tb); }, 0);
+  }
+  function planPrend(garde) {
+    ptPlan = ptPlans[0] || null;
+    if (ptPlan && !garde) $("pt-type").value = ptPlan.type;
+    planMontre(); ptFormSync();
+  }
+  async function lireDoc(files) {
+    var m = $("pt-doc-msg"), garde = !!ptEditing, b = $("pt-doc"); m.className = "note"; b.disabled = true;
+    try {
+      ptPlans = await Pret.lire(files, function (t) { m.textContent = t; }, { T: T, image: loadImage, worker: getWorker, reduit: drawScaled });
+      m.textContent = ""; planPrend(garde);
+    } catch (e) {
+      m.className = "msg";
+      m.textContent = e && e.code === "mdp" ? T("Ce PDF est protégé par un mot de passe : enregistre une copie sans mot de passe, ou prends des photos.") :
+        e && e.code === "vide" ? T("Aucun tableau d'échéances reconnu. Il faut voir les colonnes date, mensualité, capital, intérêts et capital restant dû.") :
+        navigator.onLine === false ? T("Lecture impossible hors connexion : réessaie avec internet.") : T("La lecture n'a pas marché : réessaie avec un autre fichier.");
+    } finally { b.disabled = false; }
+  }
+  $("pt-doc").addEventListener("click", function () { $("pt-doc-file").click(); });
+  $("pt-open-doc").addEventListener("click", function () { openPt(null, "credit"); $("pt-doc-file").click(); });
+  $("pt-doc-file").addEventListener("change", function () { var f = Array.prototype.slice.call(this.files || [], 0, 12); this.value = ""; if (f.length) lireDoc(f); });
+  ["pt-mens", "pt-taux", "pt-jour", "pt-val"].forEach(function (i) { $(i).addEventListener("input", fixeSync); });
+  function openPt(p, type) {
+    ptEditing = p ? p.id : null; ptPlans = []; ptPlan = null; planMontre();
+    $("pt-doc-msg").className = "note"; $("pt-doc-msg").textContent = T("PDF de ta banque ou photos bien nettes : Linfa remplit tout. Le document reste sur ton téléphone.");
+    var pr = p && p.pret; $("pt-mens").value = pr ? fmtIn(pr.mens) : ""; $("pt-taux").value = pr ? String(pr.taux).replace(".", ",") : ""; $("pt-jour").value = pr ? pr.jour : "";
+    $("pt-fixe-l").dataset.m = "";
     var sel = $("pt-type"); sel.textContent = "";
     var grp = null;
     PT_TYPES.forEach(function (t) {
@@ -2862,19 +3228,20 @@ var LocalDB = (function () {
       if (!grp || grp.dataset.g !== t.g) { grp = document.createElement("optgroup"); grp.dataset.g = t.g; grp.label = T(t.g); sel.append(grp); }
       var o = document.createElement("option"); o.value = t.id; o.textContent = ptTypeName(t); grp.append(o);
     });
-    sel.value = p ? ptType(p.type).id : INTL_ON ? "livret" : "livret_a";
+    sel.value = type ? type : p ? ptType(p.type).id : INTL_ON ? "livret" : "livret_a";
     var cs = $("pt-compte"); cs.textContent = "";
     var o0 = document.createElement("option"); o0.value = ""; o0.textContent = T("Je mets le montant à jour moi-même"); cs.append(o0);
     accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = T("Relié à Mon compte : {0}", a.nom); cs.append(o); });
     cs.value = p && p.compte && accOk(p.compte) ? p.compte : "";
     $("pt-nom").value = p ? p.nom : "";
-    $("pt-val").value = p && p.valeurs[month] != null ? fmtIn(p.valeurs[month]) : ""; signes();
+    var pvx = pr && month >= pr.depuis ? ptVal(p, month) : null;
+    $("pt-val").value = pvx ? fmtIn(pvx.v) : p && p.valeurs[month] != null ? fmtIn(p.valeurs[month]) : ""; signes();
     $("pt-save").textContent = T(p ? "Enregistrer la modification" : "Enregistrer");
     $("pt-msg").textContent = "";
     ptFormSync();
-    $("pt-form").hidden = false; $("pt-open").hidden = true; $("pt-type").focus();
+    $("pt-form").hidden = false; $("pt-open").hidden = $("pt-open-doc").hidden = true; $("pt-type").focus();
   }
-  function closePt() { ptEditing = null; $("pt-form").hidden = true; $("pt-open").hidden = false; }
+  function closePt() { ptEditing = null; ptPlans = []; ptPlan = null; $("pt-form").hidden = true; $("pt-open").hidden = $("pt-open-doc").hidden = false; }
   $("pt-type").addEventListener("change", ptFormSync);
   $("pt-compte").addEventListener("change", ptFormSync);
   $("pt-open").addEventListener("click", function () { openPt(null); });
@@ -2882,15 +3249,30 @@ var LocalDB = (function () {
   $("pt-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var t = ptType($("pt-type").value), nom = $("pt-nom").value.trim() || ptTypeName(t), compte = t.lien ? $("pt-compte").value : "", raw = $("pt-val").value.trim().replace("−", "-");
-    var old = ptEditing && patri.filter(function (x) { return x.id === ptEditing; })[0], vals = Object.assign({}, old ? old.valeurs : {});
-    if (!compte) {
+    var old = ptEditing && patri.filter(function (x) { return x.id === ptEditing; })[0], vals = Object.assign({}, old ? old.valeurs : {}), pr = pretForm();
+    if (pr && pr.err) { $("pt-msg").textContent = pr.err; return; }
+    if (ptPlan) vals[nowMonth] = Pret.solde(pr, todayKey());
+    else if (!compte) {
       if (raw) { var v = num(raw); if (!isFinite(v)) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; } vals[month] = t.dette ? Math.abs(v) : v; }
       else if (!old) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; }
     }
-    var body = { nom: nom, type: t.id, compte: compte, valeurs: vals };
+    if (pr && !ptPlan) {
+      // Rien de changé dans les chiffres : on garde le tableau et le calcul en place.
+      var a = old && old.pret, now = a && Pret.solde(a, todayKey());
+      if (a && Math.abs(a.mens - pr.mens) < 0.005 && Math.abs(a.taux - pr.taux) < 0.0005 && a.jour === pr.jour && (month !== nowMonth || Math.abs(now - pr.base) < 0.005)) pr = a;
+      else {
+        if (month !== nowMonth) { $("pt-msg").textContent = T("Reviens au mois en cours pour régler le calcul automatique."); return; }
+        if (!(pr.base > 0)) { $("pt-msg").textContent = T("Saisis un montant, par exemple 2 500."); return; }
+      }
+    }
+    if (old && old.pret && pr !== old.pret) vals = Object.assign(ptFige(old), vals[nowMonth] != null ? (function () { var o = {}; o[nowMonth] = vals[nowMonth]; return o; })() : {});
+    var body = ptBody({ nom: nom, type: t.id, compte: compte, pret: pr }, vals), fx = $("pt-fixe").checked && !$("pt-fixe-l").hidden && pr ? Pret.charge(pr, nom, t.id, todayKey()) : null;
     try {
+      if (fx) await db.collection("fixes").add(fxBody({ sous: "", debut: fx.debut, fin: fx.fin }, fx));
       if (old) await db.collection("patrimoine").doc(old.id).set(body); else await db.collection("patrimoine").add(body);
-      closePt(); render();
+      var suite = ptPlans.slice(1); closePt(); render();
+      if (pr && pr !== (old && old.pret)) toast(T(fx ? "Crédit enregistré, mensualité ajoutée aux charges fixes" : "Crédit enregistré"));
+      if (suite.length) { openPt(null, "credit"); ptPlans = suite; planPrend(false); }
     } catch (e) { $("pt-msg").textContent = writeError(e); }
   });
 
@@ -6199,7 +6581,7 @@ var LocalDB = (function () {
     snap.docs.forEach(function (d) {
       var x = d.data() || {}; if (typeof x.nom !== "string" || !x.nom.trim()) return;
       var vals = {}; if (x.valeurs && typeof x.valeurs === "object") Object.keys(x.valeurs).forEach(function (m) { var v = Number(x.valeurs[m]); if (/^\d{4}-\d{2}$/.test(m) && isFinite(v)) vals[m] = v; });
-      patri.push({ id: d.id, nom: x.nom.trim(), type: ptPrecise(String(x.type || "autre"), x.nom), compte: typeof x.compte === "string" ? x.compte : "", valeurs: vals });
+      patri.push({ id: d.id, nom: x.nom.trim(), type: ptPrecise(String(x.type || "autre"), x.nom), compte: typeof x.compte === "string" ? x.compte : "", valeurs: vals, pret: Pret.valide(x.pret) });
     });
     if (state === "ready") render();
   });

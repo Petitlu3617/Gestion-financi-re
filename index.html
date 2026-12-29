@@ -699,6 +699,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <button type="submit" class="primary" id="c-go" style="grid-column:1/-1">Comparer</button>
       </form>
       <p class="note" id="c-live" hidden></p>
+      <button type="button" class="ghost" id="vi-open" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>Virement entre mes comptes</span></button>
       <div id="c-calc"></div>
       <details id="c-vdet">
         <summary class="note" style="cursor:pointer">Virements entre tes comptes ce mois-ci (<span id="c-vn">0</span>)</summary>
@@ -1390,6 +1391,22 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     <div class="aj" id="aj-b"></div>
     <button type="button" class="ghost" id="aj-x">Fermer</button>
   </div>
+</div>
+<div class="sheet-bg" id="vi" hidden>
+  <form class="sheet" id="vi-form" role="dialog" aria-modal="true" aria-labelledby="vi-t" novalidate>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="vi-t">Virement entre mes comptes</h2>
+    <p class="note">Note-le une seule fois : un compte baisse, l'autre monte. Ce n'est ni une dépense ni un revenu.</p>
+    <div class="fields">
+      <label>Du compte<select id="vi-de"></select></label>
+      <label>Vers le compte<select id="vi-vers"></select></label>
+      <label>Montant (€)<input id="vi-montant" inputmode="decimal" placeholder="ex. 500" autocomplete="off"></label>
+      <label>Date<input type="date" id="vi-date"></label>
+    </div>
+    <span class="msg" id="vi-msg" role="status"></span>
+    <button type="submit" class="primary">Ajouter le virement</button>
+    <button type="button" class="ghost" id="vi-x">Annuler</button>
+  </form>
 </div>
 <div class="sheet-bg" id="gs" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gs-t">
@@ -3371,6 +3388,38 @@ var LocalDB = (function () {
     try { await db.collection("reglages").doc("comptes").set(all); comptes = all; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); toast(T(d || b ? "Solde enregistré" : "Solde effacé")); }
     catch (e) { toast(writeError(e)); }
   });
+  // ---------- Virement entre deux comptes suivis dans Linfa ----------
+  function virInterne(v) { return !!v.vers && accOk(v.vers) && v.vers !== accOf(v); }
+  function viFerme() { $("vi").hidden = true; document.body.style.overflow = ""; }
+  function viListe(id, val) { var x = $(id); x.textContent = ""; accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.nom; o.setAttribute("data-notr", ""); x.append(o); }); x.value = val; }
+  function viAutre(id) { return accList().filter(function (a) { return a.id !== id; })[0].id; }
+  var viDe = "main", viVers = "";
+  $("vi-open").addEventListener("click", function () {
+    var m = lsJson("depenses-dernier-virement") || {};
+    viDe = accOk(m.de) ? m.de : "main"; viVers = accOk(m.vers) && m.vers !== viDe ? m.vers : viAutre(viDe);
+    viListe("vi-de", viDe); viListe("vi-vers", viVers);
+    $("vi-montant").value = ""; $("vi-date").value = todayKey(); $("vi-msg").textContent = "";
+    $("vi").hidden = false; document.body.style.overflow = "hidden"; $("vi-montant").focus();
+  });
+  // Choisir le même compte des deux côtés inverse le sens.
+  ["vi-de", "vi-vers"].forEach(function (id) { $(id).addEventListener("change", function () {
+    var de = $("vi-de").value, vers = $("vi-vers").value;
+    if (de === vers) { if (id === "vi-de") vers = viDe; else de = viVers; }
+    viDe = de; viVers = vers; $("vi-de").value = de; $("vi-vers").value = vers;
+  }); });
+  $("vi-x").addEventListener("click", viFerme);
+  $("vi").addEventListener("click", function (e) { if (e.target === this) viFerme(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("vi").hidden) viFerme(); });
+  $("vi-form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var m = num($("vi-montant").value), d = $("vi-date").value;
+    if (!(m > 0)) { $("vi-msg").textContent = T("Saisis un montant, par exemple 2 000."); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $("vi-msg").textContent = T("Choisis une date."); return; }
+    var vb = { date: d, montant: -m, libelle: "", vers: viVers };
+    if (viDe !== "main") vb.compte = viDe;
+    try { await db.collection("virements").add(vb); ls("depenses-dernier-virement", JSON.stringify({ de: viDe, vers: viVers })); viFerme(); toast(T("{0} : {1} vers {2}", eur.format(m), accName(viDe), accName(viVers))); render(); }
+    catch (e) { $("vi-msg").textContent = writeError(e); }
+  });
   $("v-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var m = num($("v-montant").value), d = $("v-date").value;
@@ -3966,7 +4015,9 @@ var LocalDB = (function () {
     var body = { date: date, mois: prev ? prev.mois : month, montant: montant, source: source, libelle: prev ? prev.libelle : "" };
     var rc = accVal("rv-compte", prev); if (rc) body.compte = rc;
     busy = true; $("rv-save").disabled = true;
-    try { if (rvEditing) await db.collection("revenus").doc(rvEditing).set(body); else await db.collection("revenus").add(body); if (revMode === "recu") month = date.slice(0, 7); closeRv(); render(); }
+    try { if (rvEditing) await db.collection("revenus").doc(rvEditing).set(body); else await db.collection("revenus").add(body); var avantM = month; if (revMode === "recu") month = date.slice(0, 7);
+      closeRv(); render();
+      if (month !== avantM) toast(T("Revenu rangé en {0}. Ceux de {1} sont toujours là : change de mois avec les flèches.", monthName(month, { month: "long", year: "numeric" }), monthName(avantM, { month: "long", year: "numeric" }))); else toast(T("Revenu enregistré")); }
     catch (e) { $("rv-msg").textContent = writeError(e); }
     busy = false; $("rv-save").disabled = false;
   });
@@ -4309,7 +4360,7 @@ var LocalDB = (function () {
       return;
     }
     var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
-    var fx = sum(fixesFor(nowMonth)), vir = virs.filter(function (v) { return v.date.slice(0, 7) === nowMonth; }).reduce(function (s, v) { return s + v.montant; }, 0);
+    var fx = sum(fixesFor(nowMonth)), vir = virs.filter(function (v) { return v.date.slice(0, 7) === nowMonth && !virInterne(v); }).reduce(function (s, v) { return s + v.montant; }, 0);
     var base = (hasStart ? c.debut : 0) + rec - dep - fx + vir + avMoves(nowMonth) + Partage.mvts(nowMonth);
     // Si la paie tombe le mois prochain, les charges fixes prélevées avant elle sont déjà à prévoir.
     var nk = pay.slice(0, 7), soon = 0;
@@ -5282,7 +5333,7 @@ var LocalDB = (function () {
           var dr = revs.filter(function (r) { return !used["r" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 6); })[0];
           if (dr) { used["r" + dr.id] = 1; it.on = false; it.why = T("Revenu déjà noté"); }
         } else {
-          var dv = virs.filter(function (v) { return !used["v" + v.id] && Math.abs(v.montant - t.montant) < 0.005 && near(v.date, 4); })[0];
+          var dv = virs.filter(function (v) { return !used["v" + v.id] && (Math.abs(v.montant - t.montant) < 0.005 || (virInterne(v) && Math.abs(v.montant + t.montant) < 0.005)) && near(v.date, 4); })[0];
           if (dv) { used["v" + dv.id] = 1; it.on = false; it.why = T("Virement déjà noté"); }
         }
         if (it.on && !it.why) { var pg = Partage.banque().filter(function (b) { return !used["g" + b.id] && Math.abs(b.m - t.montant) < 0.005 && near(b.date, 4); })[0]; if (pg) { used["g" + pg.id] = 1; it.on = false; it.why = T("Déjà dans le partage « {0} »", pg.g); } }
@@ -5962,7 +6013,7 @@ var LocalDB = (function () {
       gl.append(row);
     });
     // Virement : autre compte
-    $("v-vers-l").hidden = !m;
+    $("v-vers-l").hidden = !m; $("vi-open").hidden = !m;
     if (m) {
       var vs = $("v-vers"), keep = vs.value; vs.textContent = "";
       var o0 = document.createElement("option"); o0.value = ""; o0.textContent = T("Un compte hors de Linfa"); vs.append(o0);

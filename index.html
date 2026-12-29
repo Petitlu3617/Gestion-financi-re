@@ -698,6 +698,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
         <label>Solde actuel en banque<span class="signe"><input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <button type="submit" class="primary" id="c-go" style="grid-column:1/-1">Comparer</button>
       </form>
+      <p class="note" id="c-auto" hidden></p>
       <p class="note" id="c-live" hidden></p>
       <button type="button" class="ghost" id="vi-open" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>Virement entre mes comptes</span></button>
       <div id="c-calc"></div>
@@ -2659,9 +2660,11 @@ var LocalDB = (function () {
   function renderCompte(fxMonth) {
     if (!accOk(selAcc)) selAcc = "main";
     renderAccUI(fxMonth);
-    var acc = selAcc, c = cOf(month, acc), live = soldeBanque(month, acc, month === nowMonth), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
+    var acc = selAcc, c = cOf(month, acc), deb = debutDe(month, acc), live = soldeBanque(month, acc, month === nowMonth), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
     $("c-m1").textContent = monthName(month, { month: "long" });
-    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(live ? live.v : null); } signes(); boutonCompte();
+    if (!editing) { $("c-start").value = fmtIn(deb ? deb.v : null); $("c-bank").value = fmtIn(live ? live.v : null); } signes(); boutonCompte();
+    var an = $("c-auto"); an.hidden = !deb || !deb.auto;
+    if (!an.hidden) an.textContent = T(month > nowMonth ? "Solde au 1er {0} estimé : il suit tes opérations jusqu'à cette date." : "Solde au 1er {0} repris tout seul de la fin du mois précédent.", monthName(month, { month: "long" }));
     var bn = $("c-live"); bn.hidden = !live || !live.le;
     if (!bn.hidden) bn.textContent = live.n ? T("Solde noté le {0} : {1}. Opérations ajoutées depuis : {2}.", dayName(live.le, { day: "numeric", month: "long" }), signe(live.base), (live.plus > 0 ? "+" : "") + signe(live.plus)) : T("Solde bancaire noté le {0}.", dayName(live.le, { day: "numeric", month: "long" }));
     var mv = accVirs(month, acc);
@@ -2679,11 +2682,11 @@ var LocalDB = (function () {
     if (!$("v-date").value || $("v-date").value.slice(0, 7) !== month) $("v-date").value = month === nowMonth ? todayKey() : month + "-01";
     var box = $("c-calc"); box.textContent = "";
     var dbx = decouvBox(month, acc, fxMonth);
-    if (c.debut == null || !isFinite(c.debut)) { box.append(el("p", "note", T("Entre le solde de ton compte au 1er {0} (sur ton relevé ou dans l'appli de ta banque), puis touche Comparer.", monthName(month, { month: "long" })))); if (dbx) box.append(dbx); return; }
+    if (!deb) { box.append(el("p", "note", T("Entre le solde de ton compte au 1er {0} (sur ton relevé ou dans l'appli de ta banque), puis touche Comparer.", monthName(month, { month: "long" })))); if (dbx) box.append(dbx); return; }
     var k = accCalc(month, acc, fxMonth), rec = k.rec, dep = k.dep, fx = k.fx, vir = k.vir, avm = k.avm, att = k.att;
     var g = el("div", "calc");
     function line(a, b, cls) { var x = el("span", cls, a), y = el("span", cls, b); g.append(x, y); }
-    line(T("Solde au 1er"), eur.format(c.debut));
+    line(T("Solde au 1er"), eur.format(deb.v));
     line(T("+ Revenus arrivés ce mois"), eur.format(rec));
     line(T("− Dépenses notées"), eur.format(dep));
     line(T("− Charges fixes du mois"), eur.format(fx));
@@ -3325,6 +3328,14 @@ var LocalDB = (function () {
     o.plus = Math.round(o.plus * 100) / 100; o.v = Math.round((o.base + o.plus) * 100) / 100;
     return o;
   }
+  // Solde au 1er d'un mois : celui que tu as tapé une fois le mois commencé, sinon ton solde de fin du mois précédent.
+  // Tapé en avance, ce n'est qu'une estimation : elle laisse la place au vrai solde le 1er.
+  function debutDe(k, acc) {
+    var c = cOf(k, acc), main = c.debut != null && isFinite(c.debut) ? { v: c.debut, auto: false } : null;
+    if (main && !c.debut_est && !(k <= nowMonth && c.debut_le && c.debut_le < k + "-01")) return main;
+    var b = soldeBanque(shift(k, -1), acc, true);
+    return b ? { v: b.v, auto: true } : main;
+  }
   // Solde connu d'un compte pour un mois : celui noté depuis la banque, sinon le solde attendu.
   function soldeConnu(k, acc, fxMonth, suite) {
     var b = soldeBanque(k, acc, suite || k === nowMonth);
@@ -3336,7 +3347,7 @@ var LocalDB = (function () {
     return s.src === "banque" && s.le ? dayName(s.le, { day: "numeric", month: "long" }) : T("fin {0}", monthName(k, { month: "long" }));
   }
   function decouvBox(k, acc, fxMonth) {
-    var c = cOf(k, acc), s = soldeConnu(k, acc, fxMonth), wrap = el("div", "dcv"), d0 = c.debut != null && isFinite(c.debut) ? c.debut : null;
+    var c = cOf(k, acc), s = soldeConnu(k, acc, fxMonth), wrap = el("div", "dcv"), dd = debutDe(k, acc), d0 = dd ? dd.v : null;
     if (s && s.v < 0) {
       var m = el("div", "ecart neg");
       m.append(el("b", null, T("Découvert à combler : {0}", eur.format(-s.v))));
@@ -3369,7 +3380,7 @@ var LocalDB = (function () {
   $("c-form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var d = $("c-start").value.trim(), b = $("c-bank").value.trim(), top = Object.assign({}, comptes[month] || {}), c = selAcc === "main" ? top : Object.assign({}, (top.par || {})[selAcc] || {});
-    if (d) { var dv = num(d); if (!isFinite(dv)) { toast("Le solde du 1er n'est pas un nombre."); return; } c.debut = dv; } else delete c.debut;
+    if (d) { var dv = num(d); if (!isFinite(dv)) { toast("Le solde du 1er n'est pas un nombre."); return; } var da = debutDe(month, selAcc); if (!da || da.v !== dv) { c.debut = dv; c.debut_le = todayKey(); delete c.debut_est; } } else { delete c.debut; delete c.debut_le; delete c.debut_est; }
     var avant = soldeBanque(month, selAcc, month === nowMonth);
     if (b) {
       var bv = num(b); if (!isFinite(bv)) { toast("Le solde de la banque n'est pas un nombre."); return; }
@@ -4352,7 +4363,7 @@ var LocalDB = (function () {
     var lab = $("v-rest-lab"), box = $("rav"); box.textContent = "";
     if (month !== nowMonth) { lab.textContent = T("Restant en {0}", monthName(month, { month: "long", year: "numeric" })); box.hidden = true; return; }
     var today = todayKey(), pay = nextPayday(today), days = Math.max(1, daysBetween(today, pay));
-    var c = comptes[nowMonth] || {}, hasStart = c.debut != null && isFinite(c.debut);
+    var deb = debutDe(nowMonth, "main"), hasStart = !!deb;
     var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
     if (!hasStart && rec <= 0) {
       lab.textContent = "Restant ce mois"; box.hidden = false;
@@ -4361,7 +4372,7 @@ var LocalDB = (function () {
     }
     var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
     var fx = sum(fixesFor(nowMonth)), vir = virs.filter(function (v) { return v.date.slice(0, 7) === nowMonth && !virInterne(v); }).reduce(function (s, v) { return s + v.montant; }, 0);
-    var base = (hasStart ? c.debut : 0) + rec - dep - fx + vir + avMoves(nowMonth) + Partage.mvts(nowMonth);
+    var base = (hasStart ? deb.v : 0) + rec - dep - fx + vir + avMoves(nowMonth) + Partage.mvts(nowMonth);
     // Si la paie tombe le mois prochain, les charges fixes prélevées avant elle sont déjà à prévoir.
     var nk = pay.slice(0, 7), soon = 0;
     if (nk !== nowMonth) fixesFor(nk).forEach(function (f) { if (fxDate(f, nk) < pay) soon += f.montant; });
@@ -5942,13 +5953,13 @@ var LocalDB = (function () {
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   }
   function accCalc(k, acc, fxMonth) {
-    var c = cOf(k, acc), mv = accVirs(k, acc), mine = function (r) { return accOf(r) === acc; };
+    var mv = accVirs(k, acc), mine = function (r) { return accOf(r) === acc; };
     var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === k && mine(r); }));
     var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === k && mine(r); }));
     var fx = sum((fxMonth || fixesFor(k)).filter(mine));
     var vir = Math.round(mv.reduce(function (s, v) { return s + v.m; }, 0) * 100) / 100;
     var avm = acc === "main" ? Math.round((avMoves(k) + Partage.mvts(k)) * 100) / 100 : 0;
-    var att = c.debut != null && isFinite(c.debut) ? Math.round((c.debut + rec - dep - fx + vir + avm) * 100) / 100 : null;
+    var deb = debutDe(k, acc), att = deb ? Math.round((deb.v + rec - dep - fx + vir + avm) * 100) / 100 : null;
     return { rec: rec, dep: dep, fx: fx, vir: vir, avm: avm, att: att };
   }
   function fillAccSel(id, val) {
@@ -6708,6 +6719,13 @@ var LocalDB = (function () {
   db.collection("reglages").onSnapshot(function (snap) {
     snap.docs.forEach(function (d) { if (d.id === "lecons") { var y = d.data(); lus = y && typeof y === "object" ? y : {}; } });
     snap.docs.forEach(function (d) { if (d.id === "comptes") { var x = d.data(); comptes = x && typeof x === "object" ? x : {}; } });
+    // Soldes du 1er tapés en avance avec une ancienne version : on les marque comme estimations.
+    var marque = false;
+    Object.keys(comptes).forEach(function (k) {
+      var c = comptes[k]; if (!(k > nowMonth) || !c) return;
+      [c].concat(Object.keys(c.par || {}).map(function (i) { return c.par[i]; })).forEach(function (e) { if (e && e.debut != null && !e.debut_le && !e.debut_est) { e.debut_est = true; marque = true; } });
+    });
+    if (marque) setTimeout(function () { db.collection("reglages").doc("comptes").set(comptes).catch(function () {}); }, 0);
     objFinal = null;
     snap.docs.forEach(function (d) { if (d.id === "objfinal") { var x = d.data() || {}; if (Number(x.cible) > 0) objFinal = { nom: String(x.nom || ""), cible: Number(x.cible), depart: Number(x.depart) || 0, depuis: /^\d{4}-\d{2}$/.test(x.depuis || "") ? x.depuis : nowMonth, source: /^(argent|net|notee)$/.test(x.source || "") ? x.source : "" }; } });
     snap.docs.forEach(function (d) { if (d.id === "options") { var x = d.data() || {}, pj = Math.round(Number(x.paie)); revMode = x.revenus === "travaille" ? "travaille" : "recu"; paieJour = pj >= 1 && pj <= 31 ? pj : 0; } });

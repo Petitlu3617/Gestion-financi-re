@@ -696,7 +696,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <form id="c-form" class="cpt-in" novalidate>
         <label>Solde au 1er <span id="c-m1"></span><span class="signe"><input id="c-start" inputmode="decimal" placeholder="ex. 1 257,54" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <label>Solde actuel en banque<span class="signe"><input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
-        <button type="submit" class="primary" style="grid-column:1/-1">Comparer</button>
+        <button type="submit" class="primary" id="c-go" style="grid-column:1/-1">Comparer</button>
       </form>
       <p class="note" id="c-live" hidden></p>
       <div id="c-calc"></div>
@@ -2637,12 +2637,14 @@ var LocalDB = (function () {
 
   // ---------- Mon compte : solde attendu et écart avec la banque ----------
   function fmtIn(v) { return v == null || !isFinite(v) ? "" : String(v.toFixed(2)).replace(".", ","); }
+  function boutonCompte() { $("c-go").textContent = T($("c-start").value.trim() ? "Comparer" : "Enregistrer"); }
+  $("c-start").addEventListener("input", boutonCompte);
   function renderCompte(fxMonth) {
     if (!accOk(selAcc)) selAcc = "main";
     renderAccUI(fxMonth);
     var acc = selAcc, c = cOf(month, acc), live = soldeBanque(month, acc, month === nowMonth), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
     $("c-m1").textContent = monthName(month, { month: "long" });
-    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(live ? live.v : null); } signes();
+    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(live ? live.v : null); } signes(); boutonCompte();
     var bn = $("c-live"); bn.hidden = !live || !live.le;
     if (!bn.hidden) bn.textContent = live.n ? T("Solde noté le {0} : {1}. Opérations ajoutées depuis : {2}.", dayName(live.le, { day: "numeric", month: "long" }), signe(live.base), (live.plus > 0 ? "+" : "") + signe(live.plus)) : T("Solde bancaire noté le {0}.", dayName(live.le, { day: "numeric", month: "long" }));
     var mv = accVirs(month, acc);
@@ -3366,7 +3368,7 @@ var LocalDB = (function () {
       if (selAcc !== "main") { am.par = Object.assign({}, am.par); am.par[selAcc] = ac; }
       all[avant.mois] = am;
     }
-    try { await db.collection("reglages").doc("comptes").set(all); comptes = all; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); }
+    try { await db.collection("reglages").doc("comptes").set(all); comptes = all; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); toast(T(d || b ? "Solde enregistré" : "Solde effacé")); }
     catch (e) { toast(writeError(e)); }
   });
   $("v-form").addEventListener("submit", async function (ev) {

@@ -700,7 +700,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       </form>
       <p class="note" id="c-auto" hidden></p>
       <p class="note" id="c-live" hidden></p>
-      <button type="button" class="ghost" id="vi-open" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>Virement entre mes comptes</span></button>
+      <button type="button" class="ghost" id="vi-open" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>Virement ou épargne</span></button>
       <div id="c-calc"></div>
       <details id="c-vdet">
         <summary class="note" style="cursor:pointer">Virements entre tes comptes ce mois-ci (<span id="c-vn">0</span>)</summary>
@@ -1396,14 +1396,15 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
 <div class="sheet-bg" id="vi" hidden>
   <form class="sheet" id="vi-form" role="dialog" aria-modal="true" aria-labelledby="vi-t" novalidate>
     <div class="grab" aria-hidden="true"></div>
-    <h2 id="vi-t">Virement entre mes comptes</h2>
-    <p class="note">Note-le une seule fois : un compte baisse, l'autre monte. Ce n'est ni une dépense ni un revenu.</p>
+    <h2 id="vi-t">Virement ou épargne</h2>
+    <p class="note" id="vi-note"></p>
     <div class="fields">
       <label>Du compte<select id="vi-de"></select></label>
       <label>Vers le compte<select id="vi-vers"></select></label>
       <label>Montant (€)<input id="vi-montant" inputmode="decimal" placeholder="ex. 500" autocomplete="off"></label>
       <label>Date<input type="date" id="vi-date"></label>
     </div>
+    <label class="favchk"><input type="checkbox" id="vi-rep"> <span><b>Répéter chaque mois</b> <span class="note" id="vi-rep-n"></span></span></label>
     <span class="msg" id="vi-msg" role="status"></span>
     <button type="submit" class="primary">Ajouter le virement</button>
     <button type="button" class="ghost" id="vi-x">Annuler</button>
@@ -2674,9 +2675,17 @@ var LocalDB = (function () {
       var row = el("div", "row noico"), tools = el("span", "tools");
       var del = el("button", "link", "Supprimer"); del.type = "button";
       del.addEventListener("click", async function () { try { await db.collection("virements").doc(v.id).delete(); } catch (e) {} });
+      if (v.rep) {
+        var brut = function () { return Object.assign({}, LocalDB.get("virements", v.rep)); }, mk = v.date.slice(0, 7);
+        del = el("button", "link", "Pas ce mois-ci"); del.type = "button";
+        del.addEventListener("click", async function () { var x = brut(); x.sauf = (x.sauf || []).concat(mk); try { await db.collection("virements").doc(v.rep).set(x); } catch (e) { toast(writeError(e)); } });
+        var arr = el("button", "link", "Arrêter à partir de ce mois"); arr.type = "button";
+        arr.addEventListener("click", async function () { var x = brut(); x.fin = shift(mk, -1); try { if (x.fin < String(x.date).slice(0, 7)) await db.collection("virements").doc(v.rep).delete(); else await db.collection("virements").doc(v.rep).set(x); toast(T("Virement mensuel arrêté")); } catch (e) { toast(writeError(e)); } });
+        tools.append(arr);
+      }
       tools.append(del);
       var other = v.mirror ? accName(accOf(v)) : (v.vers && accOk(v.vers) ? accName(v.vers) : "");
-      row.append(el("span", "what", v.libelle || (v.m < 0 ? "Vers un autre compte" : "Depuis un autre compte")), el("span", "amt", (v.m > 0 ? "+" : "−") + eur.format(Math.abs(v.m))), el("span", "meta", dayName(v.date, { day: "numeric", month: "long" }) + (other ? " · " + T(v.m < 0 ? "vers {0}" : "depuis {0}", other) : "")), tools);
+      row.append(el("span", "what", v.libelle || (v.m < 0 ? "Vers un autre compte" : "Depuis un autre compte")), el("span", "amt", (v.m > 0 ? "+" : "−") + eur.format(Math.abs(v.m))), el("span", "meta", dayName(v.date, { day: "numeric", month: "long" }) + (other ? " · " + T(v.m < 0 ? "vers {0}" : "depuis {0}", other) : "") + (v.rep ? " · " + T("chaque mois") : "")), tools);
       vl.append(row);
     });
     if (!$("v-date").value || $("v-date").value.slice(0, 7) !== month) $("v-date").value = month === nowMonth ? todayKey() : month + "-01";
@@ -3415,22 +3424,45 @@ var LocalDB = (function () {
   // ---------- Virement entre deux comptes suivis dans Linfa ----------
   function virInterne(v) { return !!v.vers && accOk(v.vers) && v.vers !== accOf(v); }
   function viFerme() { $("vi").hidden = true; document.body.style.overflow = ""; }
-  function viListe(id, val) { var x = $(id); x.textContent = ""; accList().forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.nom; o.setAttribute("data-notr", ""); x.append(o); }); x.value = val; }
-  function viAutre(id) { return accList().filter(function (a) { return a.id !== id; })[0].id; }
-  var viDe = "main", viVers = "";
+  function viOpt(v, t, tr) { var o = document.createElement("option"); o.value = v; o.textContent = t; if (!tr) o.setAttribute("data-notr", ""); return o; }
+  // Destinations d'épargne : « ep|catégorie|nom ». L'argent sort du reste à vivre et compte comme de l'épargne.
+  function viEp(v) { var p = String(v || "").split("|"); return p[0] === "ep" ? { cat: p[1], nom: p.slice(2).join("|") } : null; }
+  function viNom(v) { var e = viEp(v); return e ? T(e.nom) : accName(v); }
+  function viListe(id, val) {
+    var x = $(id); x.textContent = "";
+    var box = x;
+    if (id === "vi-vers") { if (multi()) { box = document.createElement("optgroup"); box.label = T("Mes comptes"); x.append(box); } else box = null; }
+    if (box) accList().forEach(function (a) { box.append(viOpt(a.id, a.nom)); });
+    if (id === "vi-vers") ["Épargne", "Placements"].forEach(function (c) {
+      var g = document.createElement("optgroup"); g.label = T(c);
+      uniq((c === "Épargne" ? projets.map(function (p) { return p.nom; }) : []).concat(SUBS[c] || [])).forEach(function (n) { g.append(viOpt("ep|" + c + "|" + n, T(n))); });
+      x.append(g);
+    });
+    x.value = val; if (x.selectedIndex < 0) x.selectedIndex = 0;
+  }
+  function viAutre(id) { var a = accList().filter(function (a) { return a.id !== id; })[0]; return a ? a.id : "ep|Épargne|" + (SUBS["Épargne"] || ["Projet"])[0]; }
+  function viTexte() {
+    $("vi-note").textContent = T(viEp(viVers) ? "Cet argent sort de ton reste à vivre et compte comme de l'épargne." : "Note-le une seule fois : un compte baisse, l'autre monte. Ce n'est ni une dépense ni un revenu.");
+    var d = $("vi-date").value, on = $("vi-rep").checked && /^\d{4}-\d{2}-\d{2}$/.test(d);
+    $("vi-rep-n").textContent = on ? T("le {0} de chaque mois, à partir de {1}", Number(d.slice(8)), monthName(d.slice(0, 7), { month: "long", year: "numeric" })) : "";
+    $("vi-msg").textContent = ""; viSur = false;
+  }
+  var viDe = "main", viVers = "", viSur = false;
   $("vi-open").addEventListener("click", function () {
     var m = lsJson("depenses-dernier-virement") || {};
-    viDe = accOk(m.de) ? m.de : "main"; viVers = accOk(m.vers) && m.vers !== viDe ? m.vers : viAutre(viDe);
-    viListe("vi-de", viDe); viListe("vi-vers", viVers);
-    $("vi-montant").value = ""; $("vi-date").value = todayKey(); $("vi-msg").textContent = "";
+    viDe = accOk(m.de) ? m.de : "main"; viVers = m.vers && (viEp(m.vers) || (accOk(m.vers) && m.vers !== viDe)) ? m.vers : viAutre(viDe);
+    viListe("vi-de", viDe); viListe("vi-vers", viVers); viVers = $("vi-vers").value;
+    if (viVers === viDe) { viVers = viAutre(viDe); $("vi-vers").value = viVers; }
+    $("vi-montant").value = ""; $("vi-date").value = todayKey(); $("vi-rep").checked = false; viTexte();
     $("vi").hidden = false; document.body.style.overflow = "hidden"; $("vi-montant").focus();
   });
   // Choisir le même compte des deux côtés inverse le sens.
   ["vi-de", "vi-vers"].forEach(function (id) { $(id).addEventListener("change", function () {
     var de = $("vi-de").value, vers = $("vi-vers").value;
-    if (de === vers) { if (id === "vi-de") vers = viDe; else de = viVers; }
-    viDe = de; viVers = vers; $("vi-de").value = de; $("vi-vers").value = vers;
+    if (de === vers) { if (id === "vi-de") vers = viEp(viVers) ? viVers : viDe; else de = viVers && !viEp(viVers) ? viVers : viAutre(vers); }
+    viDe = de; viVers = vers; $("vi-de").value = de; $("vi-vers").value = vers; viTexte();
   }); });
+  ["vi-date", "vi-rep", "vi-montant"].forEach(function (id) { $(id).addEventListener("input", viTexte); });
   $("vi-x").addEventListener("click", viFerme);
   $("vi").addEventListener("click", function (e) { if (e.target === this) viFerme(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("vi").hidden) viFerme(); });
@@ -3439,9 +3471,20 @@ var LocalDB = (function () {
     var m = num($("vi-montant").value), d = $("vi-date").value;
     if (!(m > 0)) { $("vi-msg").textContent = T("Saisis un montant, par exemple 2 000."); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $("vi-msg").textContent = T("Choisis une date."); return; }
-    var vb = { date: d, montant: -m, libelle: "", vers: viVers };
-    if (viDe !== "main") vb.compte = viDe;
-    try { await db.collection("virements").add(vb); ls("depenses-dernier-virement", JSON.stringify({ de: viDe, vers: viVers })); viFerme(); toast(T("{0} : {1} vers {2}", eur.format(m), accName(viDe), accName(viVers))); render(); }
+    var ep = viEp(viVers), rep = $("vi-rep").checked, k = d.slice(0, 7), cpt = viDe !== "main" ? viDe : "";
+    // Prévenir avant de créer un deuxième versement mensuel identique.
+    if (rep && !viSur) {
+      var deja = ep ? fixes.some(function (f) { return f.categorie === ep.cat && (!f.fin || f.fin >= k) && (lower(f.sous) === lower(ep.nom) || lower(f.libelle).indexOf(lower(ep.nom)) >= 0); })
+        : virs.some(function (v) { return v.rep && v.vers === viVers && accOf(v) === viDe && v.date.slice(0, 7) >= k; });
+      if (deja) { $("vi-msg").textContent = T("Tu as déjà un versement mensuel vers {0}. Touche encore Ajouter pour en créer un deuxième.", viNom(viVers)); viSur = true; return; }
+    }
+    try {
+      if (ep && rep) await db.collection("fixes").add(fxBody({ sous: "", debut: k, fin: "" }, { libelle: ep.nom, montant: m, categorie: ep.cat, sous_categorie: ep.nom, freq: 1, jour: Number(d.slice(8)), compte: cpt }));
+      else if (ep) { var db1 = { date: d, montant: m, categorie: ep.cat, sous_categorie: ep.nom, libelle: T("Versement {0}", T(ep.nom)), imprevu: false }; if (cpt) db1.compte = cpt; await db.collection("depenses").add(db1); }
+      else { var vb = { date: d, montant: -m, libelle: "", vers: viVers }; if (cpt) vb.compte = cpt; if (rep) vb.mensuel = true; await db.collection("virements").add(vb); }
+      ls("depenses-dernier-virement", JSON.stringify({ de: viDe, vers: viVers })); viFerme();
+      toast(T(rep ? "{0} chaque mois : {1} vers {2}" : "{0} : {1} vers {2}", eur.format(m), accName(viDe), viNom(viVers))); render();
+    }
     catch (e) { $("vi-msg").textContent = writeError(e); }
   });
   $("v-form").addEventListener("submit", async function (ev) {
@@ -5972,7 +6015,7 @@ var LocalDB = (function () {
   function lastAcc() { var v = ls("depenses-dernier-compte"); return v && accOk(v) ? v : "main"; }
   function accVirs(k, acc) {
     return virs.filter(function (v) { var o = accOf(v); return v.date.slice(0, 7) === k && (o === acc || (v.vers === acc && accOk(acc) && o !== acc)); })
-      .map(function (v) { var mine = accOf(v) === acc; return { id: v.id, date: v.date, libelle: v.libelle, compte: v.compte, vers: v.vers, mirror: !mine, m: mine ? v.montant : -v.montant }; })
+      .map(function (v) { var mine = accOf(v) === acc; return { id: v.id, date: v.date, libelle: v.libelle, compte: v.compte, vers: v.vers, rep: v.rep, mirror: !mine, m: mine ? v.montant : -v.montant }; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   }
   function accCalc(k, acc, fxMonth) {
@@ -6047,7 +6090,7 @@ var LocalDB = (function () {
       gl.append(row);
     });
     // Virement : autre compte
-    $("v-vers-l").hidden = !m; $("vi-open").hidden = !m;
+    $("v-vers-l").hidden = !m; $("vi-open").hidden = false;
     if (m) {
       var vs = $("v-vers"), keep = vs.value; vs.textContent = "";
       var o0 = document.createElement("option"); o0.value = ""; o0.textContent = T("Un compte hors de Linfa"); vs.append(o0);
@@ -6670,7 +6713,14 @@ var LocalDB = (function () {
   });
   db.collection("virements").onSnapshot(function (snap) {
     virs = [];
-    snap.docs.forEach(function (d) { var x = d.data() || {}, m = Number(x.montant); if (typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.date) && isFinite(m) && m !== 0) virs.push({ id: d.id, date: x.date.slice(0, 10), montant: m, libelle: String(x.libelle || ""), compte: typeof x.compte === "string" ? x.compte : "", vers: typeof x.vers === "string" ? x.vers : "" }); });
+    snap.docs.forEach(function (d) {
+      var x = d.data() || {}, m = Number(x.montant); if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(x.date) || !isFinite(m) || m === 0) return;
+      var v = { id: d.id, date: x.date.slice(0, 10), montant: m, libelle: String(x.libelle || ""), compte: typeof x.compte === "string" ? x.compte : "", vers: typeof x.vers === "string" ? x.vers : "" };
+      if (x.mensuel !== true) { virs.push(v); return; }
+      // Virement mensuel : une ligne par mois, jusqu'à son arrêt.
+      var j = Number(v.date.slice(8)), fin = /^\d{4}-\d{2}$/.test(x.fin || "") ? x.fin : shift(nowMonth, 60), sauf = Array.isArray(x.sauf) ? x.sauf : [];
+      for (var k = v.date.slice(0, 7); k <= fin; k = shift(k, 1)) if (sauf.indexOf(k) < 0) virs.push(Object.assign({}, v, { id: d.id + "@" + k, date: k + "-" + pad(Math.min(j, daysIn(k))), rep: d.id }));
+    });
     if (state === "ready") render();
   });
   db.collection("plafonds").onSnapshot(function (snap) {

@@ -3314,13 +3314,14 @@ var LocalDB = (function () {
   }
   // Solde en banque tenu à jour : le dernier solde noté, plus tout ce qui est arrivé depuis (jusqu'à aujourd'hui).
   // Une opération plus ancienne que le solde noté y est déjà comprise. suite : repartir d'un mois précédent si besoin.
-  function soldeBanque(k, acc, suite) {
+  // prevu : compter aussi ce qui est déjà prévu jusqu'à la fin du mois k.
+  function soldeBanque(k, acc, suite, prevu) {
     var a = k, c = cOf(a, acc), ok = function () { return c.banque != null && isFinite(c.banque); };
     for (var i = 0; suite && !ok() && i < 12; i++) { a = shift(a, -1); c = cOf(a, acc); }
     if (!ok()) return null;
     var o = { v: c.banque, base: c.banque, le: c.banque_le || "", mois: a, plus: 0, n: 0 };
     if (!o.le) return o;
-    var today = todayKey(), vus = Array.isArray(c.banque_vus) ? c.banque_vus : null;
+    var today = prevu ? k + "-99" : todayKey(), vus = Array.isArray(c.banque_vus) ? c.banque_vus : null;
     for (var q = a; q <= k; q = shift(q, 1)) mouvements(q, acc).forEach(function (x) {
       if (x.date > today || x.date < o.le || (x.date === o.le && (!vus || vus.indexOf(x.id) >= 0))) return;
       o.plus += x.m; o.n++;
@@ -3333,8 +3334,20 @@ var LocalDB = (function () {
   function debutDe(k, acc) {
     var c = cOf(k, acc), main = c.debut != null && isFinite(c.debut) ? { v: c.debut, auto: false } : null;
     if (main && !c.debut_est && !(k <= nowMonth && c.debut_le && c.debut_le < k + "-01")) return main;
-    var b = soldeBanque(shift(k, -1), acc, true);
+    var b = soldeBanque(shift(k, -1), acc, true, k > nowMonth);
     return b ? { v: b.v, auto: true } : main;
+  }
+  // Mois en cours sans solde au 1er : on le retrouve à partir du solde en banque, pour que le reste à vivre parte de l'argent réel.
+  function debutRav() {
+    var d = debutDe(nowMonth, "main"); if (d) return d;
+    var b = soldeBanque(nowMonth, "main", true); if (!b) return null;
+    var today = todayKey();
+    return { v: Math.round((b.v - mouvements(nowMonth, "main").reduce(function (t, x) { return x.date <= today ? t + x.m : t; }, 0)) * 100) / 100, banque: true };
+  }
+  // Mouvements d'un mois, tous comptes : revenus, dépenses, charges, virements vers l'extérieur, avances et partages.
+  function netMois(k) {
+    var du = function (r) { return r.date.slice(0, 7) === k; };
+    return sum(revs.filter(du)) - sum(rows.filter(du)) - sum(fixesFor(k)) + virs.filter(function (v) { return du(v) && !virInterne(v); }).reduce(function (t, v) { return t + v.montant; }, 0) + avMoves(k) + Partage.mvts(k);
   }
   // Solde connu d'un compte pour un mois : celui noté depuis la banque, sinon le solde attendu.
   function soldeConnu(k, acc, fxMonth, suite) {
@@ -4361,18 +4374,27 @@ var LocalDB = (function () {
   }
   function renderRav() {
     var lab = $("v-rest-lab"), box = $("rav"); box.textContent = "";
+    if (month > nowMonth) {
+      var dp = debutDe(month, "main");
+      if (dp) {
+        var nm = Math.round(netMois(month) * 100) / 100, tot = Math.round((dp.v + nm) * 100) / 100;
+        lab.textContent = T("Reste à vivre prévu en {0}", monthName(month, { month: "long", year: "numeric" }));
+        $("v-rest").textContent = signe(tot); $("v-rest").className = "bigval " + (tot >= 0 ? "pos" : "neg");
+        box.hidden = false;
+        box.append(el("span", null, T("{0} reportés de {1}", signe(dp.v), monthName(shift(month, -1), { month: "long" }))), el("span", null, T("{0} prévus en {1}", (nm > 0 ? "+" : "") + signe(nm), monthName(month, { month: "long" }))));
+        return;
+      }
+    }
     if (month !== nowMonth) { lab.textContent = T("Restant en {0}", monthName(month, { month: "long", year: "numeric" })); box.hidden = true; return; }
     var today = todayKey(), pay = nextPayday(today), days = Math.max(1, daysBetween(today, pay));
-    var deb = debutDe(nowMonth, "main"), hasStart = !!deb;
+    var deb = debutRav(), hasStart = !!deb;
     var rec = sum(revs.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
     if (!hasStart && rec <= 0) {
       lab.textContent = "Restant ce mois"; box.hidden = false;
       box.append(el("span", null, "Note tes revenus du mois ou ton solde du 1er (carte Mon compte) pour voir ton reste à vivre par jour."));
       return;
     }
-    var dep = sum(rows.filter(function (r) { return r.date.slice(0, 7) === nowMonth; }));
-    var fx = sum(fixesFor(nowMonth)), vir = virs.filter(function (v) { return v.date.slice(0, 7) === nowMonth && !virInterne(v); }).reduce(function (s, v) { return s + v.montant; }, 0);
-    var base = (hasStart ? deb.v : 0) + rec - dep - fx + vir + avMoves(nowMonth) + Partage.mvts(nowMonth);
+    var base = (hasStart ? deb.v : 0) + netMois(nowMonth);
     // Si la paie tombe le mois prochain, les charges fixes prélevées avant elle sont déjà à prévoir.
     var nk = pay.slice(0, 7), soon = 0;
     if (nk !== nowMonth) fixesFor(nk).forEach(function (f) { if (fxDate(f, nk) < pay) soon += f.montant; });
@@ -4383,6 +4405,7 @@ var LocalDB = (function () {
     box.hidden = false;
     var pd = el("span", "perday" + (rav < 0 ? " neg" : ""), rav > 0 ? T("{0} par jour", eur.format(perDay)) : T("Plus rien à dépenser"));
     box.append(pd);
+    if (deb && deb.banque) box.append(el("span", null, T("d'après ton solde en banque")));
     if (soon > 0) box.append(el("span", null, T("après {0} de charges avant la paie", eur0.format(soon))));
   }
   $("paie-form").addEventListener("submit", async function (ev) {

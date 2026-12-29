@@ -691,13 +691,14 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
     </section>
 
     <section class="card" id="compte">
-      <div class="head"><div><h2>Mon compte</h2><p class="note">Compare ton budget avec ce que montre ta banque. S'il y a un écart, une opération n'a pas été notée.</p></div></div>
+      <div class="head"><div><h2>Mon compte</h2><p class="note">Note ton solde une fois : il suit ensuite tes revenus, tes dépenses et tes charges. S'il ne colle plus avec ta banque, retape le vrai solde.</p></div></div>
       <div class="chips" id="c-accs" role="group" aria-label="Compte" hidden></div>
       <form id="c-form" class="cpt-in" novalidate>
         <label>Solde au 1er <span id="c-m1"></span><span class="signe"><input id="c-start" inputmode="decimal" placeholder="ex. 1 257,54" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
-        <label>Solde affiché par ta banque<span class="signe"><input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
+        <label>Solde actuel en banque<span class="signe"><input id="c-bank" inputmode="decimal" placeholder="ex. 120,72" autocomplete="off"><button type="button" class="moins" aria-label="Solde négatif (à découvert)" aria-pressed="false">−</button></span></label>
         <button type="submit" class="primary" style="grid-column:1/-1">Comparer</button>
       </form>
+      <p class="note" id="c-live" hidden></p>
       <div id="c-calc"></div>
       <details id="c-vdet">
         <summary class="note" style="cursor:pointer">Virements entre tes comptes ce mois-ci (<span id="c-vn">0</span>)</summary>
@@ -2639,9 +2640,11 @@ var LocalDB = (function () {
   function renderCompte(fxMonth) {
     if (!accOk(selAcc)) selAcc = "main";
     renderAccUI(fxMonth);
-    var acc = selAcc, c = cOf(month, acc), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
+    var acc = selAcc, c = cOf(month, acc), live = soldeBanque(month, acc, month === nowMonth), editing = ["c-start", "c-bank"].indexOf(document.activeElement && document.activeElement.id) >= 0;
     $("c-m1").textContent = monthName(month, { month: "long" });
-    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(c.banque); } signes();
+    if (!editing) { $("c-start").value = fmtIn(c.debut); $("c-bank").value = fmtIn(live ? live.v : null); } signes();
+    var bn = $("c-live"); bn.hidden = !live || !live.le;
+    if (!bn.hidden) bn.textContent = live.n ? T("Solde noté le {0} : {1}. Opérations ajoutées depuis : {2}.", dayName(live.le, { day: "numeric", month: "long" }), signe(live.base), (live.plus > 0 ? "+" : "") + signe(live.plus)) : T("Solde bancaire noté le {0}.", dayName(live.le, { day: "numeric", month: "long" }));
     var mv = accVirs(month, acc);
     $("c-vn").textContent = mv.length;
     var vl = $("c-vlist"); vl.textContent = "";
@@ -2669,8 +2672,8 @@ var LocalDB = (function () {
     if (avm) line((avm > 0 ? "+ " : "− ") + T("Partage entre proches"), eur.format(Math.abs(avm)));
     line(T("= Solde attendu"), eur.format(att), "tot");
     box.append(g);
-    if (c.banque != null && isFinite(c.banque)) {
-      var ec = Math.round((c.banque - att) * 100) / 100, msg = el("div", "ecart " + (Math.abs(ec) < 1 ? "ok" : "ko"));
+    if (live) {
+      var ec = Math.round((live.v - att) * 100) / 100, msg = el("div", "ecart " + (Math.abs(ec) < 1 ? "ok" : "ko"));
       if (Math.abs(ec) < 1) { msg.append(el("b", null, "Tout correspond"), "Ton budget colle à ton compte en banque."); }
       else if (ec > 0) {
         msg.append(el("b", null, T("Ta banque affiche {0} de plus", eur.format(ec))),
@@ -2678,7 +2681,6 @@ var LocalDB = (function () {
       } else {
         msg.append(el("b", null, T("Ta banque affiche {0} de moins", eur.format(-ec))), "Il manque sans doute une dépense ou un virement vers un autre compte. Compare avec les dernières opérations de ta banque.");
       }
-      if (c.banque_le) msg.append(el("div", "note", T("Solde bancaire noté le {0}.", dayName(c.banque_le, { day: "numeric", month: "long" }))));
       box.append(msg);
     }
     if (dbx) box.append(dbx);
@@ -3277,10 +3279,37 @@ var LocalDB = (function () {
   });
 
   // ---------- Découvert : dernier solde connu, reste à combler, rattrapage depuis le 1er ----------
+  function signe(v) { return (v < 0 ? "−" : "") + eur.format(Math.abs(v)); }
+  // Tous les mouvements datés d'un compte sur un mois : { id, date, m }.
+  function mouvements(k, acc) {
+    var out = [], mine = function (r) { return accOf(r) === acc; };
+    revs.forEach(function (r) { if (r.date.slice(0, 7) === k && mine(r)) out.push({ id: "r-" + r.id, date: r.date, m: r.montant }); });
+    rows.forEach(function (r) { if (r.date.slice(0, 7) === k && mine(r)) out.push({ id: "d-" + r.id, date: r.date, m: -r.montant }); });
+    fixesFor(k).forEach(function (f) { if (mine(f)) out.push({ id: "f-" + f.id, date: fxDate(f, k), m: -f.montant }); });
+    accVirs(k, acc).forEach(function (v) { out.push({ id: "v-" + v.id, date: v.date, m: v.m }); });
+    if (acc === "main") { avMoves(k, out); Partage.mvts(k, out); }
+    return out;
+  }
+  // Solde en banque tenu à jour : le dernier solde noté, plus tout ce qui est arrivé depuis (jusqu'à aujourd'hui).
+  // Une opération plus ancienne que le solde noté y est déjà comprise. suite : repartir d'un mois précédent si besoin.
+  function soldeBanque(k, acc, suite) {
+    var a = k, c = cOf(a, acc), ok = function () { return c.banque != null && isFinite(c.banque); };
+    for (var i = 0; suite && !ok() && i < 12; i++) { a = shift(a, -1); c = cOf(a, acc); }
+    if (!ok()) return null;
+    var o = { v: c.banque, base: c.banque, le: c.banque_le || "", mois: a, plus: 0, n: 0 };
+    if (!o.le) return o;
+    var today = todayKey(), vus = Array.isArray(c.banque_vus) ? c.banque_vus : null;
+    for (var q = a; q <= k; q = shift(q, 1)) mouvements(q, acc).forEach(function (x) {
+      if (x.date > today || x.date < o.le || (x.date === o.le && (!vus || vus.indexOf(x.id) >= 0))) return;
+      o.plus += x.m; o.n++;
+    });
+    o.plus = Math.round(o.plus * 100) / 100; o.v = Math.round((o.base + o.plus) * 100) / 100;
+    return o;
+  }
   // Solde connu d'un compte pour un mois : celui noté depuis la banque, sinon le solde attendu.
-  function soldeConnu(k, acc, fxMonth) {
-    var c = cOf(k, acc);
-    if (c.banque != null && isFinite(c.banque)) return { v: c.banque, src: "banque", le: c.banque_le || "" };
+  function soldeConnu(k, acc, fxMonth, suite) {
+    var b = soldeBanque(k, acc, suite || k === nowMonth);
+    if (b) return { v: b.v, src: "banque", le: b.le, n: b.n };
     var att = accCalc(k, acc, fxMonth).att;
     return att == null ? null : { v: att, src: "att", le: "" };
   }
@@ -3292,7 +3321,7 @@ var LocalDB = (function () {
     if (s && s.v < 0) {
       var m = el("div", "ecart neg");
       m.append(el("b", null, T("Découvert à combler : {0}", eur.format(-s.v))));
-      m.append(el("div", null, s.src === "banque" && s.le ? T("D'après le solde de ta banque noté le {0}.", dayName(s.le, { day: "numeric", month: "long" })) : T("D'après ton solde attendu.")));
+      m.append(el("div", null, s.n ? T("D'après ton solde en banque, tenu à jour.") : s.src === "banque" && s.le ? T("D'après le solde de ta banque noté le {0}.", dayName(s.le, { day: "numeric", month: "long" })) : T("D'après ton solde attendu.")));
       if (d0 != null && d0 < 0 && s.v > d0) {
         m.append(el("div", null, T("Depuis le 1er, {0} déjà comblés sur {1}.", eur.format(s.v - d0), eur.format(-d0))));
         var bar = el("div", "bar"), f = el("i"); f.style.width = Math.max(2, Math.min(100, (s.v - d0) / -d0 * 100)) + "%"; bar.append(f); m.append(bar);
@@ -3305,10 +3334,10 @@ var LocalDB = (function () {
     }
     // Pas encore de solde ce mois-ci : proposer de repartir du dernier solde du mois précédent.
     if (d0 == null && !(c.banque != null && isFinite(c.banque))) {
-      var pk = shift(k, -1), ps = soldeConnu(pk, acc);
+      var pk = shift(k, -1), ps = soldeConnu(pk, acc, null, k === nowMonth);
       if (ps) {
         var sug = el("div", "ecart " + (ps.v < 0 ? "neg" : "ok"));
-        var lab = ps.src === "banque" && ps.le ? T("Solde de ta banque noté le {0} : {1}", dayName(ps.le, { day: "numeric", month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v))) : T("Solde attendu fin {0} : {1}", monthName(pk, { month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v)));
+        var lab = ps.src === "banque" && ps.le && !ps.n ? T("Solde de ta banque noté le {0} : {1}", dayName(ps.le, { day: "numeric", month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v))) : T("Solde attendu fin {0} : {1}", monthName(pk, { month: "long" }), (ps.v < 0 ? "−" : "") + eur.format(Math.abs(ps.v)));
         sug.append(el("div", null, lab));
         var go = el("button", "link", T("Partir de ce solde")); go.type = "button";
         go.addEventListener("click", function () { $("c-start").value = fmtIn(ps.v); var f = $("c-form"); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", { cancelable: true })); });
@@ -3322,9 +3351,21 @@ var LocalDB = (function () {
     ev.preventDefault();
     var d = $("c-start").value.trim(), b = $("c-bank").value.trim(), top = Object.assign({}, comptes[month] || {}), c = selAcc === "main" ? top : Object.assign({}, (top.par || {})[selAcc] || {});
     if (d) { var dv = num(d); if (!isFinite(dv)) { toast("Le solde du 1er n'est pas un nombre."); return; } c.debut = dv; } else delete c.debut;
-    if (b) { var bv = num(b); if (!isFinite(bv)) { toast("Le solde de la banque n'est pas un nombre."); return; } c.banque = bv; c.banque_le = todayKey(); } else { delete c.banque; delete c.banque_le; }
+    var avant = soldeBanque(month, selAcc, month === nowMonth);
+    if (b) {
+      var bv = num(b); if (!isFinite(bv)) { toast("Le solde de la banque n'est pas un nombre."); return; }
+      // Inchangé : on garde le solde noté et sa date, il continue de suivre les opérations.
+      if (!avant || bv !== avant.v) { c.banque = bv; c.banque_le = todayKey(); c.banque_vus = mouvements(c.banque_le.slice(0, 7), selAcc).filter(function (x) { return x.date === c.banque_le; }).map(function (x) { return x.id; }); }
+    } else { delete c.banque; delete c.banque_le; delete c.banque_vus; }
     if (selAcc !== "main") { top.par = Object.assign({}, top.par || {}); top.par[selAcc] = c; c = top; }
     var all = Object.assign({}, comptes); all[month] = c;
+    // Champ vidé alors que le solde venait d'un mois précédent : on l'oublie là-bas aussi.
+    if (!b && avant && avant.mois !== month) {
+      var am = Object.assign({}, all[avant.mois]), ac = selAcc === "main" ? am : Object.assign({}, (am.par || {})[selAcc]);
+      delete ac.banque; delete ac.banque_le; delete ac.banque_vus;
+      if (selAcc !== "main") { am.par = Object.assign({}, am.par); am.par[selAcc] = ac; }
+      all[avant.mois] = am;
+    }
     try { await db.collection("reglages").doc("comptes").set(all); comptes = all; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); }
     catch (e) { toast(writeError(e)); }
   });
@@ -4553,12 +4594,12 @@ var LocalDB = (function () {
   // ---------- Avances entre proches ----------
   var avConfirm = null, avRemb = null;
   function avPaid(a) { return Math.round(a.remb.reduce(function (s, r) { return s + r.montant; }, 0) * 100) / 100; }
-  function avMoves(k) {
+  function avMoves(k, out) {
     var t = 0;
     avances.forEach(function (a) {
       var sg = a.sens === "pret" ? -1 : 1;
-      if (a.date.slice(0, 7) === k) t += sg * a.montant;
-      a.remb.forEach(function (r) { if (r.date.slice(0, 7) === k) t -= sg * r.montant; });
+      if (a.date.slice(0, 7) === k) { t += sg * a.montant; if (out) out.push({ id: "a-" + a.id, date: a.date, m: sg * a.montant }); }
+      a.remb.forEach(function (r, i) { if (r.date.slice(0, 7) === k) { t -= sg * r.montant; if (out) out.push({ id: "a-" + a.id + "-" + i, date: r.date, m: -sg * r.montant }); } });
     });
     return Math.round(t * 100) / 100;
   }
@@ -4671,11 +4712,12 @@ var LocalDB = (function () {
       });
       return out.sort(function (a, b) { return b.v - a.v; });
     }
-    function mvts(k) { // effet sur ton compte, hors ta part déjà comptée comme dépense
+    function mvts(k, out) { // effet sur ton compte, hors ta part déjà comptée comme dépense
       var t = 0;
       groupes.forEach(function (g) {
-        g.deps.forEach(function (d) { if (d.date.slice(0, 7) !== k) return; if (d.par === g.moi) t -= cts(d.montant); if (d.budget && d.pour.indexOf(g.moi) >= 0) t += parts(d)[g.moi]; });
-        g.remb.forEach(function (r) { if (r.date.slice(0, 7) !== k) return; if (r.de === g.moi) t -= cts(r.montant); if (r.a === g.moi) t += cts(r.montant); });
+        var note = function (x, t0, i) { if (out && t !== t0) out.push({ id: "p-" + g.id + "-" + (x.id || "r" + i), date: x.date, m: (t - t0) / 100 }); };
+        g.deps.forEach(function (d, i) { if (d.date.slice(0, 7) !== k) return; var t0 = t; if (d.par === g.moi) t -= cts(d.montant); if (d.budget && d.pour.indexOf(g.moi) >= 0) t += parts(d)[g.moi]; note(d, t0, i); });
+        g.remb.forEach(function (r, i) { if (r.date.slice(0, 7) !== k) return; var t0 = t; if (r.de === g.moi) t -= cts(r.montant); if (r.a === g.moi) t += cts(r.montant); note(r, t0, i); });
       });
       return t / 100;
     }

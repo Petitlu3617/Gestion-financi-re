@@ -3542,6 +3542,7 @@ var LocalDB = (function () {
     var voir = function (t) { var b = el("button", "ajv", t); b.type = "button"; b.addEventListener("click", function () { fermeAj(); versListe(rev ? "rev" : "dep"); }); box.append(b); };
     if (rev) {
       gros("plus", "Ajouter un revenu", "Salaire, allocation, vente…", function () { versListe("rev"); openRv(null); $("rv-montant").focus(); }, true);
+      gros("image", "Captures de ma banque", "Dépenses et rentrées, triées toutes seules", function () { $("shot-file").click(); });
       gros("main", "Partage entre proches", "Voyage, restaurant, argent prêté…", function () { versListe("part"); });
       voir(T("Voir et corriger mes revenus"));
     } else {
@@ -5407,7 +5408,9 @@ var LocalDB = (function () {
             if (fx) { used["f" + fx.id + k] = 1; it.on = false; it.why = T("Charge fixe « {0} »", fx.libelle); }
           }
         } else if (it.type === "rev") {
-          var dr = revs.filter(function (r) { return !used["r" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 6); })[0];
+          var dr = revs.filter(function (r) { return !used["r" + r.id] && Math.abs(r.montant - abs) < 0.005 && near(r.date, 6); })[0]
+            // Un salaire noté au 1er du mois suivant peut être arrivé à la banque jusqu'à deux semaines plus tôt.
+            || revs.filter(function (r) { var j = daysBetween(t.date, r.date); return !used["r" + r.id] && Math.abs(r.montant - abs) < 0.005 && /-01$/.test(r.date) && Math.abs(j) <= 16 && r.date > t.date; })[0];
           if (dr) { used["r" + dr.id] = 1; it.on = false; it.why = T("Revenu déjà noté"); }
         } else {
           var dv = virs.filter(function (v) { return !used["v" + v.id] && (Math.abs(v.montant - t.montant) < 0.005 || (virInterne(v) && Math.abs(v.montant + t.montant) < 0.005)) && near(v.date, 4); })[0];
@@ -5596,7 +5599,10 @@ var LocalDB = (function () {
         if (nom && r.date) nom = maj(nom) === r.date.txt ? "" : otee(nom, r.date.txt);
         if (!nom) { var c0 = pres.map(function (q) { return q.date ? otee(q.txt, q.date.txt) : q.txt; }).filter(function (t) { return /[A-Za-zÀ-ÿ]{2}/.test(t); }); nom = c0[0] || ""; }
         nom = nom.replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").replace(/^\S{1,2}\s+(?=\S{3})/, function (x) { return /^(LE|LA|DE|AU|EN|CB|BP|TV|MR|DR|H&)\s/i.test(x) ? x : /[^A-Za-z]|^[a-z]/.test(x.trim()) || x.trim().length === 1 ? "" : x; }).replace(/[\s.…>›»|:·-]+$/, "").trim();
+        // Lettres décollées à la lecture : « Vi ir Sepa F rance » redevient « Vir Sepa France ».
+        nom = nom.replace(/^V\s?i{1,2}\s?i?r\s+(?=(inst|sepa)\b)/i, "Vir ").replace(/(^|\s)([B-NP-XZ]) (?=[a-zà-ÿ]{3,})/g, "$1$2");
         var tout = maj([r.lib, nom].concat(autres).join(" "));
+        if (/FRANCETRAVAIL/.test(maj([nom].concat(autres).join("")).replace(/[^A-Z]/g, ""))) nom = "France Travail";
         if (!nom || HORS.test(maj(nom)) || HORS.test(maj(r.lib)) || REFUS.test(tout)) return;
         if (!d && /^(MON |MES )?(COMPTES?|LIVRET|LDDS|PEL|PEA|ASSURANCE VIE|CARTES?)\b/.test(maj(nom))) return;
         // Au-dessus du premier jour affiché : une opération dont la date a défilé hors de l'écran, ou un solde. On la montre, décochée.
@@ -5667,15 +5673,15 @@ var LocalDB = (function () {
       msg.className = "note"; $("shot-btn").disabled = true;
       try {
         for (var i = 0; i < n; i++) {
-          msg.textContent = T("Lecture de la capture {0} sur {1}…", i + 1, n);
+          msg.textContent = T("Lecture de la capture {0} sur {1}…", i + 1, n); if (!msg.offsetParent) toast(msg.textContent);
           ocrProgress = function () {};
           lots.push(await lire(await loadImage(files[i])));
         }
       } catch (e) {
-        msg.className = "msg"; msg.textContent = navigator.onLine === false ? T("Lecture impossible hors connexion : réessaie avec internet.") : T("La lecture n'a pas marché : réessaie avec une autre capture."); return;
+        msg.className = "msg"; msg.textContent = navigator.onLine === false ? T("Lecture impossible hors connexion : réessaie avec internet.") : T("La lecture n'a pas marché : réessaie avec une autre capture."); if (!msg.offsetParent) toast(msg.textContent); return;
       } finally { $("shot-btn").disabled = false; }
       var list = fusion(lots);
-      if (!list.length) { msg.className = "msg"; msg.textContent = T("Aucune opération reconnue. Prends la capture de la liste des opérations, avec les dates et les montants visibles."); return; }
+      if (!list.length) { msg.className = "msg"; msg.textContent = T("Aucune opération reconnue. Prends la capture de la liste des opérations, avec les dates et les montants visibles."); if (!msg.offsetParent) toast(msg.textContent); return; }
       msg.textContent = ""; ouvrir(list);
     }
     $("shot-btn").addEventListener("click", function () { $("shot-file").click(); });

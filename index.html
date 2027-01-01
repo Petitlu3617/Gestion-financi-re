@@ -5213,7 +5213,7 @@ var LocalDB = (function () {
     var items = [], filt = "all";
     var RULES = [
       [/carrefour|leclerc|auchan|lidl|intermarch|super ?u\b|hyper ?u\b|monoprix|franprix|\bcasino\b|aldi|netto|grand frais|biocoop|picard|cora\b|spar\b|utile\b|match\b|naturalia|la vie claire/, "Courses"],
-      [/total ?access|relais total|total ?energies? ?(station|relais|access)|esso|shell|\bbp\b|avia|station|carbu|dyneff|elan\b|agip/, "Carburant"],
+      [/total ?access|relais total|total ?energies? ?(station|relais|access)|\besso\b|\bshell\b|\bbp\b|\bavia\b|\bstation|carbu|dyneff|\belan\b|\bagip/, "Carburant"],
       [/sncf|ouigo|tgv|ratp|tisseo|tcl\b|blablacar|uber(?! ?eats)|bolt|peage|autoroute|vinci|sanef|aprr|asf\b|parking|indigo|effia|navigo|flixbus|lime\b|tier\b/, "Transport"],
       [/netflix|spotify|disney|deezer|prime video|amazon prime|canal\+?|apple\.com|itunes|google (play|one)|youtube|dazn|crunchyroll|icloud|playstation|xbox|adobe|microsoft|chatgpt|openai|anthropic|claude\.ai/, "Abonnements"],
       [/free ?mobile|\bfree\b|orange|sfr\b|bouygues|sosh|red by|b&you|la poste mobile|prixtel|nrj mobile/, "Téléphone et internet"],
@@ -5221,7 +5221,7 @@ var LocalDB = (function () {
       [/pharmac|docteur|\bdr\b|medecin|dentist|kine|osteo|opticien|laborat|cpam|mutuelle|hopital|clinique|doctolib/, "Santé"],
       [/mc ?donald|mcdo|burger king|\bkfc\b|quick\b|subway|five guys|o'?tacos|domino|pizza hut|deliveroo|uber ?eats|just ?eat/, "Loisirs|Fast-food"],
       [/restaurant|resto\b|brasserie|bistro|creperie|sushi|pizzeria|traiteur/, "Loisirs|Restaurants"],
-      [/boulang|patisser|mie de pain|mie caline|marie blachere|cafe\b|starbucks|columbus|paul\b/, "Loisirs|Café"],
+      [/boulang|patisser|mie de pain|mie caline|marie blachere|cafe\b|starbucks|columbus|nespresso|\bpaul\b/, "Loisirs|Café"],
       [/\bbar\b|pub\b|cave\b|nicolas\b|v and b|biere/, "Loisirs|Alcool"],
       [/cinema|pathe|gaumont|ugc|fnac spectacle|ticketmaster|decathlon|intersport|go sport|basic fit|fitness|salle de sport|keep cool|musee|concert|bowling/, "Loisirs"],
       [/zara|h ?& ?m\b|kiabi|primark|jules|celio|uniqlo|vinted|shein|zalando|bershka|pull ?& ?bear|galeries lafayette|chaussure/, "Vêtements"],
@@ -5562,6 +5562,8 @@ var LocalDB = (function () {
     }
     var HORS = /SOLDE|DISPONIBLE|ENCOURS|PLAFOND|DECOUVERT|\bTOTAL\b(?! ?(ENERG|ACCESS|STATION|RELAIS))|BUDGET|RESTE A|BALANCE|DEPENSES? (DU|DE|CE)|REVENUS? (DU|DE|CE)|ENTREES|SORTIES|MOUVEMENTS? A VENIR|OPERATIONS? A VENIR/;
     var REFUS = /INSUFFISANT|REFUSE|ANNULE|REJETE|ECHOUE|DECLINED|CANCEL/;
+    // Un numéro de compte (IBAN) n'est jamais le nom d'une opération.
+    var IBAN = /\b[A-Z]{2}\s?\d{2}(?:\s?[A-Z0-9]{4}){3,}/;
     function depuisMots(words, W, vert) {
       var rs = rangees(words), sommets = [], tete = null, aTete = false;
       rs.forEach(function (r) {
@@ -5596,6 +5598,9 @@ var LocalDB = (function () {
                 var pres = rs.filter(function (q) { return q !== r && !q.m && !q.titre && q.c > haut && q.c < bas && /[A-Z]{2}/.test(q.up); });
         var nom = /[A-Za-zÀ-ÿ]{2}/.test(r.lib) ? r.lib : "", autres = pres.map(function (q) { return q.txt; });
         var d = jour ? { d: jour } : r.date || (pres.filter(function (q) { return q.date; })[0] || {}).date || null;
+        // Le grand montant en haut de la page du compte : un solde ou un numéro de compte à côté, et pas de nom sur sa ligne.
+        if (!nom && !r.m.s && pres.some(function (q) { return HORS.test(q.up) || IBAN.test(q.up); })) return;
+        if (IBAN.test(maj(nom))) return;
         if (nom && r.date) nom = maj(nom) === r.date.txt ? "" : otee(nom, r.date.txt);
         if (!nom) { var c0 = pres.map(function (q) { return q.date ? otee(q.txt, q.date.txt) : q.txt; }).filter(function (t) { return /[A-Za-zÀ-ÿ]{2}/.test(t); }); nom = c0[0] || ""; }
         nom = nom.replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").replace(/^\S{1,2}\s+(?=\S{3})/, function (x) { return /^(LE|LA|DE|AU|EN|CB|BP|TV|MR|DR|H&)\s/i.test(x) ? x : /[^A-Za-z]|^[a-z]/.test(x.trim()) || x.trim().length === 1 ? "" : x; }).replace(/[\s.…>›»|:·-]+$/, "").trim();

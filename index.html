@@ -1050,7 +1050,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="big" id="pl-total"></p>
       <p class="facts" id="pl-facts"></p>
       <div class="minis" id="pl-subs"></div>
-      <p class="note">Additionne les sous-catégories Alcool, Plaisir (sucreries) et Café, en courses comme en sorties.</p>
+      <p class="note">Additionne les sous-catégories Alcool, Plaisir (sucreries), Boulangerie et Café, en courses comme en sorties.</p>
     </section>
     <section class="card" id="flowsec">
       <h2>Flux du mois</h2>
@@ -1380,7 +1380,7 @@ html.locked .wrap, html.locked .fab { visibility: hidden; }
       <p class="note">Supprime toutes les dépenses, revenus, charges fixes, le budget et les copies automatiques de cet appareil. Fais une sauvegarde avant.</p>
       <button type="button" class="ghost danger-btn" id="d-reset">Tout effacer</button>
     </section>
-    <p class="note" style="text-align:center" data-notr>Linfa v44</p>
+    <p class="note" style="text-align:center" data-notr>Linfa v58</p>
   </div>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1567,7 +1567,7 @@ var LocalDB = (function () {
     "Coiffeur", "Cadeaux", "Dons", "Épargne", "Placements", "Espèces", "Autre"];
   var IMP_CATS = ["Entretien et bricolage", "Autre"];
   var SUBS = {
-    "Loisirs": ["Restaurants", "Fast-food", "Café", "Sorties", "Sport", "Alcool"],
+    "Loisirs": ["Restaurants", "Fast-food", "Boulangerie", "Café", "Sorties", "Sport", "Alcool"],
     "Vacances": ["Vols", "Logement", "Sur place", "Location de voiture"],
     "Courses": ["Nécessaire", "Plaisir", "Hygiène et entretien", "Alcool"],
     "Transport": ["Péages", "Train", "Transports en commun", "Parking"],
@@ -3917,7 +3917,7 @@ var LocalDB = (function () {
     var tipBox = $("tips"); tipBox.textContent = "";
     tips.slice(0, 4).forEach(function (tp) { var d = el("div", "tip " + tp.k); d.append(el("i"), el("span", null, tp.t)); tipBox.append(d); });
 
-    var PL = { "alcool": "Alcool", "plaisir": "Sucreries et gâteaux", "café": "Cafés et viennoiseries" };
+    var PL = { "alcool": "Alcool", "plaisir": "Sucreries et gâteaux", "café": "Café", "boulangerie": "Boulangerie" };
     var plKey = function (r) { return PL[String(r.sous || "").toLowerCase()]; };
     var pl = all.filter(function (r) { return !!plKey(r); });
     $("plsec").hidden = !pl.length;
@@ -4031,7 +4031,7 @@ var LocalDB = (function () {
     }
     busy = true; $("save").disabled = true;
     try {
-      if (editing) await db.collection("depenses").doc(editing).set(body); else await db.collection("depenses").add(body);
+      if (editing) { await db.collection("depenses").doc(editing).set(body); if (libelle && old && (old.categorie !== categorie || old.sous !== sous)) Import.retenir(libelle, categorie, sous); } else await db.collection("depenses").add(body);
       var wasNew = !editing; month = date.slice(0, 7); closeForm(); render(); if (wasNew) toast(T("Dépense enregistrée : {0}", eur.format(montant)) + plafAlert(categorie, month));
     } catch (e) { $("msg").textContent = writeError(e); }
     busy = false; $("save").disabled = false;
@@ -5212,18 +5212,27 @@ var LocalDB = (function () {
   var Import = (function () {
     var items = [], filt = "all";
     var RULES = [
-      [/carrefour|leclerc|auchan|lidl|intermarch|super ?u\b|hyper ?u\b|monoprix|franprix|\bcasino\b|aldi|netto|grand frais|biocoop|picard|cora\b|spar\b|utile\b|match\b|naturalia|la vie claire/, "Courses"],
-      [/total ?access|relais total|total ?energies? ?(station|relais|access)|\besso\b|\bshell\b|\bbp\b|\bavia\b|\bstation|carbu|dyneff|\belan\b|\bagip/, "Carburant"],
-      [/sncf|ouigo|tgv|ratp|tisseo|tcl\b|blablacar|uber(?! ?eats)|bolt|peage|autoroute|vinci|sanef|aprr|asf\b|parking|indigo|effia|navigo|flixbus|lime\b|tier\b/, "Transport"],
-      [/netflix|spotify|disney|deezer|prime video|amazon prime|canal\+?|apple\.com|itunes|google (play|one)|youtube|dazn|crunchyroll|icloud|playstation|xbox|adobe|microsoft|chatgpt|openai|anthropic|claude\.ai/, "Abonnements"],
-      [/free ?mobile|\bfree\b|orange|sfr\b|bouygues|sosh|red by|b&you|la poste mobile|prixtel|nrj mobile/, "Téléphone et internet"],
+      [/carrefour|leclerc|auchan|lidl|intermarch|super ?u\b|hyper ?u\b|u express|hypermarche|supermarche|monoprix|franprix|\bcasino\b|aldi\b|netto\b|grand frais|biocoop|picard|cora\b|spar\b|utile\b|match\b|naturalia|la vie claire/, "Courses"],
+      [/total ?access|relais total|total ?energies? ?(station|relais|access)|\besso\b|shell\b|bp\b|avia\b|station\b|stations? ?service|carbu|dyneff|\belan\b|\bagip/, "Carburant"],
+      [/parking|stationnement|horodateur|indigo|effia|q ?park\b|vinci park/, "Transport|Parking"],
+      [/peage|autoroute|vinci\b|sanef|aprr|asf\b/, "Transport|Péages"],
+      [/sncf|ouigo|tgv|trainline/, "Transport|Train"],
+      [/ratp|tisseo|tcl\b|navigo/, "Transport|Transports en commun"],
+      [/uber\b(?! ?eats)|bolt\b|taxis?\b/, "Transport|Taxi et VTC"],
+      [/blablacar/, "Transport|Covoiturage"],
+      [/flixbus|lime\b|tier\b/, "Transport"],
+      [/netflix|spotify|disney|deezer|prime video|amazon prime|canal\+?|apple[. ]com|itunes|google (play|one)|youtube|dazn|crunchyroll|icloud|playstation|xbox|adobe|microsoft|chatgpt|openai|anthropic|claude[. ]ai/, "Abonnements"],
+      [/free ?mobile|\bfree\b|orange\b|sfr\b|bouygues|sosh|red by|b&you|la poste mobile|prixtel|nrj mobile/, "Téléphone et internet"],
       [/\bedf\b|engie|total ?energies|ekwateur|eni\b|mint energie|octopus|veolia|saur\b|suez|eau de|antargaz|butagaz|primagaz/, "Énergie"],
-      [/pharmac|docteur|\bdr\b|medecin|dentist|kine|osteo|opticien|laborat|cpam|mutuelle|hopital|clinique|doctolib/, "Santé"],
-      [/mc ?donald|mcdo|burger king|\bkfc\b|quick\b|subway|five guys|o'?tacos|domino|pizza hut|deliveroo|uber ?eats|just ?eat/, "Loisirs|Fast-food"],
+      [/(para)?pharmac/, "Santé|Pharmacie"], [/dentist|dentaire/, "Santé|Dentiste"],
+      [/docteur|\bdr\b|medecin|kine\b|kinesi|osteo|opticien|laborat|cpam|mutuelle|hopital|clinique|doctolib/, "Santé"],
+      [/mc ?donald|mcdo|burger king|\bkfc\b|quick\b|subway|five guys|o'?tacos|domino|pizza hut|deliveroo|uber ?eats|just ?eat|kebab|burger|tacos|popeyes|pizzas?\b/, "Loisirs|Fast-food"],
       [/restaurant|resto\b|brasserie|bistro|creperie|sushi|pizzeria|traiteur/, "Loisirs|Restaurants"],
-      [/boulang|patisser|mie de pain|mie caline|marie blachere|cafe\b|starbucks|columbus|nespresso|\bpaul\b/, "Loisirs|Café"],
+      [/boulang|patisser|viennois|mie de pain|(la )?mie caline|marie blachere|feuillette\b|\bpaul\b/, "Loisirs|Boulangerie"],
+      [/cafes?\b|coffee|starbucks|columbus|nespresso|lavazza|selecta\b|salon de the/, "Loisirs|Café"],
       [/\bbar\b|pub\b|cave\b|nicolas\b|v and b|biere/, "Loisirs|Alcool"],
-      [/cinema|pathe|gaumont|ugc|fnac spectacle|ticketmaster|decathlon|intersport|go sport|basic fit|fitness|salle de sport|keep cool|musee|concert|bowling/, "Loisirs"],
+      [/decathlon|intersport|go sport/, "Loisirs|Sport"], [/cinema|kinepolis|pathe\b|gaumont|ugc\b/, "Loisirs|Cinéma et concerts"],
+      [/fnac spectacle|ticketmaster|basic fit|fitness|salle de sport|keep cool|musee|concert|bowling/, "Loisirs"],
       [/zara|h ?& ?m\b|kiabi|primark|jules|celio|uniqlo|vinted|shein|zalando|bershka|pull ?& ?bear|galeries lafayette|chaussure/, "Vêtements"],
       [/coiff|barbier|barber/, "Coiffeur"],
       [/loyer|foncia|nexity|citya|orpi|century 21|\bopac\b|habitat|bailleur|syndic/, "Logement"],
@@ -5232,11 +5241,11 @@ var LocalDB = (function () {
       [/retrait|\bdab\b|\bgab\b/, "Espèces"],
       [/leroy merlin|castorama|brico|mr ?bricolage|point s|norauto|feu vert|speedy|midas|garage|controle technique|autobacs|ikea|but\b|conforama/, "Entretien et bricolage"],
       [/booking|airbnb|easyjet|ryanair|air france|transavia|volotea|vueling|hotel|ibis|expedia|lastminute/, "Vacances"],
-      [/credit|cofidis|cetelem|sofinco|oney|floa|younited|franfinance|pret\b|echeance pret/, "Crédits"],
+      [/credit(?! ?(agricole|mutuel|lyonnais))|cofidis|cetelem|sofinco|oney|floa|younited|franfinance|pret\b|echeance pret/, "Crédits"],
       [/don\b|unicef|croix rouge|restos du coeur|msf|secours/, "Dons"],
       [/livret|ldds|lep\b|\bpel\b|\bcel\b|epargne/, "Épargne"],
       [/bourse|trade republic|boursorama bourse|degiro|binance|coinbase|kraken|bitpanda|assurance ?vie|linxea|yomoni/, "Placements"]
-    ];
+    ].map(function (x) { return [new RegExp("\\b(?:" + x[0].source + ")"), x[1]]; }); // toujours au début d'un mot : « Nespresso » n'est pas « Esso »
     function norm(s) { return lower(s).replace(/[^a-z0-9&'+ ]+/g, " ").replace(/\s+/g, " ").trim(); }
     function clean(raw) {
       var s = String(raw || "").replace(/\s+/g, " ").trim();
@@ -5253,11 +5262,12 @@ var LocalDB = (function () {
     function key(lbl) { return norm(lbl).replace(/\d+/g, " ").split(" ").filter(function (w) { return w.length >= 3; }).slice(0, 2).join(" "); }
     function learned() { return lsJson("depenses-import-regles") || {}; }
     function guess(raw, cl, connu) {
-      var k = key(cl), L = learned();
-      if (k && L[k]) return L[k];
-      var hit = null; rows.some(function (r) { if (r.libelle && key(r.libelle) && key(r.libelle) === k) { hit = r.categorie + (r.sous ? "|" + r.sous : ""); return true; } return false; });
+      var k = key(cl), L = learned(), n = norm(raw);
+      // Un ancien défaut rangeait ces noms en Carburant (« Nespresso », « PlayStation ») : on ne répète pas l'erreur.
+      var faux = /esso|station|shell|avia|elan|agip/.test(n) && !RULES.some(function (x) { return x[1] === "Carburant" && x[0].test(n); });
+      if (k && L[k] && !(faux && /^Carburant/.test(L[k]))) return L[k];
+      var hit = null; rows.some(function (r) { if (faux && r.categorie === "Carburant") return false; if (r.libelle && key(r.libelle) && key(r.libelle) === k) { hit = r.categorie + (r.sous ? "|" + r.sous : ""); return true; } return false; });
       if (hit || connu) return hit || "";
-      var n = norm(raw);
       if (/\b(carte|cb)\b/.test(n) && /totalenerg|total energ/.test(n)) return "Carburant";
       for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(n)) return RULES[i][1];
       return "Autre";
@@ -5439,7 +5449,15 @@ var LocalDB = (function () {
       var s = el("select"); s.setAttribute("aria-label", "Catégorie");
       var cats = CATS.slice(); if (cats.indexOf(it.cat) < 0) cats.push(it.cat);
       cats.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = tc(c); s.append(o); });
-      s.value = it.cat; s.addEventListener("change", function () { it.cat = s.value; it.sous = ""; });
+      s.value = it.cat; s.addEventListener("change", function () { it.cat = s.value; it.sous = ""; draw(); });
+      return s;
+    }
+    // La précision (Boulangerie, Café, Fast-food…) : c'est elle qui donne le détail dans le Tableau.
+    function sousSelect(it) {
+      var l = listeSubs(it.cat); if (it.sous && l.indexOf(it.sous) < 0) l.push(it.sous); if (!l.length) return null;
+      var s = el("select"); s.setAttribute("aria-label", T("Sous-catégorie")); s.setAttribute("data-notr", "");
+      [""].concat(l).forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c ? tc(c) : T("Sous-catégorie") + "…"; s.append(o); });
+      s.value = it.sous || ""; s.addEventListener("change", function () { it.sous = s.value; });
       return s;
     }
     function draw() {
@@ -5463,12 +5481,13 @@ var LocalDB = (function () {
           draw();
         });
         ctl.append(ty);
-        if (it.type === "dep" && it.sous) meta.append(" · " + tc(it.sous));
-        if (it.type === "dep") ctl.append(catSelect(it));
+        if (it.type === "dep" && it.sous && !it.on) meta.append(" · " + tc(it.sous));
+        var ss = it.type === "dep" ? sousSelect(it) : null;
+        if (it.type === "dep") { ctl.append(catSelect(it)); if (ss) { if (!it.shot) ss.style.gridColumn = "1 / -1"; ctl.append(ss); } }
         else if (it.type === "rev") { var src = el("input"); src.value = it.src; src.setAttribute("aria-label", "Source du revenu"); src.addEventListener("input", function () { it.src = src.value; }); ctl.append(src); }
         else ctl.style.gridTemplateColumns = "minmax(0, 1fr)";
         if (it.shot) { // lu sur une image : la date se corrige ici
-          var di = el("input"); di.type = "date"; di.value = it.date; di.setAttribute("aria-label", T("Date")); di.style.gridColumn = "1 / -1";
+          var di = el("input"); di.type = "date"; di.value = it.date; di.setAttribute("aria-label", T("Date")); if (!ss) di.style.gridColumn = "1 / -1";
           di.addEventListener("change", function () { if (/^\d{4}-\d{2}-\d{2}$/.test(di.value)) { it.date = di.value; it.sur = true; draw(); } }); ctl.append(di);
         }
         r.append(cb, el("span", "lib", it.lib), el("span", "amt" + (it.montant > 0 ? " plus" : ""), (it.montant > 0 ? "+" : "−") + eur.format(Math.abs(it.montant))), meta, ctl);
@@ -5718,7 +5737,8 @@ var LocalDB = (function () {
     $("imp-go").addEventListener("click", commit);
     $("imp-cancel").addEventListener("click", close);
     $("imp").addEventListener("click", function (ev) { if (ev.target === $("imp")) close(); });
-    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, lire: lire, ouvrir: function (lots) { ouvrir(fusion(lots)); }, montrer: function (l) { ouvrir(l, "Vérifie, puis ajoute"); }, guess: function (lib, connu) { return guess(lib, lib, connu); } };
+    return { parse: function (text) { return /<OFX>|OFXHEADER|<STMTTRN>/i.test(text) ? fromOFX(text) : fromCSV(text); }, clean: clean, mots: depuisMots, lire: lire, ouvrir: function (lots) { ouvrir(fusion(lots)); }, montrer: function (l) { ouvrir(l, "Vérifie, puis ajoute"); }, guess: function (lib, connu) { return guess(lib, lib, connu); },
+      retenir: function (lib, cat, sous) { var k = key(clean(lib)), L = learned(); if (!k) return; L[k] = cat + (sous ? "|" + sous : ""); ls("depenses-import-regles", JSON.stringify(L)); } };
   })();
 
   // ---------- Dictée : une phrase devient une ou plusieurs dépenses (en français) ----------
@@ -5771,7 +5791,7 @@ var LocalDB = (function () {
     var SENS = [
       [/\b(essence|gasoil|gazole|diesel|carburant|sans plomb|plein(?: d'essence| de gasoil)?|station service)\b/, "Carburant"],
       [/\b(peages?|autoroute)\b/, "Transport|Péages"], [/\b(parking|horodateur|stationnement)\b/, "Transport|Parking"], [/\b(billets? de train|train|tgv)\b/, "Transport|Train"], [/\b(tickets? de (?:bus|metro|tram)|bus|metro|tramway|tisseo)\b/, "Transport|Transports en commun"], [/\b(taxi|uber(?! eats)|vtc|covoiturage)\b/, "Transport"],
-      [/\b(resto|restaurant|restau|creperie|dejeuner|diner)\b/, "Loisirs|Restaurants"], [/\b(kebab|tacos|burger|mcdo|mac ?do|fast.?food|sandwich|pizzas?)\b/, "Loisirs|Fast-food"], [/\b(boulangerie|viennoiseries?|croissants?|chocolatines?|pains? au chocolat|un cafe|cafes|un the)\b/, "Loisirs|Café"], [/\b(verres?|pinte|apero|bar)\b/, "Loisirs|Alcool"], [/\b(cine|cinema|concert|theatre|musee|spectacle|sortie|boite)\b/, "Loisirs|Sorties"], [/\b(salle de sport|mma|muscu|piscine|escalade)\b/, "Loisirs|Sport"],
+      [/\b(resto|restaurant|restau|creperie|dejeuner|diner)\b/, "Loisirs|Restaurants"], [/\b(kebab|tacos|burger|mcdo|mac ?do|fast.?food|sandwich|pizzas?)\b/, "Loisirs|Fast-food"], [/\b(boulangerie|viennoiseries?|croissants?|chocolatines?|pains? au chocolat)\b/, "Loisirs|Boulangerie"], [/\b(un cafe|cafes|un the)\b/, "Loisirs|Café"], [/\b(verres?|pinte|apero|bar)\b/, "Loisirs|Alcool"], [/\b(cine|cinema|concert|theatre|musee|spectacle|sortie|boite)\b/, "Loisirs|Sorties"], [/\b(salle de sport|mma|muscu|piscine|escalade)\b/, "Loisirs|Sport"],
       [/\b(loyer)\b/, "Logement"], [/\b(bouteilles? de gaz|gaz|propane|butane)\b/, "Gaz"], [/\b(electricite|facture d'eau)\b/, "Énergie"], [/\b(pharmacie|medecin|docteur|dentiste|medicaments?|kine|lunettes)\b/, "Santé"], [/\b(coiffeur|coupe de cheveux|barbier)\b/, "Coiffeur"], [/\b(cadeaux?)\b/, "Cadeaux"], [/\b(vetements?|chaussures?|pantalon|pull|veste|jean|t.?shirt|manteau|baskets)\b/, "Vêtements"],
       [/\b(garage|vidange|pneus?|bricolage|outils?|reparation|plaquettes)\b/, "Entretien et bricolage"], [/\b(hotel|camping|avion|billets? d'avion|location de vacances|auberge)\b/, "Vacances"], [/\b(abonnement)\b/, "Abonnements"], [/\b(forfait|telephone|internet)\b/, "Téléphone et internet"], [/\b(assurance)\b/, "Assurances"], [/\b(impots?|amende|pv)\b/, "Impôts"], [/\b(dons?)\b/, "Dons"], [/\b(retrait|distributeur)\b/, "Espèces"], [/\b(livret|epargne|mis de cote)\b/, "Épargne"],
       [/\b(bonbons?|sucreries?|gateaux?|chocolats?|biscuits?|glaces?|chips|sodas?|coca)\b/, "Courses|Plaisir"], [/\b(bieres?|vins?|alcool|whisky|rhum|pastis)\b/, "Courses|Alcool"], [/\b(lessive|savon|shampo\w*|dentifrice|papier toilette|produits? menagers?|eponges?)\b/, "Courses|Hygiène et entretien"],

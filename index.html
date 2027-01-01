@@ -5544,7 +5544,7 @@ var LocalDB = (function () {
     }
     // Les mots lus sont regroupés en rangées selon leur hauteur sur l'écran : le nom et son montant sont souvent lus séparément.
     function rangees(words) {
-      var ws = words.filter(function (w) { return w.text && w.text.trim() && w.confidence > 25; }).map(function (w) { return { t: w.text.trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1, c: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }; });
+      var ws = words.filter(function (w) { return w.text && w.text.trim() && (w.confidence > 25 || (w.confidence >= 5 && /^([A-ZÀ-Ý]{4,}|[A-ZÀ-Ý][a-zà-ÿ]{3,})$/.test(w.text.trim()))); }).map(function (w) { return { t: w.text.trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1, c: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }; });
       // Les logos ronds des commerçants sont parfois lus comme une grosse lettre : on les retire.
       var hs = ws.map(function (w) { return w.h; }).sort(function (a, b) { return a - b; }), hm = hs[hs.length >> 1] || 0;
       ws = ws.filter(function (w) { return w.h < hm * 2.2 || /\d[,.]\d{2}/.test(w.t); });
@@ -5573,7 +5573,7 @@ var LocalDB = (function () {
           var bx = { x0: mw[0].x0, x1: mw[mw.length - 1].x1, y0: Math.min.apply(null, mw.map(function (w) { return w.y0; })), y1: Math.max.apply(null, mw.map(function (w) { return w.y1; })) };
           var apres = up.slice(fm).replace(/[^A-Z0-9]/g, "");
           if (bx.x1 > W * 0.6 && apres.length < 3 && (last[3] || last[1] || !/\d{2}[\/.]\d{2}/.test(last[0]))) {
-            r.m = { v: /[,.]\d{2}$/.test(last[2]) ? parseNum(last[2].replace(/[,.]{2}/, ",")) : Number(last[2].replace(/\D/g, "")), s: (last[1] || "").trim(), box: bx, h: bx.y1 - bx.y0, eur: !!last[3] }; r.lib = txt.slice(0, im).trim();
+            r.m = { v: /[,.]\d{2}$/.test(last[2]) ? parseNum(last[2].replace(/[,.]{2}/, ",")) : Number(last[2].replace(/\D/g, "")), s: (last[1] || "").trim(), dec: /[,.]\d{2}$/.test(last[2]), esp: /\d[ .\u202f]\d{3}$/.test(last[2]), box: bx, h: bx.y1 - bx.y0, eur: !!last[3] }; r.lib = txt.slice(0, im).trim();
           }
         }
         var lt = maj(r.m ? r.lib : txt), dd = dateDans(lt);
@@ -5582,6 +5582,9 @@ var LocalDB = (function () {
         else if (dd) r.date = dd;
       });
       aTete = rs.some(function (r) { return r.titre; });
+      // Dernier garde-fou : si tous les autres montants ont des centimes, un nombre sans virgule l'a perdue à la lecture.
+      var lusM = rs.filter(function (r) { return r.m; }), ronds = lusM.filter(function (r) { return !r.m.dec; });
+      if (ronds.length && lusM.length - ronds.length >= 3 && lusM.length - ronds.length >= ronds.length * 3) ronds.forEach(function (r) { if (r.m.v >= 100 && !r.m.esp) r.m.v = Math.round(r.m.v) / 100; });
       var ms = rs.filter(function (r) { return r.m && r.m.v > 0; }), out = [];
       ms.forEach(function (r, k) {
         var haut = k ? (ms[k - 1].c + r.c) / 2 : r.c - r.h * 3.2, bas = k < ms.length - 1 ? (r.c + ms[k + 1].c) / 2 : r.c + r.h * 3.2, jour = null;
@@ -5631,8 +5634,33 @@ var LocalDB = (function () {
       return out.filter(function (t) { return t.sur || !out.some(function (o) { return o !== t && o.sur && o.montant === t.montant && key(clean(o.raw)) === key(clean(t.raw)); }); });
     }
     async function lire(img) {
-      var im = prepShot(img), w = await getWorker(), res = await w.recognize(im.lire);
-      return depuisMots(res.data.words || [], im.src.width, function (b) { return teinte(im.src, b); });
+      var im = prepShot(img), w = await getWorker(), res = await w.recognize(im.lire), mots = res.data.words || [];
+      try { await relireMontants(w, im.lire, mots); } catch (e) {}
+      return depuisMots(mots, im.src.width, function (b) { return teinte(im.src, b); });
+    }
+    // Une virgule perdue change 134,87 € en 13487 € : chaque montant douteux de la colonne de droite est relu seul, agrandi.
+    async function relireMontants(w, c, mots) {
+      var W = c.width, net = /^[+\-−–—]?\d{1,6}[,.]\d{2}(€|E)?$/;
+      var dout = mots.filter(function (m) { return m.bbox.x1 > W * 0.6 && /\d{2}/.test(m.text) && /^[^A-Za-z]*[€E]?$/.test(m.text) && !/[:\/%]/.test(m.text) && !(net.test(m.text) && m.confidence >= 60); }).slice(0, 25);
+      if (!dout.length) return;
+      await w.setParameters({ tessedit_pageseg_mode: "7" });
+      try {
+        for (var i = 0; i < dout.length; i++) {
+          var b = dout[i].bbox, h = b.y1 - b.y0, g = h * 0.35, lus = {}, vu = null;
+          // Mêmes chiffres, avec la virgule : on garde. Deux agrandissements, car la virgule se perd selon la taille.
+          for (var z = 0; z < 3 && !vu; z++) {
+            var k = [60, 44, 80][z] / h, o = document.createElement("canvas"), x = o.getContext("2d"), lw = b.x1 - b.x0 + 2 * g, lh = h + 2 * g;
+            o.width = Math.round(lw * k) + 40; o.height = Math.round(lh * k) + 30;
+            x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = "high";
+            x.drawImage(c, b.x0 - g, b.y0 - g, lw, lh, 20, 15, lw * k, lh * k);
+            var t = ((await w.recognize(o)).data.text || "").replace(/\s+/g, " ").trim(), m = t.match(/([+\-−–—]\s?)?((?:\d{1,3}(?: \d{3})+|\d{1,6})[,.]\d{2})(?!\d)/);
+            if (!m) continue;
+            var d = m[2].replace(/\D/g, ""); lus[d] = (lus[d] || 0) + 1;
+            if (d === dout[i].text.replace(/\D/g, "") || lus[d] > 1) vu = m;
+          }
+          if (vu) { dout[i].text = ((vu[1] || (dout[i].text.match(/^[+\-−–—]/) || [""])[0]).trim()) + vu[2].replace(/ /g, "") + "€"; dout[i].confidence = 90; }
+        }
+      } finally { await w.setParameters({ tessedit_pageseg_mode: "6" }); }
     }
     async function lireShots(files) {
       var msg = $("imp-msg"), lots = [], n = files.length;
